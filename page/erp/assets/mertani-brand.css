@@ -1,0 +1,158 @@
+:root {
+  --mertani-green: #009345;
+  --mertani-green-dark: #00572b;
+  --mertani-green-deep: #003f1f;
+  --mertani-green-soft: #effaf3;
+  --mertani-blue: #056fb5;
+  --mertani-blue-soft: #edf7fd;
+  --mertani-ink: #173b2a;
+  --mertani-line: #dce9e0;
+  --mertani-canvas: #f6faf7;
+}
+
+body {
+  color: #20352a;
+  font-family: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.agri-pattern,
+.agri-bg {
+  background-color: var(--mertani-canvas) !important;
+  background-image: radial-gradient(#00934510 1px, transparent 1px) !important;
+  background-size: 22px 22px !important;
+}
+.pulse-dot::before { background-color: var(--mertani-green) !important; }
+
+::-webkit-scrollbar-track { background: #f3f8f4 !important; }
+::-webkit-scrollbar-thumb { background: #91cba7 !important; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--mertani-green) !important; }
+
+.bg-agri-950 { background-color: var(--mertani-green-deep) !important; }
+.bg-agri-900 { background-color: var(--mertani-green-dark) !important; }
+.bg-agri-800 { background-color: #006b34 !important; }
+.bg-agri-700,
+.bg-agri-600 { background-color: var(--mertani-green) !important; }
+.bg-agri-500 { background-color: #14a85a !important; }
+.bg-agri-100 { background-color: #ddf4e6 !important; }
+.bg-agri-50 { background-color: var(--mertani-green-soft) !important; }
+.text-agri-950 { color: #003f1f !important; }
+.text-agri-900,
+.text-agri-800,
+.text-agri-700,
+.text-agri-600 { color: #007f3d !important; }
+.text-agri-500,
+.text-agri-400 { color: #0b9950 !important; }
+.text-agri-300,
+.text-agri-200 { color: #bce8ca !important; }
+.border-agri-200 { border-color: #b9dfc7 !important; }
+.border-agri-700,
+.border-agri-800 { border-color: #0b6b36 !important; }
+.from-agri-400 { --tw-gradient-from: #14a85a var(--tw-gradient-from-position) !important; }
+.to-agri-600 { --tw-gradient-to: #007f3d var(--tw-gradient-to-position) !important; }
+
+.bg-sky-50,
+.bg-blue-50 { background-color: var(--mertani-blue-soft) !important; }
+.text-sky-600,
+.text-sky-700,
+.text-blue-600,
+.text-blue-700 { color: var(--mertani-blue) !important; }
+.bg-sky-600,
+.bg-blue-600 { background-color: var(--mertani-blue) !important; }
+.border-sky-200,
+.border-blue-200 { border-color: #b9d9ef !important; }
+
+.mertani-logo {
+  display: block;
+  flex: 0 0 auto;
+  object-fit: contain;
+  background: #fff;
+  border: 2px solid rgb(255 255 255 / 0.92);
+  border-radius: 0.8rem;
+  box-shadow: 0 5px 14px rgb(0 39 18 / 0.18);
+}
+.mertani-logo-mobile { width: 2.5rem; height: 2.5rem; padding: 1px; }
+.mertani-logo-sidebar { width: 2.75rem; height: 2.75rem; padding: 1px; }
+
+.card,
+.bg-white.rounded-2xl.border,
+.bg-white.rounded-xl.border {
+  border-color: var(--mertani-line) !important;
+  box-shadow: 0 2px 8px rgb(18 61 35 / 0.045);
+}
+
+.nav-link.active,
+.tabbtn.on,
+.nav-btn.bg-agri-600 {
+  background-color: var(--mertani-green) !important;
+  border-color: #18a35a !important;
+}
+
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  accent-color: var(--mertani-green);
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid rgb(5 111 181 / 0.28);
+  outline-offset: 2px;
+}
+
+table th {
+  color: #486456;
+  background-color: #f3f8f4;
+}
+table tbody tr:hover { background-color: #f4faf5; }
+.overflow-x-auto > table,
+.table-wrap > table.data { min-width: 38rem; }
+
+#preset-group {
+  gap: 0.35rem;
+  padding: 0.35rem;
+  border: 1px solid var(--mertani-line);
+  background: #fff !important;
+}
+#preset-group .chip {
+  min-height: 2.35rem;
+  border-color: transparent;
+  color: #3d5e4b;
+  background-color: #f5f9f6;
+}
+#preset-group .chip:hover { background-color: #eaf5ed; }
+#preset-group .chip.active {
+  color: #fff;
+  background-color: var(--mertani-green) !important;
+  border-color: var(--mertani-green) !important;
+}
+.period-date { width: 9.3rem; min-width: 9.3rem; }
+.period-month-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+#filter-month { min-width: 8.4rem; }
+.period-year-step { width: 2.35rem; padding-inline: 0.35rem; font-size: 1.1rem; }
+.period-year-step:disabled { cursor: not-allowed; opacity: 0.4; }
+.period-year-label { gap: 0.35rem; white-space: nowrap; }
+
+@media (max-width: 680px) {
+  #preset-group { display: grid !important; width: 100%; grid-template-columns: minmax(0, 1fr) auto; }
+  #preset-group > .period-month-control { grid-column: 1 / -1; justify-content: center; }
+  #preset-group > #filter-custom-btn { grid-column: 1 / -1; justify-content: center; }
+  .period-month-control { width: 100%; }
+  .period-month-control #filter-month { flex: 1; min-width: 0; }
+  .period-date { width: 100%; min-width: 0; }
+  #custom-range-bar { flex-wrap: wrap; }
+  #custom-range-bar input { min-width: min(100%, 9rem); flex: 1; }
+  .table-wrap,
+  .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+  .overflow-x-auto > table,
+  .table-wrap > table.data { min-width: 38rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

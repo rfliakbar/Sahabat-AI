@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AgriPOS — Sistem Kasir Pertanian & Sinkronisasi Gudang</title>
+    <title>Kasir Toko Mertani — Penjualan & Operasional</title>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -27,17 +27,17 @@
                     },
                     colors: {
                         agri: {
-                            50: '#f2fbf5',
-                            100: '#e1f7e8',
-                            200: '#c4edd2',
-                            300: '#96deaf',
+                            50: '#effaf3',
+                            100: '#ddf4e6',
+                            200: '#c4e8d1',
+                            300: '#9fdab5',
                             400: '#5fc684',
-                            500: '#38ab63',
-                            600: '#278b4d',
-                            700: '#216e3f',
-                            800: '#1e5835',
-                            900: '#1a482d',
-                            950: '#0d2718',
+                            500: '#14a85a',
+                            600: '#009345',
+                            700: '#007f3d',
+                            800: '#006b34',
+                            900: '#00572b',
+                            950: '#003f1f',
                         },
                         earth: {
                             50: '#faf8f5',
@@ -57,19 +57,19 @@
             height: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: #f2fbf5;
+            background: #f3f8f4;
         }
         ::-webkit-scrollbar-thumb {
-            background: #96deaf;
+            background: #91cba7;
             border-radius: 9999px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #38ab63;
+            background: #009345;
         }
 
         .agri-bg {
             background-color: #f6faf7;
-            background-image: radial-gradient(#278b4d12 1px, transparent 1px);
+            background-image: radial-gradient(#00934510 1px, transparent 1px);
             background-size: 20px 20px;
         }
 
@@ -102,7 +102,8 @@
                 border: none !important;
             }
         }
-    </style>
+</style>
+    <link rel="stylesheet" href="/page/erp/assets/mertani-brand.css">
 </head>
 <body class="agri-bg text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
@@ -113,11 +114,9 @@
         <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
             <!-- Brand & Module Title -->
             <div class="flex items-center gap-3">
-                <a href="/" class="w-10 h-10 rounded-xl bg-gradient-to-br from-agri-400 to-agri-600 flex items-center justify-center shadow-lg shadow-agri-900/50">
-                    <i data-lucide="sprout" class="w-5 h-5 text-white"></i>
-                </a>
+                <a href="/" class="flex items-center"><img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-mobile"></a>
                 <div>
-                    <h1 class="font-extrabold text-lg tracking-tight leading-none">Agri<span class="text-agri-300">Suite</span></h1>
+                    <h1 class="font-extrabold text-lg tracking-tight leading-none">Toko Mertani</h1>
                     <p class="text-[10.5px] text-agri-300 mt-1">ERP · Kasir · Gudang</p>
                 </div>
             </div>

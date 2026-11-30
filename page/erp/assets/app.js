@@ -43,7 +43,7 @@
     return n;
   };
 
-  const PALETTE = ['#278b4d', '#38ab63', '#5fc684', '#96deaf', '#216e3f', '#1e5835', '#e6decb', '#5c4d3c'];
+  const PALETTE = ['#009345', '#056FB5', '#42b878', '#9ad9b4', '#007f3d', '#00572b', '#d7e9dd', '#72a98a'];
   const STATUS_MAP = {
     critical: { label: 'Kritis', cls: 'bg-rose-50 text-rose-700 border border-rose-200' },
     warning: { label: 'Menipis', cls: 'bg-amber-50 text-amber-700 border border-amber-200' },
@@ -196,7 +196,7 @@
     plugins: {
       legend: { labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 11 } } },
       tooltip: {
-        backgroundColor: '#0d2718',
+        backgroundColor: '#003f1f',
         padding: 10,
         titleFont: { family: 'Plus Jakarta Sans', size: 11 },
         bodyFont: { family: 'JetBrains Mono', size: 11 },
@@ -344,8 +344,8 @@
     $('kpi-inventory').textContent = short(invValue);
     $('kpi-inventory-sub').textContent = `${stock.length} SKU aktif · ${stock.filter((s) => s.status === 'critical').length} kritis`;
 
-    spark('spark-revenue', srs.map((x) => x.revenue), '#278b4d');
-    spark('spark-tx', srs.map((x) => x.tx), '#2563eb');
+    spark('spark-revenue', srs.map((x) => x.revenue), '#009345');
+    spark('spark-tx', srs.map((x) => x.tx), '#056FB5');
     spark('spark-net', srs.map((x) => x.gross), '#059669');
     spark('spark-stock', srs.map((x) => x.hpp), '#d97706');
   }
@@ -387,10 +387,10 @@
         datasets: [
           {
             type: 'line', label: 'Laba Kotor', data: srs.map((x) => x.gross),
-            borderColor: '#38ab63', backgroundColor: '#38ab63', borderWidth: 2.5,
+            borderColor: '#009345', backgroundColor: '#009345', borderWidth: 2.5,
             pointRadius: 0, tension: 0.35, fill: false, yAxisID: 'y1'
           },
-          { type: 'bar', label: 'Omzet', data: srs.map((x) => x.revenue), backgroundColor: '#c4edd2', hoverBackgroundColor: '#96deaf', borderRadius: 4, barPercentage: 0.7 }
+          { type: 'bar', label: 'Omzet', data: srs.map((x) => x.revenue), backgroundColor: '#c4e8d1', hoverBackgroundColor: '#9fdab5', borderRadius: 4, barPercentage: 0.7 }
         ]
       },
       options: {
@@ -425,7 +425,7 @@
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: '#0d2718',
+            backgroundColor: '#003f1f',
             callbacks: { label: (c) => ' ' + c.label + ': ' + short(c.parsed) }
           }
         }
@@ -449,7 +449,7 @@
         labels: tops.map((t) => t.name.length > 26 ? t.name.slice(0, 26) + '…' : t.name),
         datasets: [{
           label: 'Omzet', data: tops.map((t) => t.revenue),
-          backgroundColor: '#278b4d', borderRadius: 5, barPercentage: 0.72
+          backgroundColor: '#009345', borderRadius: 5, barPercentage: 0.72
         }]
       },
       options: interactiveChart({
@@ -475,7 +475,7 @@
         responsive: true, maintainAspectRatio: false,
         plugins: {
           legend: { position: 'right', labels: { boxWidth: 9, boxHeight: 9, font: { size: 10 } } },
-          tooltip: { backgroundColor: '#0d2718', callbacks: { label: (c) => ' ' + c.label + ': ' + short(c.parsed.r) } }
+          tooltip: { backgroundColor: '#003f1f', callbacks: { label: (c) => ' ' + c.label + ': ' + short(c.parsed.r) } }
         },
         scales: { r: { ticks: { display: false }, grid: { color: '#eef2f0' } } }
       }, (index) => { const category = cats[index]; if (category) drillTo('category', category.category, category.category, 'penjualan', state.range); })
@@ -529,13 +529,13 @@
         labels: srs.map((x) => x.label),
         datasets: [
           {
-            label: 'Omzet', data: srs.map((x) => x.revenue), borderColor: '#278b4d',
+            label: 'Omzet', data: srs.map((x) => x.revenue), borderColor: '#009345',
             backgroundColor: (ctx) => {
               const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 280);
-              g.addColorStop(0, '#38ab6333'); g.addColorStop(1, '#38ab6300');
+              g.addColorStop(0, '#00934533'); g.addColorStop(1, '#00934500');
               return g;
             },
-            borderWidth: 2.5, fill: true, tension: 0.35, pointRadius: srs.length > 40 ? 0 : 2.5, pointBackgroundColor: '#278b4d'
+            borderWidth: 2.5, fill: true, tension: 0.35, pointRadius: srs.length > 40 ? 0 : 2.5, pointBackgroundColor: '#009345'
           },
           { label: 'Jumlah Transaksi', data: srs.map((x) => x.tx), borderColor: '#94a3b8', borderDash: [4, 4], borderWidth: 1.8, pointRadius: 0, yAxisID: 'y1', tension: 0.3 }
         ]
@@ -786,8 +786,8 @@
       data: {
         labels: flow.map((f) => f.label),
         datasets: [
-          { label: 'Barang Masuk', data: flow.map((f) => f.masuk), backgroundColor: '#96deaf', borderRadius: 4, barPercentage: 0.7 },
-          { label: 'Terjual / Keluar', data: flow.map((f) => f.keluar), backgroundColor: '#278b4d', borderRadius: 4, barPercentage: 0.7 }
+          { label: 'Barang Masuk', data: flow.map((f) => f.masuk), backgroundColor: '#9fdab5', borderRadius: 4, barPercentage: 0.7 },
+          { label: 'Terjual / Keluar', data: flow.map((f) => f.keluar), backgroundColor: '#009345', borderRadius: 4, barPercentage: 0.7 }
         ]
       },
       options: interactiveChart(baseOpts(false), (index) => {
@@ -892,9 +892,9 @@
       data: {
         labels: months.map((m) => m.label),
         datasets: [
-          { label: 'Pendapatan', data: months.map((m) => m.revenue), backgroundColor: '#c4edd2', borderRadius: 4, barPercentage: 0.75 },
+          { label: 'Pendapatan', data: months.map((m) => m.revenue), backgroundColor: '#c4e8d1', borderRadius: 4, barPercentage: 0.75 },
           { label: 'Laba Kotor', data: months.map((m) => m.gross), backgroundColor: '#5fc684', borderRadius: 4, barPercentage: 0.75 },
-          { type: 'line', label: 'Laba Bersih', data: months.map((m) => m.net), borderColor: '#1a482d', backgroundColor: '#1a482d', borderWidth: 2.5, tension: 0.35, pointRadius: 3, fill: false }
+          { type: 'line', label: 'Laba Bersih', data: months.map((m) => m.net), borderColor: '#00572b', backgroundColor: '#00572b', borderWidth: 2.5, tension: 0.35, pointRadius: 3, fill: false }
         ]
       },
       options: interactiveChart(baseOpts(), (index) => { const month = months[index]; if (month) drillTo('date', month.key, month.label, 'keuangan', bucketRange(month.key, 'month')); })
@@ -1261,46 +1261,14 @@
 
   /* ---------------- Event ---------------- */
   /* ---------------- Filter periode ---------------- */
-  function optionsForDays(earliest) {
-    const out = [];
-    const today = new Date();
-    const todayKey = D.dateKey(today);
-    const yesterdayKey = D.dateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
-    const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const stop = new Date(earliest.getFullYear(), earliest.getMonth(), earliest.getDate());
-    while (cursor >= stop) {
-      const key = D.dateKey(cursor);
-      const human = cursor.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-      out.push({ value: key, label: key === todayKey ? 'Hari ini · ' + human : key === yesterdayKey ? 'Kemarin · ' + human : human });
-      cursor.setDate(cursor.getDate() - 1);
-    }
-    return out;
-  }
-
-  function optionsForMonths(earliest) {
-    const out = [];
-    const now = new Date();
-    let y = now.getFullYear();
-    let m = now.getMonth();
-    const stopY = earliest.getFullYear();
-    const stopM = earliest.getMonth();
-    while (y > stopY || (y === stopY && m >= stopM)) {
-      out.push({
-        value: `${y}-${String(m + 1).padStart(2, '0')}`,
-        label: new Date(y, m, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
-      });
-      m -= 1;
-      if (m < 0) { m = 11; y -= 1; }
-    }
-    return out;
-  }
-
-  function optionsForYears(earliest) {
-    const out = [];
-    for (let y = new Date().getFullYear(); y >= earliest.getFullYear(); y--) {
-      out.push({ value: String(y), label: String(y) });
-    }
-    return out;
+  function optionsForMonths(year) {
+    return Array.from({ length: 12 }, (_, index) => {
+      const month = index + 1;
+      return {
+        value: `${year}-${String(month).padStart(2, '0')}`,
+        label: new Date(Number(year), index, 1).toLocaleDateString('id-ID', { month: 'long' })
+      };
+    });
   }
 
   function fillOptions(sel, options, value) {
@@ -1332,9 +1300,20 @@
     const earliestKey = D.dateKey(earliest);
     const todayKey = D.dateKey(new Date());
 
-    fillOptions($('filter-day'), optionsForDays(earliest), state.selectedDate);
-    fillOptions($('filter-month'), optionsForMonths(earliest), state.selectedMonth);
-    fillOptions($('filter-year'), optionsForYears(earliest), state.selectedYear);
+    const dayInput = $('filter-day');
+    if (dayInput) {
+      dayInput.value = state.selectedDate;
+      dayInput.min = earliestKey;
+      dayInput.max = todayKey;
+    }
+
+    fillOptions($('filter-month'), optionsForMonths(state.selectedYear), state.selectedMonth);
+    const yearLabel = $('period-year-label');
+    if (yearLabel) yearLabel.textContent = state.selectedYear;
+    const previousYear = $('period-year-prev');
+    const nextYear = $('period-year-next');
+    if (previousYear) previousYear.disabled = Number(state.selectedYear) <= earliest.getFullYear();
+    if (nextYear) nextYear.disabled = Number(state.selectedYear) >= new Date().getFullYear();
 
     const start = $('custom-start');
     const end = $('custom-end');
@@ -1355,7 +1334,9 @@
 
     const daySel = $('filter-day');
     const monthSel = $('filter-month');
-    const yearSel = $('filter-year');
+    const yearButton = $('filter-year-btn');
+    const previousYear = $('period-year-prev');
+    const nextYear = $('period-year-next');
     const btn7 = document.querySelector('#preset-group [data-preset="7d"]');
     const btnCustom = $('filter-custom-btn');
 
@@ -1376,15 +1357,27 @@
 
     monthSel.addEventListener('change', (e) => {
       state.selectedMonth = e.target.value;
+      state.selectedYear = e.target.value.slice(0, 4);
       showCustomBar(false);
       applyFilter('month', monthSel);
     });
 
-    yearSel.addEventListener('change', (e) => {
-      state.selectedYear = e.target.value;
+    yearButton.addEventListener('click', () => {
       showCustomBar(false);
-      applyFilter('year', yearSel);
+      applyFilter('year', yearButton);
     });
+
+    const shiftYear = (offset) => {
+      const selectedMonthNumber = Number(state.selectedMonth.slice(5, 7)) || new Date().getMonth() + 1;
+      state.selectedYear = String(Number(state.selectedYear) + offset);
+      state.selectedMonth = `${state.selectedYear}-${String(selectedMonthNumber).padStart(2, '0')}`;
+      showCustomBar(false);
+      buildFilterBar();
+      const preset = state.preset === 'year' ? 'year' : 'month';
+      applyFilter(preset, preset === 'year' ? yearButton : monthSel);
+    };
+    previousYear.addEventListener('click', () => shiftYear(-1));
+    nextYear.addEventListener('click', () => shiftYear(1));
 
     btn7.addEventListener('click', () => {
       showCustomBar(false);

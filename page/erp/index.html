@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AgriERP — Dashboard Terpadu Kasir, Gudang & Keuangan</title>
+<title>ERP Toko Mertani — Dashboard & Operasional</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,9 +23,9 @@
         },
         colors: {
           agri: {
-            50: '#f2fbf5', 100: '#e1f7e8', 200: '#c4edd2', 300: '#96deaf',
-            400: '#5fc684', 500: '#38ab63', 600: '#278b4d', 700: '#216e3f',
-            800: '#1e5835', 900: '#1a482d', 950: '#0d2718'
+            50: '#effaf3', 100: '#ddf4e6', 200: '#c4e8d1', 300: '#9fdab5',
+            400: '#5fc684', 500: '#14a85a', 600: '#009345', 700: '#007f3d',
+            800: '#006b34', 900: '#00572b', 950: '#003f1f'
           },
           earth: { 50: '#faf8f5', 100: '#f3efe6', 200: '#e6decb', 800: '#5c4d3c', 900: '#4a3e31' }
         }
@@ -34,6 +34,7 @@
   };
 </script>
 <link rel="stylesheet" href="assets/styles.css">
+<link rel="stylesheet" href="assets/mertani-brand.css">
 </head>
 
 <body class="agri-pattern text-slate-800 font-sans antialiased min-h-screen lg:flex">
@@ -41,9 +42,9 @@
 <!-- ================= MOBILE HEADER ================= -->
 <header class="lg:hidden bg-agri-950 text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-40 shadow-lg shadow-agri-950/20 border-b border-agri-800 no-print">
   <a href="/" class="flex items-center gap-3">
-    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-agri-400 to-agri-600 flex items-center justify-center shadow-lg shadow-agri-900/40"><i data-lucide="sprout" class="w-5 h-5 text-white"></i></div>
+    <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-mobile">
     <div>
-      <h1 class="font-extrabold text-lg leading-none tracking-tight">Agri<span class="text-agri-300">Suite</span></h1>
+      <h1 class="font-extrabold text-lg leading-none tracking-tight">Toko Mertani</h1>
       <p class="text-[10.5px] text-agri-300 mt-1">ERP · Kasir · Gudang</p>
     </div>
   </a>
@@ -56,11 +57,9 @@
 <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-72 bg-agri-950 text-white transform -translate-x-full lg:translate-x-0 lg:static lg:flex-shrink-0 transition-transform duration-300 flex flex-col justify-between shadow-xl no-print">
   <div>
     <div class="px-5 py-5 flex items-center gap-3 border-b border-agri-800/70">
-      <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-agri-400 to-agri-600 flex items-center justify-center shadow-lg shadow-agri-900/50">
-        <i data-lucide="sprout" class="w-6 h-6 text-white"></i>
-      </div>
+      <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-sidebar">
       <div>
-        <h1 class="font-extrabold text-lg leading-none tracking-tight">Agri<span class="text-agri-300">Suite</span></h1>
+        <h1 class="font-extrabold text-lg leading-none tracking-tight">Toko Mertani</h1>
         <p class="text-[10.5px] text-agri-300 mt-1">ERP · Kasir · Gudang</p>
       </div>
       <button onclick="document.getElementById('sidebar').classList.add('-translate-x-full')" class="lg:hidden ml-auto p-1.5 rounded-lg hover:bg-agri-800"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -97,7 +96,7 @@
       <p class="text-[10.5px] text-agri-300 mt-1 font-mono" id="sidebar-sync-time">Menunggu event…</p>
       <p class="text-[10.5px] text-agri-300 mt-2 leading-snug">Kasir &amp; Gudang terhubung melalui <span class="font-mono text-agri-200">BroadcastChannel</span>.</p>
     </div>
-    <p class="text-[10px] text-agri-500 mt-3 text-center">© 2026 AgriSuite · ERP · Kasir · Gudang</p>
+    <p class="text-[10px] text-agri-500 mt-3 text-center">© 2026 Toko Mertani · ERP · Kasir · Gudang</p>
   </div>
 </aside>
 
@@ -115,10 +114,14 @@
 
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex flex-wrap items-center gap-1 bg-slate-100 rounded-xl p-1" id="preset-group">
-          <select id="filter-day" data-preset="day" class="chip chip-select" aria-label="Filter tanggal harian" title="Pilih tanggal harian"></select>
+          <input id="filter-day" type="date" data-preset="day" class="chip period-date" aria-label="Filter tanggal harian" title="Pilih tanggal harian">
           <button data-preset="7d" class="chip">7 Hari</button>
-          <select id="filter-month" data-preset="month" class="chip chip-select active" aria-label="Filter bulan" title="Pilih bulan"></select>
-          <select id="filter-year" data-preset="year" class="chip chip-select" aria-label="Filter tahun" title="Pilih tahun"></select>
+          <div class="period-month-control">
+            <button id="period-year-prev" type="button" class="chip period-year-step" aria-label="Tahun sebelumnya" title="Tahun sebelumnya">‹</button>
+            <select id="filter-month" data-preset="month" class="chip chip-select active" aria-label="Pilih bulan" title="Pilih bulan Januari sampai Desember"></select>
+            <button id="filter-year-btn" type="button" data-preset="year" class="chip period-year-label" aria-label="Lihat ringkasan tahun"><span id="period-year-label"></span><span>Tahun</span></button>
+            <button id="period-year-next" type="button" class="chip period-year-step" aria-label="Tahun berikutnya" title="Tahun berikutnya">›</button>
+          </div>
           <button id="filter-custom-btn" data-preset="custom" class="chip inline-flex items-center gap-1">
             <i data-lucide="calendar" class="w-3.5 h-3.5"></i> Tanggal Spesifik
           </button>
@@ -718,7 +721,7 @@
   </dialog>
 
   <footer class="border-t border-slate-200 bg-white/70 px-4 sm:px-6 py-3 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2 no-print">
-    <span>© 2026 AgriSuite</span>
+    <span>© 2026 Toko Mertani ERP</span>
     <span class="font-mono" id="footer-clock">—</span>
   </footer>
 </div>

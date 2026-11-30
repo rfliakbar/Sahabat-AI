@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AgriStock WMS — Manajemen Gudang & Sinkronisasi Kasir</title>
+    <title>Gudang Toko Mertani — Inventaris & Pesanan</title>
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -27,17 +27,17 @@
                     },
                     colors: {
                         agri: {
-                            50: '#f2fbf5',
-                            100: '#e1f7e8',
-                            200: '#c4edd2',
-                            300: '#96deaf',
+                            50: '#effaf3',
+                            100: '#ddf4e6',
+                            200: '#c4e8d1',
+                            300: '#9fdab5',
                             400: '#5fc684',
-                            500: '#38ab63',
-                            600: '#278b4d',
-                            700: '#216e3f',
-                            800: '#1e5835',
-                            900: '#1a482d',
-                            950: '#0d2718',
+                            500: '#14a85a',
+                            600: '#009345',
+                            700: '#007f3d',
+                            800: '#006b34',
+                            900: '#00572b',
+                            950: '#003f1f',
                         },
                         earth: {
                             50: '#faf8f5',
@@ -59,20 +59,20 @@
             height: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: #f2fbf5;
+            background: #f3f8f4;
         }
         ::-webkit-scrollbar-thumb {
-            background: #96deaf;
+            background: #91cba7;
             border-radius: 9999px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #38ab63;
+            background: #009345;
         }
 
         /* Subtle organic pattern background */
         .agri-pattern {
             background-color: #f8faf9;
-            background-image: radial-gradient(#278b4d12 1px, transparent 1px);
+            background-image: radial-gradient(#00934510 1px, transparent 1px);
             background-size: 20px 20px;
         }
 
@@ -89,17 +89,16 @@
             animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
         }
     </style>
+    <link rel="stylesheet" href="/page/erp/assets/mertani-brand.css">
 </head>
 <body class="agri-pattern text-slate-800 font-sans antialiased min-h-screen flex flex-col lg:flex-row">
 
     <!-- MOBILE HEADER -->
     <header class="lg:hidden bg-agri-950 text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-40 shadow-lg shadow-agri-950/20 border-b border-agri-800">
         <a href="/" class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-agri-400 to-agri-600 flex items-center justify-center shadow-lg shadow-agri-900/40">
-                <i data-lucide="sprout" class="w-5 h-5 text-white"></i>
-            </div>
+            <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-mobile">
             <div>
-                <p class="font-extrabold text-lg leading-none tracking-tight">Agri<span class="text-agri-300">Suite</span></p>
+                <p class="font-extrabold text-lg leading-none tracking-tight">Toko Mertani</p>
                 <p class="text-[10.5px] text-agri-300 mt-1">ERP · Kasir · Gudang</p>
             </div>
         </a>
@@ -119,11 +118,9 @@
             <!-- Brand Logo -->
             <div class="p-6 border-b border-agri-800/70 flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-agri-400 to-agri-600 flex items-center justify-center shadow-lg shadow-agri-900/50">
-                        <i data-lucide="sprout" class="w-6 h-6 text-white"></i>
-                    </div>
+                    <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-sidebar">
                     <div>
-                        <span class="font-extrabold text-lg tracking-tight block leading-none">Agri<span class="text-agri-300">Suite</span></span>
+                        <span class="font-extrabold text-lg tracking-tight block leading-none">Toko Mertani</span>
                         <span class="text-xs text-agri-300 font-medium">ERP · Kasir · Gudang</span>
                     </div>
                 </div>
@@ -175,12 +172,6 @@
                     <span id="badge-alert-count" class="text-xs bg-rose-500 text-white px-2 py-0.5 rounded-full font-mono hidden">0</span>
                 </button>
 
-                <button onclick="switchTab('integration')" id="nav-integration" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-agri-200 hover:bg-agri-900 hover:text-white transition">
-                    <span class="flex items-center gap-3">
-                        <i data-lucide="cable" class="w-4 h-4"></i>
-                        Jembatan API Kasir
-                    </span>
-                </button>
             </nav>
         </div>
 
@@ -2097,7 +2088,7 @@ posChannel.postMessage({
          * 8. MODAL & NAVIGATION HELPERS
          */
         function switchTab(tabName) {
-            ['inventory', 'prep', 'replenishment', 'integration'].forEach(name => {
+            ['inventory', 'prep', 'replenishment'].forEach(name => {
                 document.getElementById(`tab-${name}`).classList.add('hidden');
                 const btn = document.getElementById(`nav-${name}`);
                 btn.classList.remove('bg-agri-600', 'text-white', 'font-semibold', 'shadow-sm');

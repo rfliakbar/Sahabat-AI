@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin — Kelola Toko | AgriSuite</title>
+<title>Admin — Kelola Toko | Toko Mertani</title>
 <meta name="robots" content="noindex,nofollow">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,23 +15,24 @@
   tailwind.config = {
     theme: { extend: {
       fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'], mono: ['"JetBrains Mono"', 'monospace'] },
-      colors: { agri: { 50:'#f2fbf5',100:'#e1f7e8',200:'#c4edd2',300:'#96deaf',400:'#5fc684',500:'#38ab63',600:'#278b4d',700:'#216e3f',800:'#1e5835',900:'#1a482d',950:'#0d2718' } }
+      colors: { agri: { 50:'#effaf3',100:'#ddf4e6',200:'#c4e8d1',300:'#9fdab5',400:'#5fc684',500:'#14a85a',600:'#009345',700:'#007f3d',800:'#006b34',900:'#00572b',950:'#003f1f' } }
     } }
   };
 </script>
 <style>
   ::-webkit-scrollbar{width:8px;height:8px}
-  ::-webkit-scrollbar-thumb{background:#96deaf;border-radius:9999px}
-  .agri-pattern{background-color:#f8faf9;background-image:radial-gradient(#278b4d12 1px,transparent 1px);background-size:22px 22px}
+  ::-webkit-scrollbar-thumb{background:#91cba7;border-radius:9999px}
+  .agri-pattern{background-color:#f6faf7;background-image:radial-gradient(#00934510 1px,transparent 1px);background-size:22px 22px}
   .card{background:#fff;border:1px solid rgb(226 232 240/.9);border-radius:1rem;box-shadow:0 1px 2px rgb(15 23 42/.04)}
   .badge{display:inline-flex;align-items:center;gap:.3rem;font-size:.6875rem;font-weight:700;padding:.2rem .55rem;border-radius:9999px}
   .tabbtn{display:flex;align-items:center;gap:.55rem;padding:.6rem .85rem;border-radius:.7rem;font-size:.8rem;font-weight:700;color:#475569;transition:all .15s}
   .tabbtn:hover{background:#f1f5f9}
-  .tabbtn.on{background:#216e3f;color:#fff;box-shadow:0 8px 20px -12px rgb(13 39 24/.6)}
+  .tabbtn.on{background:#009345;color:#fff;box-shadow:0 8px 20px -12px rgb(0 63 31/.6)}
   .hide{display:none !important}
   .modal-in{animation:pop .18s ease-out}
   @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
 </style>
+<link rel="stylesheet" href="/page/erp/assets/mertani-brand.css">
 </head>
 <body class="agri-pattern font-sans text-slate-800 antialiased min-h-screen">
 
@@ -40,11 +41,9 @@
   <header class="bg-agri-950 text-white sticky top-0 z-40 shadow-lg shadow-agri-950/20">
     <div class="max-w-7xl mx-auto px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3">
       <a href="/" class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-agri-400 to-agri-600 flex items-center justify-center shadow-lg shadow-agri-900/40">
-          <i data-lucide="sprout" class="w-5 h-5 text-white"></i>
-        </div>
+        <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-mobile">
         <div>
-          <p class="font-extrabold text-lg leading-none tracking-tight">Agri<span class="text-agri-300">Suite</span></p>
+          <p class="font-extrabold text-lg leading-none tracking-tight">Toko Mertani</p>
           <p class="text-[10.5px] text-agri-300 mt-1">ERP · Kasir · Gudang</p>
         </div>
       </a>
@@ -270,7 +269,7 @@
 
   <footer class="border-t border-slate-200 bg-white/80">
     <div class="max-w-7xl mx-auto px-5 py-3 text-[11px] text-slate-500 flex flex-wrap justify-between gap-2">
-      <span>© 2026 AgriSuite</span>
+      <span>© 2026 Toko Mertani</span>
       <span class="font-mono">Halaman admin</span>
     </div>
   </footer>

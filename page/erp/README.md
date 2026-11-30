@@ -40,7 +40,7 @@ Lima filter interaktif:
 
 1. **Hari Ini** — dropdown tanggal; default hari ini, bisa memilih tanggal lampau (label "Kemarin" otomatis untuk H-1).
 2. **7 Hari** — tombol rentang 7 hari terakhir.
-3. **Bulan Ini** — dropdown bulan (November 2026, Oktober 2026, dst.).
+3. **Bulan** — satu dropdown berisi Januari–Desember untuk tahun terpilih; tombol panah mengubah tahun, dan tombol **Tahun** menampilkan ringkasan tahunan.
 4. **Tahun Ini** — dropdown tahun yang tersedia.
 5. **Tanggal Spesifik** — rentang tanggal mulai–selesai (date range picker).
 
