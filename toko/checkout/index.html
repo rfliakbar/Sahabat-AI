@@ -5,7 +5,7 @@
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Checkout — Toko Mertani</title>
-  <meta name="description" content="Checkout pesanan Toko Mertani dengan validasi harga, stok, dan total oleh backend.">
+  <meta name="description" content="Checkout pesanan Toko Mertani dengan alamat lengkap, cek ongkir RajaOngkir, dan validasi total oleh backend.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -22,13 +22,13 @@
           <span class="brand-text"><strong>Toko Mertani</strong><span>Saprotan &amp; Hasil Tani</span></span>
         </a>
         <nav class="main-nav" aria-label="Navigasi utama">
-          <a href="/toko/" data-nav="home">Home</a>
-          <a href="/toko/produk/" data-nav="produk">Produk</a>
-          <a href="/toko/tentang-kami/" data-nav="tentang">Tentang Kami</a>
-          <a href="/toko/cek-ongkir/" data-nav="ongkir">Cek Ongkir</a>
+          <a href="/toko/">Home</a>
+          <a href="/toko/produk/">Produk</a>
+          <a href="/toko/tentang-kami/">Tentang Kami</a>
         </nav>
         <div class="header-actions">
           <a class="icon-btn" href="/toko/akun/" title="Akun pelanggan" aria-label="Akun pelanggan"><i data-lucide="user-round" width="19" height="19"></i></a>
+          <a class="icon-btn orders-btn" href="/toko/pesanan-saya/" title="Pesanan Saya" aria-label="Pesanan Saya"><i data-lucide="package" width="19" height="19"></i><span class="order-badge hide" data-order-count>0</span></a>
           <a class="icon-btn" href="/toko/keranjang/" title="Keranjang belanja" aria-label="Keranjang belanja">
             <i data-lucide="shopping-cart" width="19" height="19"></i>
             <span class="cart-badge hide" data-cart-count>0</span>
@@ -37,74 +37,100 @@
         </div>
       </div>
       <nav class="mobile-nav hide" data-mobile-nav aria-label="Navigasi mobile">
-        <a href="/toko/" data-nav="home">Home</a>
-        <a href="/toko/produk/" data-nav="produk">Produk</a>
-        <a href="/toko/tentang-kami/" data-nav="tentang">Tentang Kami</a>
-        <a href="/toko/cek-ongkir/" data-nav="ongkir">Cek Ongkir</a>
+        <a href="/toko/">Home</a>
+        <a href="/toko/produk/">Produk</a>
+        <a href="/toko/tentang-kami/">Tentang Kami</a>
         <a href="/toko/akun/">Akun Saya</a>
+        <a href="/toko/pesanan-saya/">Pesanan Saya</a>
         <a href="/toko/keranjang/">Keranjang</a>
       </nav>
     </div>
   </header>
 
   <section class="page-head">
-    <div class="container"><span class="eyebrow"><i data-lucide="clipboard-check" width="14" height="14"></i> Checkout</span><h1>Konfirmasi pesanan</h1><p>Periksa kembali produk, total, dan metode pembayaran sebelum mengirim pesanan.</p></div>
+    <div class="container"><span class="eyebrow"><i data-lucide="clipboard-check" width="14" height="14"></i> Checkout</span><h1>Konfirmasi pesanan</h1><p>Isi alamat, cek ongkir, pilih layanan, lalu kirim pesanan. Total divalidasi ulang oleh backend.</p></div>
   </section>
 
   <main class="section">
-    <div class="container" id="checkoutRoot">
-      <div class="checkout-layout">
-        <div class="stack">
-          <section class="panel panel-pad">
-            <h2 style="margin:0 0 16px;font-size:17px;">1. Detail pelanggan</h2>
-            <div class="field"><label for="customerName">Nama lengkap</label><input class="input" id="customerName" required></div>
-            <div class="field"><label for="customerPhone">Nomor HP / WhatsApp</label><input class="input" id="customerPhone" required></div>
-            <div class="field"><label for="customerAddress">Alamat pengiriman / pengambilan</label><textarea class="input" id="customerAddress" rows="3" required></textarea></div>
-            <div class="field" style="margin-bottom:0;"><label for="customerNote">Catatan pesanan (opsional)</label><textarea class="input" id="customerNote" rows="2"></textarea></div>
-          </section>
-
-          <section class="panel panel-pad">
-            <h2 style="margin:0 0 12px;font-size:17px;">2. Pengiriman</h2>
-            <div id="shippingPanel" class="shipping-summary">Belum ada ongkir dipilih.</div>
-            <div class="shipping-actions">
-              <a class="btn btn-ghost" href="/toko/cek-ongkir/"><i data-lucide="truck" width="16" height="16"></i> Cek Ongkir</a>
-              <button class="link-danger" type="button" id="removeShipping">Hapus ongkir</button>
+    <div class="container checkout-grid" id="checkoutRoot">
+      <div class="stack">
+        <section class="panel panel-pad">
+          <h2 style="margin:0 0 14px;font-size:17px;">A. Informasi Penerima</h2>
+          <div class="field-row">
+            <div class="field"><label for="customerName">Nama penerima</label><input class="input" id="customerName" autocomplete="name" required></div>
+            <div class="field"><label for="customerPhone">Nomor WhatsApp</label><input class="input" id="customerPhone" inputmode="tel" autocomplete="tel" required></div>
+          </div>
+          <div class="field"><label for="customerAddress">Alamat lengkap</label><textarea class="input" id="customerAddress" rows="3" autocomplete="street-address" placeholder="Jalan, nomor rumah, RT/RW, desa/kelurahan" required></textarea></div>
+          <div class="field">
+            <label for="destinationSearch">Cari kecamatan / kota / kode pos untuk tujuan pengiriman</label>
+            <div class="shipping-search">
+              <input class="input" id="destinationSearch" placeholder="Contoh: Kaliwiro, Wonosobo, 56364" minlength="2">
+              <button class="btn btn-ghost" type="button" id="searchDestination"><i data-lucide="search" width="15" height="15"></i> Cari</button>
             </div>
-          </section>
+            <div class="destination-list hide" id="destinationList"></div>
+            <div class="hint" id="destinationChosen">Belum ada wilayah yang dipilih.</div>
+          </div>
+          <div class="field-row three">
+            <div class="field"><label for="customerDistrict">Kecamatan</label><input class="input" id="customerDistrict" required></div>
+            <div class="field"><label for="customerCity">Kabupaten/Kota</label><input class="input" id="customerCity" required></div>
+            <div class="field"><label for="customerProvince">Provinsi</label><input class="input" id="customerProvince" required></div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="customerZip">Kode pos</label><input class="input" id="customerZip" inputmode="numeric" maxlength="10" required></div>
+            <div class="field"><label for="customerNote">Catatan pesanan (opsional)</label><textarea class="input" id="customerNote" rows="2"></textarea></div>
+          </div>
+        </section>
 
-          <section class="panel panel-pad">
-            <h2 style="margin:0 0 16px;font-size:17px;">3. Metode pembayaran</h2>
-            <div id="paymentList">Memuat metode pembayaran...</div>
-            <div class="alert alert-info">Metode diambil dari konfigurasi penjualan Toko Mertani. Tidak ada pembayaran online yang otomatis dinyatakan lunas oleh website ini.</div>
-          </section>
+        <section class="panel panel-pad">
+          <h2 style="margin:0 0 12px;font-size:17px;">B. Pengiriman &amp; Cek Ongkir</h2>
+          <div class="hint" id="shippingConfigNote">Menyiapkan layanan ongkir…</div>
+          <div class="field-row" style="margin-top:12px;">
+            <div class="field"><label for="courierSelect">Ekspedisi</label><select class="select" id="courierSelect"></select></div>
+            <div class="field" style="display:flex;align-items:end;"><button class="btn btn-blue btn-block" type="button" id="checkShipping"><i data-lucide="truck" width="16" height="16"></i> Cek Ongkir</button></div>
+          </div>
+          <div class="quota-note" id="quotaNote">Sisa kesempatan cek ongkir: -</div>
+          <div id="shippingAlert"></div>
+          <div id="rateWrap" class="hide">
+            <p class="hint" style="margin-top:14px;">Pilih jenis layanan pengiriman:</p>
+            <div class="rate-list" id="rateList"></div>
+          </div>
+          <div id="shippingSummary" class="shipping-summary" style="margin-top:12px;">Belum ada ongkir dipilih.</div>
+          <button class="link-danger" type="button" id="removeShipping" style="margin-top:8px;">Hapus ongkir</button>
+        </section>
 
-          <section class="panel panel-pad">
-            <h2 style="margin:0 0 16px;font-size:17px;">4. Produk dipesan</h2>
-            <div id="checkoutLines">Memuat keranjang...</div>
-          </section>
-        </div>
+        <section class="panel panel-pad">
+          <h2 style="margin:0 0 12px;font-size:17px;">C. Produk dipesan</h2>
+          <div id="checkoutLines">Memuat keranjang...</div>
+        </section>
 
-        <aside class="panel panel-pad" style="position:sticky;top:96px;">
-          <h2 style="margin:0 0 14px;font-size:17px;">Ringkasan pembayaran</h2>
-          <div class="summary-row"><span>Jumlah barang</span><strong id="checkoutItems">0</strong></div>
-          <div class="summary-row"><span>Subtotal produk</span><strong id="checkoutSubtotal">Rp 0</strong></div>
-          <div class="summary-row"><span>Ongkos kirim</span><strong id="checkoutShippingCost">Rp 0</strong></div>
-          <div class="summary-row total"><span>Total pembayaran</span><strong id="checkoutTotal">Rp 0</strong></div>
-          <div id="checkoutAlert"></div>
-          <button class="btn btn-primary btn-block" id="submitOrder" type="button"><i data-lucide="shield-check" width="16" height="16"></i> Kirim Pesanan</button>
-          <a class="btn btn-ghost btn-block" style="margin-top:10px;" href="/toko/keranjang/">Kembali ke keranjang</a>
-          <p class="hint">Total dihitung ulang dan divalidasi backend. Stok dikurangi setelah pesanan berhasil dibuat.</p>
-        </aside>
+        <section class="panel panel-pad">
+          <h2 style="margin:0 0 14px;font-size:17px;">D. Metode Pembayaran</h2>
+          <div id="paymentList">Memuat metode pembayaran...</div>
+          <div class="alert alert-info">Tidak ada gateway pembayaran online otomatis. Status pembayaran diverifikasi oleh Kasir Toko Mertani.</div>
+        </section>
       </div>
+
+      <aside class="panel panel-pad" style="position:sticky;top:96px;">
+        <h2 style="margin:0 0 14px;font-size:17px;">Ringkasan pembayaran</h2>
+        <div class="summary-row"><span>Jumlah barang</span><strong id="checkoutItems">0</strong></div>
+        <div class="summary-row"><span>Subtotal produk</span><strong id="checkoutSubtotal">Rp 0</strong></div>
+        <div class="summary-row"><span>Ongkos kirim</span><strong id="checkoutShippingCost">Rp 0</strong></div>
+        <div class="summary-row total"><span>Total pembayaran</span><strong id="checkoutTotal">Rp 0</strong></div>
+        <div id="checkoutAlert"></div>
+        <button class="btn btn-primary btn-block" id="submitOrder" type="button"><i data-lucide="shield-check" width="16" height="16"></i> Kirim Pesanan</button>
+        <a class="btn btn-ghost btn-block" style="margin-top:10px;" href="/toko/keranjang/">Kembali ke keranjang</a>
+        <p class="hint">Ongkir berasal dari RajaOngkir dan disimpan bersama pesanan. Jika alamat atau keranjang berubah, cek ongkir ulang.</p>
+      </aside>
     </div>
 
     <div class="container hide" id="successRoot">
       <section class="panel panel-pad" style="max-width:680px;margin:0 auto;text-align:center;">
         <i data-lucide="check-circle-2" width="52" height="52" style="color:var(--green);"></i>
         <h1 style="margin:16px 0 8px;font-size:28px;">Pesanan berhasil dibuat</h1>
-        <p style="color:var(--muted);font-size:14px;">Simpan nomor pesanan Anda untuk pengecekan status.</p>
+        <p style="color:var(--muted);font-size:14px;">Simpan nomor pesanan Anda dan pantau perkembangannya di menu Pesanan Saya.</p>
         <div style="margin:24px 0;padding:20px;border-radius:14px;background:var(--green-soft);text-align:left;">
           <div class="summary-row"><span>Nomor pesanan</span><strong id="successCode">-</strong></div>
+          <div class="summary-row"><span>Subtotal produk</span><strong id="successSubtotal">-</strong></div>
           <div class="summary-row"><span>Total belanja</span><strong id="successTotal">-</strong></div>
           <div class="summary-row"><span>Ongkos kirim</span><strong id="successShipping">-</strong></div>
           <div class="summary-row"><span>Metode pembayaran</span><strong id="successPayment">-</strong></div>
@@ -112,7 +138,7 @@
           <div class="summary-row"><span>Status pesanan</span><strong id="successStatus">-</strong></div>
         </div>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-          <a class="btn btn-primary" href="/toko/akun/">Lihat Riwayat Pesanan</a>
+          <a class="btn btn-primary" href="/toko/pesanan-saya/">Lihat Pesanan Saya</a>
           <a class="btn btn-ghost" href="/toko/produk/">Belanja Lagi</a>
         </div>
       </section>
@@ -128,7 +154,7 @@
         </div>
         <div>
           <h4>Navigasi</h4>
-          <p><a href="/toko/">Home</a><br><a href="/toko/produk/">Produk</a><br><a href="/toko/tentang-kami/">Tentang Kami</a><br><a href="/toko/cek-ongkir/">Cek Ongkir</a><br><a href="/toko/keranjang/">Keranjang</a></p>
+          <p><a href="/toko/">Home</a><br><a href="/toko/produk/">Produk</a><br><a href="/toko/tentang-kami/">Tentang Kami</a><br><a href="/toko/pesanan-saya/">Pesanan Saya</a><br><a href="/toko/keranjang/">Keranjang</a></p>
         </div>
         <div>
           <h4>Kontak &amp; Jam</h4>
@@ -155,66 +181,107 @@
     var products = [];
     var lines = [];
     var user = null;
+    var rates = [];
+    var selectedDestination = null;
+    var searchTimer = null;
 
-    function currentShippingQuote() {
+    var statusLabel = {
+      baru: 'Pesanan dibuat', diproses: 'Diproses Kasir', disiapkan: 'Disiapkan Gudang',
+      dikemas: 'Sedang dikemas', siap_dikirim: 'Siap dikirim', dikirim: 'Dikirim',
+      dalam_perjalanan: 'Dalam perjalanan', sampai: 'Sudah sampai', selesai: 'Selesai', batal: 'Dibatalkan',
+      belum_dibayar: 'Belum dibayar', menunggu_verifikasi: 'Menunggu verifikasi Kasir', lunas: 'Lunas', gagal: 'Pembayaran gagal'
+    };
+
+    function el(id) { return document.getElementById(id); }
+
+    function recipient() {
+      return {
+        name: el('customerName').value.trim(),
+        phone: el('customerPhone').value.trim(),
+        address: el('customerAddress').value.trim(),
+        district: el('customerDistrict').value.trim(),
+        city: el('customerCity').value.trim(),
+        province: el('customerProvince').value.trim(),
+        zipCode: el('customerZip').value.trim()
+      };
+    }
+
+    function itemFingerprint() {
+      return lines
+        .filter(function (line) { return line.product && line.available; })
+        .map(function (line) {
+          return line.id + ':' + line.qty + ':' + Math.max(100, Math.floor(Number(line.product.weightGrams) || 1000));
+        })
+        .sort()
+        .join('|');
+    }
+
+    function addressFingerprint(customer) {
+      return [customer.name, customer.phone.replace(/\D/g, ''), customer.address, customer.district,
+        customer.city, customer.province, customer.zipCode]
+        .map(function (value) { return String(value || '').trim().toLowerCase(); }).join('|');
+    }
+
+    function currentQuote() {
       var quote = M.getShippingQuote();
-      return quote && quote.id ? quote : null;
+      if (!quote || !quote.id) return null;
+      if (quote.itemsFingerprint !== itemFingerprint() || quote.addressFingerprint !== addressFingerprint(recipient())) {
+        M.clearShippingQuote();
+        return null;
+      }
+      return quote;
     }
 
     function renderTotals() {
       var totals = M.cartTotals(lines);
-      var quote = currentShippingQuote();
+      var quote = currentQuote();
       var shippingCost = quote ? Number(quote.cost) || 0 : 0;
-      document.getElementById('checkoutItems').textContent = String(totals.items);
-      document.getElementById('checkoutSubtotal').textContent = M.money(totals.total);
-      document.getElementById('checkoutShippingCost').textContent = M.money(shippingCost);
-      document.getElementById('checkoutTotal').textContent = M.money(totals.total + shippingCost);
+      el('checkoutItems').textContent = String(totals.items);
+      el('checkoutSubtotal').textContent = M.money(totals.total);
+      el('checkoutShippingCost').textContent = M.money(shippingCost);
+      el('checkoutTotal').textContent = M.money(totals.total + shippingCost);
       return totals;
     }
 
     function renderShipping() {
-      var quote = currentShippingQuote();
-      var panel = document.getElementById('shippingPanel');
+      var quote = currentQuote();
+      var panel = el('shippingSummary');
       if (!quote) {
-        panel.textContent = 'Belum ada ongkir dipilih. Cek ongkir untuk pengiriman, atau kosongkan jika barang diambil di toko.';
+        panel.textContent = 'Belum ada ongkir dipilih. Isi alamat lalu cek ongkir untuk pengiriman.';
       } else {
         panel.innerHTML = '<strong>' + M.esc(quote.courierName || quote.courier) + ' · ' + M.esc(quote.service) + '</strong><br>' +
-          M.esc(quote.destinationLabel || '') + '<br>Ongkir: <strong>' + M.money(quote.cost) + '</strong> · Estimasi ' + M.esc(quote.etd || '-');
+          M.esc(quote.destinationLabel || quote.destination || '') + '<br>Ongkir: <strong>' + M.money(quote.cost) + '</strong> · Estimasi ' + M.esc(quote.etd || '-');
       }
       renderTotals();
     }
 
-    var statusLabel = {
-      baru: 'Baru', diproses: 'Diproses', dikirim: 'Dikirim', selesai: 'Selesai', batal: 'Dibatalkan',
-      belum_dibayar: 'Belum dibayar', menunggu_verifikasi: 'Menunggu verifikasi staf', lunas: 'Lunas', gagal: 'Gagal'
-    };
-
     function renderLines() {
       lines = M.cartLines(products);
-      var wrap = document.getElementById('checkoutLines');
+      var wrap = el('checkoutLines');
       if (!lines.length) {
         wrap.innerHTML = '<div class="empty-state">Keranjang kosong. <a href="/toko/produk/" style="color:var(--green);font-weight:800;">Lihat produk</a></div>';
       } else {
-        wrap.innerHTML = lines.map(function (l) {
-          var alert = l.issue ? '<div class="alert ' + (l.available ? 'alert-warning' : 'alert-error') + '" style="margin-top:6px;">' + M.esc(l.issue) + '</div>' : '';
+        wrap.innerHTML = lines.map(function (line) {
+          var alert = line.issue ? '<div class="alert ' + (line.available ? 'alert-warning' : 'alert-error') + '" style="margin-top:6px;">' + M.esc(line.issue) + '</div>' : '';
           return '<div class="cart-line">' +
-            '<img src="' + M.esc(M.imageOf(l.product || l.snapshot)) + '" alt="' + M.esc(l.name) + '">' +
-            '<div><h3>' + M.esc(l.name) + '</h3><div class="sub">' + l.qty + ' × ' + M.money(l.price) + '</div>' + alert + '</div>' +
-            '<div class="line-total"><strong>' + M.money(l.lineTotal) + '</strong></div>' +
+            '<img src="' + M.esc(M.imageOf(line.product || line.snapshot)) + '" alt="' + M.esc(line.name) + '">' +
+            '<div><h3>' + M.esc(line.name) + '</h3><div class="sub">' + line.qty + ' × ' + M.money(line.price) + '</div>' + alert + '</div>' +
+            '<div class="line-total"><strong>' + M.money(line.lineTotal) + '</strong></div>' +
           '</div>';
         }).join('');
         M.icons();
       }
       var totals = renderTotals();
-      var btn = document.getElementById('submitOrder');
-      var box = document.getElementById('checkoutAlert');
+      var btn = el('submitOrder');
+      var box = el('checkoutAlert');
       if (totals.blocked || !lines.length) {
         btn.disabled = true;
         box.innerHTML = '<div class="alert alert-error" style="margin:12px 0;">Perbaiki keranjang sebelum checkout.</div>';
       } else {
         btn.disabled = false;
-        box.innerHTML = '<div class="alert alert-warning" style="margin:12px 0;">Pesanan belum lunas sampai pembayaran dikonfirmasi staf toko.</div>';
+        box.innerHTML = '<div class="alert alert-warning" style="margin:12px 0;">Pesanan belum lunas sampai pembayaran dikonfirmasi Kasir.</div>';
       }
+      if (currentQuote() !== M.getShippingQuote()) renderShipping();
     }
 
     function renderPayments(methods) {
@@ -224,99 +291,257 @@
           { id: 'transfer', label: 'Transfer Bank', detail: 'Diverifikasi manual oleh staf toko.' }
         ];
       }
-      document.getElementById('paymentList').innerHTML = methods.map(function (m, idx) {
-        return '<label class="payment-option"><input type="radio" name="payment" value="' + M.esc(m.id) + '"' + (idx === 0 ? ' checked' : '') + '>' +
-          '<span><strong>' + M.esc(m.label) + '</strong><br><span class="hint">' + M.esc(m.detail || '') + '</span></span></label>';
+      el('paymentList').innerHTML = methods.map(function (method, index) {
+        return '<label class="payment-option"><input type="radio" name="payment" value="' + M.esc(method.id) + '"' + (index === 0 ? ' checked' : '') + '>' +
+          '<span><strong>' + M.esc(method.label) + '</strong><br><span class="hint">' + M.esc(method.detail || '') + '</span></span></label>';
       }).join('');
     }
 
+    function renderRates() {
+      if (!rates.length) return;
+      el('rateList').innerHTML = rates.map(function (rate, index) {
+        return '<label class="rate-option' + (index === 0 ? ' selected' : '') + '">' +
+          '<input type="radio" name="rate" value="' + index + '"' + (index === 0 ? ' checked' : '') + '>' +
+          '<span><strong>' + M.esc(rate.service) + '</strong><br><span class="hint">' + M.esc(rate.description || '') + ' · ETA ' + M.esc(rate.etd || '-') + '</span></span>' +
+          '<strong>' + M.money(rate.cost) + '</strong>' +
+        '</label>';
+      }).join('');
+      el('rateWrap').classList.remove('hide');
+      document.querySelectorAll('input[name="rate"]').forEach(function (radio) {
+        radio.addEventListener('change', chooseRate);
+      });
+      chooseRate();
+    }
+
+    function chooseRate() {
+      var picked = document.querySelector('input[name="rate"]:checked');
+      if (!picked || !rates[Number(picked.value)]) return;
+      var rate = rates[Number(picked.value)];
+      document.querySelectorAll('.rate-option').forEach(function (option) {
+        option.classList.toggle('selected', option.querySelector('input').checked);
+      });
+      var customer = recipient();
+      M.saveShippingQuote({
+        id: rate.id,
+        cost: rate.cost,
+        courier: rate.courier,
+        courierName: rate.courierName,
+        service: rate.service,
+        description: rate.description,
+        etd: rate.etd,
+        destinationLabel: selectedDestination ? selectedDestination.label : '',
+        itemsFingerprint: itemFingerprint(),
+        addressFingerprint: addressFingerprint(customer)
+      });
+      renderShipping();
+    }
+
+    function invalidateQuote(message) {
+      M.clearShippingQuote();
+      rates = [];
+      el('rateWrap').classList.add('hide');
+      if (message) el('shippingAlert').innerHTML = '<div class="alert alert-warning">' + M.esc(message) + '</div>';
+      renderShipping();
+    }
+
+    function updateQuota(remaining, limit) {
+      el('quotaNote').textContent = 'Sisa kesempatan cek ongkir hari ini: ' +
+        (typeof remaining === 'number' ? remaining : '-') + (typeof limit === 'number' ? ' dari ' + limit : '');
+    }
+
+    async function searchDestinations() {
+      var query = el('destinationSearch').value.trim();
+      if (query.length < 2) { M.toast('Ketik minimal 2 karakter wilayah tujuan.', 'error'); return; }
+      var list = el('destinationList');
+      list.innerHTML = '<button type="button" disabled>Mencari…</button>';
+      list.classList.remove('hide');
+      try {
+        var data = await M.shippingDestinations(query);
+        if (!data.configured) {
+          list.innerHTML = '<button type="button" disabled>' + M.esc(data.error || 'Layanan wilayah belum tersedia.') + '</button>';
+          return;
+        }
+        var destinations = data.destinations || [];
+        list.innerHTML = destinations.length
+          ? destinations.map(function (item, index) {
+              return '<button type="button" data-destination="' + index + '">' + M.esc(item.label) + '</button>';
+            }).join('')
+          : '<button type="button" disabled>Wilayah tidak ditemukan.</button>';
+        list.querySelectorAll('[data-destination]').forEach(function (button) {
+          button.addEventListener('click', function () {
+            var destination = destinations[Number(button.dataset.destination)];
+            selectedDestination = destination;
+            el('customerDistrict').value = destination.district || '';
+            el('customerCity').value = destination.city || '';
+            el('customerProvince').value = destination.province || '';
+            el('customerZip').value = destination.zipCode || '';
+            el('destinationChosen').textContent = 'Tujuan dipilih: ' + destination.label;
+            list.classList.add('hide');
+            invalidateQuote('Alamat tujuan berubah. Silakan cek ongkir ulang.');
+          });
+        });
+      } catch (error) {
+        list.innerHTML = '<button type="button" disabled>' + M.esc(error.message) + '</button>';
+      }
+    }
+
+    async function checkShipping() {
+      var customer = recipient();
+      if (!customer.name || !customer.phone || !customer.address || !customer.district || !customer.city || !customer.province || !customer.zipCode) {
+        M.toast('Lengkapi seluruh informasi penerima sebelum cek ongkir.', 'error');
+        return;
+      }
+      if (!selectedDestination) {
+        M.toast('Pilih wilayah tujuan dari hasil pencarian terlebih dahulu.', 'error');
+        return;
+      }
+      var available = lines.filter(function (line) { return line.product && line.available; });
+      if (!available.length) { M.toast('Keranjang tidak ada produk yang dapat dikirim.', 'error'); return; }
+      var button = el('checkShipping');
+      button.disabled = true;
+      button.textContent = 'Mengecek…';
+      el('shippingAlert').innerHTML = '';
+      try {
+        var data = await M.shippingCheck({
+          destinationId: selectedDestination.id,
+          destinationLabel: selectedDestination.label,
+          courier: el('courierSelect').value,
+          customer: customer,
+          items: available.map(function (line) { return { id: line.id, qty: line.qty }; })
+        });
+        rates = data.rates || [];
+        updateQuota(data.remaining, data.limit);
+        if (data.error) {
+          invalidateQuote(data.error);
+          return;
+        }
+        if (!rates.length) {
+          invalidateQuote('Tidak ada layanan pengiriman untuk rute ini.');
+          return;
+        }
+        renderRates();
+        M.toast('Tarif ongkir berhasil diambil. Pilih layanan pengiriman.', 'success');
+      } catch (error) {
+        invalidateQuote(error.message || 'Cek ongkir gagal.');
+      } finally {
+        button.disabled = false;
+        button.innerHTML = '<i data-lucide="truck" width="16" height="16"></i> Cek Ongkir';
+        M.icons();
+      }
+    }
+
     function showSuccess(order) {
-      document.getElementById('checkoutRoot').classList.add('hide');
-      document.getElementById('successRoot').classList.remove('hide');
-      document.getElementById('successCode').textContent = order.code;
-      document.getElementById('successTotal').textContent = M.money(order.total);
+      el('checkoutRoot').classList.add('hide');
+      el('successRoot').classList.remove('hide');
+      el('successCode').textContent = order.code;
+      el('successSubtotal').textContent = M.money(order.subtotal);
+      el('successTotal').textContent = M.money(order.total);
       var shipping = order.shipping || {};
-      document.getElementById('successShipping').textContent = Number(shipping.cost) > 0
+      el('successShipping').textContent = Number(shipping.cost) > 0
         ? M.money(shipping.cost) + (shipping.service ? ' · ' + shipping.service : '')
         : 'Diambil di toko / belum ditentukan';
-      document.getElementById('successPayment').textContent = order.payment === 'transfer' ? 'Transfer Bank' : 'Bayar di Tempat (Kasir)';
-      document.getElementById('successPaymentStatus').textContent = statusLabel[order.paymentStatus] || order.paymentStatus;
-      document.getElementById('successStatus').textContent = statusLabel[order.status] || order.status;
+      el('successPayment').textContent = order.payment === 'transfer' ? 'Transfer Bank' : 'Bayar di Tempat (Kasir)';
+      el('successPaymentStatus').textContent = statusLabel[order.paymentStatus] || order.paymentStatus;
+      el('successStatus').textContent = statusLabel[order.status] || order.status;
       M.icons();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    document.getElementById('submitOrder').addEventListener('click', async function () {
-      var btn = this;
-      var name = document.getElementById('customerName').value.trim();
-      var phone = document.getElementById('customerPhone').value.trim();
-      var address = document.getElementById('customerAddress').value.trim();
-      if (!name || !phone || !address) { M.toast('Lengkapi nama, nomor HP, dan alamat.', 'error'); return; }
-      var picked = document.querySelector('input[name="payment"]:checked');
-      if (!picked) { M.toast('Pilih metode pembayaran.', 'error'); return; }
-      var available = lines.filter(function (l) { return l.product && l.available; });
-      if (!available.length) { M.toast('Tidak ada produk yang dapat dipesan.', 'error'); return; }
-
-      btn.disabled = true;
-      btn.textContent = 'Memproses...';
-      try {
-        var quote = currentShippingQuote();
-        var result = await M.createOrder({
-          clientId: M.checkoutClientId(),
-          customer: { name: name, phone: phone, address: address },
-          note: document.getElementById('customerNote').value.trim(),
-          payment: picked.value,
-          shipping: { quoteId: quote ? quote.id : '' },
-          items: available.map(function (l) { return { id: l.id, qty: l.qty }; })
+    function bindAddressChanges() {
+      ['customerName', 'customerPhone', 'customerAddress', 'customerDistrict', 'customerCity', 'customerProvince', 'customerZip'].forEach(function (id) {
+        el(id).addEventListener('input', function () {
+          if (currentQuote()) invalidateQuote('Alamat penerima berubah. Silakan cek ongkir ulang.');
+          else renderShipping();
         });
-        var order = result.order;
-        // Ongkir & purchase internal dicatat backend; GA4 hanya saat pesanan benar-benar baru.
-        if (!result.duplicate) {
-          M.track('purchase', { value: order.total, items_count: available.length }, { ga4Only: true });
-        }
-        M.clearShippingQuote();
-        M.clearCart();
-        showSuccess(order);
-        M.syncHeader();
-      } catch (err) {
-        M.toast(err.message || 'Pesanan gagal dibuat.', 'error');
-        products = await M.fetchCatalog().catch(function () { return products; });
-        renderLines();
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i data-lucide="shield-check" width="16" height="16"></i> Kirim Pesanan';
-        M.icons();
-      }
-    });
-
-    document.getElementById('removeShipping').onclick = function () {
-      if (!currentShippingQuote()) return;
-      M.clearShippingQuote();
-      renderShipping();
-      M.toast('Ongkir dihapus. Total diperbarui.');
-    };
+      });
+    }
 
     document.addEventListener('DOMContentLoaded', async function () {
       M.initShared();
+      bindAddressChanges();
       try {
         user = await M.fetchMe();
         if (!user) {
           location.replace('/toko/login/?next=' + encodeURIComponent('/toko/checkout/'));
           return;
         }
-        document.getElementById('customerName').value = user.name || '';
-        document.getElementById('customerPhone').value = user.phone || '';
-        var [catalog, methods] = await Promise.all([M.fetchCatalog(), M.fetchPaymentMethods()]);
-        products = catalog;
-        renderPayments(methods);
+        el('customerName').value = user.name || '';
+        el('customerPhone').value = user.phone || '';
+        var config = await M.initConfig();
+        var shippingConfig = (config && config.shipping) || {};
+        var couriers = shippingConfig.couriers || [];
+        el('courierSelect').innerHTML = couriers.map(function (courier) {
+          return '<option value="' + M.esc(courier.code) + '">' + M.esc(courier.label) + '</option>';
+        }).join('');
+        if (!shippingConfig.configured) {
+          el('shippingConfigNote').innerHTML = '<div class="alert alert-error">Cek ongkir belum tersedia: kunci API RajaOngkir belum dikonfigurasi pada server.</div>';
+          el('checkShipping').disabled = true;
+        } else {
+          el('shippingConfigNote').textContent = 'Ongkir dihitung dari alamat asal Toko Mertani dan berat produk di keranjang.';
+        }
+        updateQuota(shippingConfig.remaining, shippingConfig.dailyLimit);
+        var catalogMethods = await Promise.all([M.fetchCatalog(), M.fetchPaymentMethods()]);
+        products = catalogMethods[0];
+        renderPayments(catalogMethods[1]);
         renderLines();
         renderShipping();
         var totals = M.cartTotals(lines);
-        if (totals.items) {
-          M.track('begin_checkout', { value: totals.total, items_count: totals.items });
-        }
-      } catch (err) {
-        M.toast(err.message || 'Checkout belum dapat dimuat.', 'error');
+        if (totals.items) M.track('begin_checkout', { value: totals.total, items_count: totals.items });
+      } catch (error) {
+        M.toast(error.message || 'Checkout belum dapat dimuat.', 'error');
+      }
+    });
+
+    el('searchDestination').addEventListener('click', searchDestinations);
+    el('destinationSearch').addEventListener('input', function () {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(searchDestinations, 450);
+    });
+    el('checkShipping').addEventListener('click', checkShipping);
+    el('removeShipping').addEventListener('click', function () {
+      if (!currentQuote()) return;
+      invalidateQuote('Ongkir dihapus. Total diperbarui.');
+      M.toast('Ongkir dihapus. Total diperbarui.');
+    });
+
+    el('submitOrder').addEventListener('click', async function () {
+      var button = this;
+      var customer = recipient();
+      if (!customer.name || !customer.phone || !customer.address || !customer.district || !customer.city || !customer.province || !customer.zipCode) {
+        M.toast('Lengkapi seluruh informasi penerima.', 'error');
+        return;
+      }
+      var picked = document.querySelector('input[name="payment"]:checked');
+      if (!picked) { M.toast('Pilih metode pembayaran.', 'error'); return; }
+      var available = lines.filter(function (line) { return line.product && line.available; });
+      if (!available.length) { M.toast('Tidak ada produk yang dapat dipesan.', 'error'); return; }
+      var quote = currentQuote();
+      button.disabled = true;
+      button.textContent = 'Memproses…';
+      try {
+        var result = await M.createOrder({
+          clientId: M.checkoutClientId(),
+          customer: customer,
+          note: el('customerNote').value.trim(),
+          payment: picked.value,
+          shipping: { quoteId: quote ? quote.id : '' },
+          items: available.map(function (line) { return { id: line.id, qty: line.qty }; })
+        });
+        var order = result.order;
+        if (!result.duplicate) M.track('purchase', { value: order.total, items_count: available.length }, { ga4Only: true });
+        M.clearShippingQuote();
+        M.clearCart();
+        showSuccess(order);
+        M.syncHeader();
+      } catch (error) {
+        M.toast(error.message || 'Pesanan gagal dibuat.', 'error');
+        if (/cek ongkir ulang/i.test(error.message || '')) invalidateQuote(error.message);
+        products = await M.fetchCatalog().catch(function () { return products; });
+        renderLines();
+      } finally {
+        button.disabled = false;
+        button.innerHTML = '<i data-lucide="shield-check" width="16" height="16"></i> Kirim Pesanan';
+        M.icons();
       }
     });
   })();

@@ -18,6 +18,11 @@
     return 'Rp ' + Math.round(Number(value) || 0).toLocaleString('id-ID');
   }
 
+  function waLink(phone, message) {
+    var digits = String(phone || '').replace(/\D/g, '').replace(/^0/, '62');
+    return 'https://wa.me/' + encodeURIComponent(digits) + '?text=' + encodeURIComponent(message || '');
+  }
+
   function esc(value) {
     return String(value == null ? '' : value)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -57,6 +62,36 @@
     return api('/api/orders', { method: 'GET' }).then(function (d) {
       return Array.isArray(d.orders) ? d.orders : [];
     });
+  }
+
+  function fetchOrderDetail(id) {
+    return api('/api/orders/' + encodeURIComponent(id), { method: 'GET' });
+  }
+
+  function orderAction(id, action, payload) {
+    return api('/api/orders/' + encodeURIComponent(id) + '/action', {
+      method: 'PATCH',
+      body: Object.assign({ action: action }, payload || {})
+    });
+  }
+
+  function createReview(id, payload) {
+    return api('/api/orders/' + encodeURIComponent(id) + '/reviews', {
+      method: 'POST', body: payload
+    });
+  }
+
+  function retryNotification(orderId, notificationId) {
+    return api('/api/orders/' + encodeURIComponent(orderId) + '/notifications/' +
+      encodeURIComponent(notificationId) + '/retry', { method: 'POST' });
+  }
+
+  function shippingDestinations(search) {
+    return api('/api/shipping/destinations?search=' + encodeURIComponent(search), { method: 'GET' });
+  }
+
+  function shippingCheck(payload) {
+    return api('/api/shipping/check', { method: 'POST', body: payload });
   }
 
   function createOrder(payload) {
@@ -146,7 +181,11 @@
   }
 
   function cartWeightGrams() {
-    return getCart().reduce(function (sum, item) { return sum + Math.max(1, item.qty) * 1000; }, 0);
+    return getCart().reduce(function (sum, item) {
+      var snapshot = item.snapshot || {};
+      var weight = Math.max(100, Math.floor(Number(snapshot.weightGrams) || 1000));
+      return sum + Math.max(1, item.qty) * weight;
+    }, 0);
   }
 
   function getCart() {
@@ -186,7 +225,8 @@
           name: product.name || '',
           price: Number(product.price) || 0,
           image: product.image || '',
-          unit: product.unit || 'unit'
+          unit: product.unit || 'unit',
+          weightGrams: Math.max(100, Math.floor(Number(product.weightGrams) || 1000))
         }
       });
     }
@@ -549,6 +589,23 @@
     });
   }
 
+  /** Indikator pesanan yang perlu ditindaklanjuti; hanya untuk pelanggan login. */
+  function syncOrderBadge() {
+    fetchMe().then(function (user) {
+      if (!user || user.role !== 'customer') return;
+      return fetchOrders().then(function (orders) {
+        var actionable = orders.filter(function (order) {
+          if (order.status === 'batal' || order.status === 'selesai') return false;
+          return order.paymentStatus !== 'lunas' || order.status === 'sampai';
+        }).length;
+        document.querySelectorAll('[data-order-count]').forEach(function (el) {
+          el.textContent = String(actionable > 9 ? '9+' : actionable);
+          el.classList.toggle('hide', actionable < 1);
+        });
+      });
+    }).catch(function () { /* badge opsional */ });
+  }
+
   function footerYear() {
     document.querySelectorAll('[data-year]').forEach(function (el) {
       el.textContent = String(new Date().getFullYear());
@@ -567,6 +624,7 @@
 
   function initShared() {
     syncHeader();
+    syncOrderBadge();
     footerYear();
     initMobileNav();
     markActiveNav();
@@ -597,9 +655,12 @@
     CART_KEY: CART_KEY,
     WHATSAPP_URL: WHATSAPP_URL,
     MAPS_SEARCH_URL: MAPS_SEARCH_URL,
-    money: money, esc: esc, api: api,
+    money: money, esc: esc, api: api, waLink: waLink,
     fetchCatalog: fetchCatalog, fetchMe: fetchMe,
     fetchPaymentMethods: fetchPaymentMethods, fetchOrders: fetchOrders, createOrder: createOrder,
+    fetchOrderDetail: fetchOrderDetail, orderAction: orderAction, createReview: createReview,
+    retryNotification: retryNotification, shippingDestinations: shippingDestinations,
+    shippingCheck: shippingCheck,
     getCart: getCart, saveCart: saveCart, addToCart: addToCart, updateQty: updateQty,
     removeFromCart: removeFromCart, clearCart: clearCart, cartCount: cartCount,
     cartLines: cartLines, cartTotals: cartTotals,

@@ -346,8 +346,40 @@
     </main>
 
     <main id="cashier-orders-panel" class="hidden flex-1 max-w-[1200px] w-full mx-auto p-4 sm:p-6">
-        <section class="w-full bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-4"><div class="flex justify-between items-center gap-3"><div><h2 class="text-xl font-extrabold text-agri-950">Status Pesanan Online</h2><p class="text-sm text-slate-500 mt-1">Daftar dan status langsung dari pesanan toko/admin yang sama.</p></div><button onclick="loadOnlineOrders()" class="px-3 py-2 bg-agri-700 text-white text-xs font-bold rounded-lg">Muat ulang</button></div><div id="online-orders-list" class="space-y-3"></div></section>
+        <section class="w-full bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-4">
+            <div class="flex flex-wrap justify-between items-center gap-3">
+                <div><h2 class="text-xl font-extrabold text-agri-950">Pesanan Online</h2><p class="text-sm text-slate-500 mt-1">Satu database dengan Toko Mertani dan Gudang. Verifikasi pembayaran, teruskan ke Gudang, dan kelola pengiriman dari sini.</p></div>
+                <button onclick="loadOnlineOrders()" class="px-3 py-2 bg-agri-700 text-white text-xs font-bold rounded-lg">Muat ulang</button>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-2">
+                <input id="online-order-search" oninput="renderOnlineOrders()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Cari nomor, nama, HP, atau resi">
+                <select id="online-order-status" onchange="renderOnlineOrders()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">Semua status pesanan</option>
+                    <option value="baru">Baru</option><option value="diproses">Diproses</option>
+                    <option value="disiapkan">Disiapkan Gudang</option><option value="dikemas">Dikemas</option>
+                    <option value="siap_dikirim">Siap dikirim</option><option value="dikirim">Dikirim</option>
+                    <option value="dalam_perjalanan">Dalam perjalanan</option><option value="sampai">Sudah sampai</option>
+                    <option value="selesai">Selesai</option><option value="batal">Dibatalkan</option>
+                </select>
+                <select id="online-order-payment" onchange="renderOnlineOrders()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    <option value="">Semua status pembayaran</option>
+                    <option value="belum_dibayar">Belum dibayar</option><option value="menunggu_verifikasi">Menunggu verifikasi</option>
+                    <option value="lunas">Lunas</option><option value="gagal">Gagal</option>
+                </select>
+            </div>
+            <div id="online-orders-list" class="space-y-3"></div>
+        </section>
     </main>
+
+    <div id="online-order-modal" class="fixed inset-0 z-[60] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200">
+            <div class="sticky top-0 z-10 px-5 py-4 bg-agri-900 text-white flex items-center justify-between">
+                <div><h3 class="font-bold text-base">Detail Pesanan Online</h3><p class="text-[11px] text-agri-300">Riwayat status, alamat penerima, pengiriman, dan notifikasi</p></div>
+                <button onclick="closeOnlineOrderModal()" class="rounded-lg border border-agri-700 px-2.5 py-1.5 text-xs font-bold hover:bg-agri-800">Tutup</button>
+            </div>
+            <div id="online-order-detail" class="p-5 space-y-5"></div>
+        </div>
+    </div>
 
     <!-- =========================================================================
          MODAL 1: CRM PELANGGAN (PILIH MEMBER / DAFTARKAN PELANGGAN BARU)
@@ -1205,26 +1237,245 @@
             }).join('') || '<p class="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Tidak ditemukan pelanggan yang memiliki nomor telepon pada segmen ini.</p>';
         }
 
+        let onlineOrders = [];
+        let onlineOrderDetail = null;
+
+        const ONLINE_STATUS = {
+            baru: ['Baru', 'bg-slate-100 text-slate-700'],
+            diproses: ['Diproses Kasir', 'bg-sky-100 text-sky-800'],
+            disiapkan: ['Disiapkan Gudang', 'bg-amber-100 text-amber-800'],
+            dikemas: ['Dikemas', 'bg-amber-100 text-amber-800'],
+            siap_dikirim: ['Siap dikirim', 'bg-emerald-100 text-emerald-800'],
+            dikirim: ['Dikirim', 'bg-blue-100 text-blue-800'],
+            dalam_perjalanan: ['Dalam perjalanan', 'bg-blue-100 text-blue-800'],
+            sampai: ['Sudah sampai', 'bg-emerald-100 text-emerald-800'],
+            selesai: ['Selesai', 'bg-emerald-100 text-emerald-800'],
+            batal: ['Dibatalkan', 'bg-rose-100 text-rose-700']
+        };
+        const ONLINE_PAYMENT = {
+            belum_dibayar: 'Belum dibayar', menunggu_verifikasi: 'Menunggu verifikasi',
+            lunas: 'Lunas', gagal: 'Gagal'
+        };
+
+        async function onlineApi(path, options = {}) {
+            const res = await fetch(path, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } }, options));
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Permintaan pesanan gagal.');
+            return data;
+        }
+
+        function onlineStatusBadge(status) {
+            const meta = ONLINE_STATUS[status] || [status || '-', 'bg-slate-100 text-slate-700'];
+            return `<span class="rounded-full px-2.5 py-1 text-[10px] font-bold ${meta[1]}">${escapeHtml(meta[0])}</span>`;
+        }
+
+        function onlineAddress(customer) {
+            return [customer && customer.address, customer && customer.district && `Kec. ${customer.district}`,
+                customer && customer.city && `Kab/Kota ${customer.city}`, customer && customer.province,
+                customer && customer.zipCode].filter(Boolean).join(', ');
+        }
+
         async function loadOnlineOrders() {
             const box = document.getElementById('online-orders-list');
             box.innerHTML = '<p class="py-8 text-center text-sm text-slate-400">Memuat pesanan...</p>';
             try {
-                const res = await fetch('/api/orders', { credentials: 'same-origin' });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'Gagal memuat pesanan');
-                const orders = data.orders || [];
-                box.innerHTML = orders.map(o => `<article class="rounded-xl border border-slate-200 p-4"><div class="flex flex-wrap justify-between gap-3"><div><strong>${escapeHtml(o.code)}</strong><p class="text-xs text-slate-500 mt-1">${escapeHtml(o.customer?.name)} · ${escapeHtml(o.customer?.phone)} · ${new Date(o.createdAt).toLocaleString('id-ID')}</p><p class="text-xs mt-2">${(o.items || []).map(i => `${escapeHtml(i.name)} × ${i.qty}`).join(', ')}</p></div><div class="text-right"><strong>${formatRupiah(o.total)}</strong><p class="text-xs text-slate-500 mt-1">Pembayaran: ${escapeHtml(o.paymentStatus || '—')}</p><select onchange="changeOnlineOrderStatus('${encodeURIComponent(o.id)}', this.value)" class="mt-2 rounded-lg border border-slate-300 px-2 py-1 text-xs">${['baru','diproses','dikirim','selesai','batal'].map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div></div></article>`).join('') || '<p class="py-8 text-center text-sm text-slate-400">Belum ada pesanan online.</p>';
-            } catch (error) { box.innerHTML = `<p class="text-sm text-rose-600">${escapeHtml(error.message)}</p>`; }
+                const data = await onlineApi('/api/orders');
+                onlineOrders = data.orders || [];
+                renderOnlineOrders();
+            } catch (error) {
+                box.innerHTML = `<p class="text-sm text-rose-600">${escapeHtml(error.message)}</p>`;
+            }
         }
 
-        async function changeOnlineOrderStatus(encodedId, status) {
+        function renderOnlineOrders() {
+            const box = document.getElementById('online-orders-list');
+            const query = (document.getElementById('online-order-search').value || '').trim().toLowerCase();
+            const status = document.getElementById('online-order-status').value;
+            const payment = document.getElementById('online-order-payment').value;
+            const rows = onlineOrders.filter(order => {
+                if (status && order.status !== status) return false;
+                if (payment && order.paymentStatus !== payment) return false;
+                if (!query) return true;
+                const haystack = [order.code, order.customer && order.customer.name, order.customer && order.customer.phone,
+                    order.shipping && order.shipping.trackingNumber, (order.items || []).map(i => i.name).join(' ')].join(' ').toLowerCase();
+                return haystack.includes(query);
+            });
+            box.innerHTML = rows.map(order => {
+                const shipping = order.shipping || {};
+                const courier = shipping.courierName || shipping.courier || 'Belum dipilih';
+                return `<article class="rounded-xl border border-slate-200 p-4">
+                    <div class="flex flex-wrap justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-2"><strong class="text-sm text-agri-950">${escapeHtml(order.code)}</strong>${onlineStatusBadge(order.status)}</div>
+                            <p class="text-xs text-slate-500 mt-1">${escapeHtml(order.customer && order.customer.name)} · ${escapeHtml(order.customer && order.customer.phone)} · ${new Date(order.createdAt).toLocaleString('id-ID')}</p>
+                            <p class="text-xs text-slate-600 mt-2">${(order.items || []).map(i => `${escapeHtml(i.name)} × ${i.qty}`).join(', ') || '-'}</p>
+                            <p class="text-[11px] text-slate-500 mt-1">Pembayaran: ${escapeHtml(ONLINE_PAYMENT[order.paymentStatus] || order.paymentStatus)} · Pengiriman: ${escapeHtml(courier)}${shipping.service ? ' · ' + escapeHtml(shipping.service) : ''}${shipping.trackingNumber ? ' · Resi ' + escapeHtml(shipping.trackingNumber) : ''}</p>
+                        </div>
+                        <div class="text-right">
+                            <strong class="text-base text-agri-800">${formatRupiah(order.total)}</strong>
+                            <p class="text-[11px] text-slate-500 mt-1">Ongkir ${formatRupiah(shipping.cost || 0)}</p>
+                            <div class="flex flex-wrap justify-end gap-1.5 mt-2">
+                                <button onclick="openOnlineOrder('${encodeURIComponent(order.id)}')" class="rounded-lg border border-agri-200 bg-agri-50 px-2.5 py-1.5 text-[11px] font-bold text-agri-800">Detail & riwayat</button>
+                                ${order.paymentStatus !== 'lunas' && order.status !== 'batal' && order.status !== 'selesai' ? `<button onclick="onlineOrderPayment('${encodeURIComponent(order.id)}', 'lunas')" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white">Verifikasi lunas</button>` : ''}
+                                ${order.status === 'baru' && order.paymentStatus === 'lunas' ? `<button onclick="onlineOrderAction('${encodeURIComponent(order.id)}', 'forward_to_warehouse')" class="rounded-lg bg-agri-700 px-2.5 py-1.5 text-[11px] font-bold text-white">Teruskan ke Gudang</button>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </article>`;
+            }).join('') || '<p class="py-8 text-center text-sm text-slate-400">Tidak ada pesanan yang cocok dengan filter ini.</p>';
+            lucide.createIcons();
+        }
+
+        function closeOnlineOrderModal() {
+            document.getElementById('online-order-modal').classList.add('hidden');
+            onlineOrderDetail = null;
+        }
+
+        async function openOnlineOrder(encodedId, keepOpen = false) {
             try {
-                const res = await fetch('/api/orders/' + encodedId, { method: 'PATCH', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'Gagal mengubah status pesanan');
-                showToast(`Status pesanan ${data.order.code} diperbarui.`, 'success');
-                loadOnlineOrders();
-            } catch (error) { showToast(error.message, 'error'); loadOnlineOrders(); }
+                const id = decodeURIComponent(encodedId);
+                const data = await onlineApi('/api/orders/' + encodeURIComponent(id));
+                onlineOrderDetail = data;
+                renderOnlineOrderDetail();
+                if (!keepOpen) document.getElementById('online-order-modal').classList.remove('hidden');
+                lucide.createIcons();
+            } catch (error) { showToast(error.message, 'error'); }
+        }
+
+        function onlineNotificationsHtml(data) {
+            const notifications = data.notifications || [];
+            if (!notifications.length) return '<p class="text-xs text-slate-400">Belum ada notifikasi otomatis untuk pesanan ini.</p>';
+            const tone = { menunggu: 'bg-amber-100 text-amber-800', terkirim: 'bg-emerald-100 text-emerald-800', gagal: 'bg-rose-100 text-rose-700' };
+            const label = { menunggu: 'Menunggu', terkirim: 'Terkirim', gagal: 'Gagal' };
+            return notifications.map(item => {
+                const digits = String(item.phone || '').replace(/\D/g, '').replace(/^0/, '62');
+                const manual = /belum dikonfigurasi/i.test(item.error || '');
+                return `<div class="rounded-xl border border-slate-200 p-3">
+                    <div class="flex flex-wrap justify-between gap-2">
+                        <strong class="text-xs">Template ${escapeHtml(item.template)} · ${escapeHtml(item.stage)}</strong>
+                        <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${tone[item.status] || 'bg-slate-100 text-slate-700'}">${escapeHtml(label[item.status] || item.status)}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-1 whitespace-pre-line max-h-24 overflow-y-auto">${escapeHtml(item.message)}</p>
+                    ${item.error ? `<p class="text-[10px] text-rose-600 mt-1">${escapeHtml(item.error)}</p>` : ''}
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                        <a href="https://wa.me/${encodeURIComponent(digits)}?text=${encodeURIComponent(item.message)}" target="_blank" rel="noopener" class="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-700">Kirim manual via WhatsApp</a>
+                        <button onclick="retryOnlineNotification('${encodeURIComponent(data.order.id)}', '${encodeURIComponent(item.id)}')" class="rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-600">Coba kirim ulang</button>
+                        ${manual ? '<span class="text-[10px] text-amber-700 self-center">Broadcast otomatis belum aktif; tombol di atas bersifat manual.</span>' : ''}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderOnlineOrderDetail() {
+            const data = onlineOrderDetail;
+            if (!data) return;
+            const o = data.order;
+            const shipping = o.shipping || {};
+            const timeline = (data.timeline || []).map(item => `<li class="border-l-2 border-agri-200 pl-3 pb-3 last:pb-0"><div class="flex flex-wrap gap-2"><strong class="text-xs">${escapeHtml(item.label)}</strong><span class="text-[10px] text-slate-400">${new Date(item.at).toLocaleString('id-ID')}</span></div><p class="text-[11px] text-slate-500">${escapeHtml(item.note)}</p>${item.actor ? `<p class="text-[10px] text-agri-700">oleh ${escapeHtml(item.actor.name)} (${escapeHtml(item.actor.role)})</p>` : ''}</li>`).join('') || '<li class="text-xs text-slate-400">Belum ada timeline.</li>';
+            const history = (o.history || []).slice().reverse().map(item => `<li class="text-[11px] text-slate-600 border-b border-slate-100 py-1.5 last:border-0"><strong>${escapeHtml(item.action || item.status)}</strong> · ${escapeHtml(item.status)} · ${new Date(item.at).toLocaleString('id-ID')}${item.by ? ' · ' + escapeHtml(item.by) : ''}</li>`).join('') || '<li class="text-xs text-slate-400">Belum ada riwayat.</li>';
+            const prep = (data.prep || []).map(item => `<li class="text-[11px] text-slate-600">${escapeHtml(item.name)} — ambil ${item.pickedQty}/${item.qty}, kemas ${item.packedQty}/${item.qty}${item.note ? ' · ' + escapeHtml(item.note) : ''}</li>`).join('') || '<li class="text-xs text-slate-400">Belum ada catatan Gudang.</li>';
+            const canShip = ['diproses', 'disiapkan', 'dikemas', 'siap_dikirim', 'dikirim', 'dalam_perjalanan'].includes(o.status);
+            const canCancel = ['baru', 'diproses', 'disiapkan', 'dikemas'].includes(o.status);
+            document.getElementById('online-order-detail').innerHTML = `
+                <section class="rounded-xl border border-slate-200 p-4">
+                    <div class="flex flex-wrap justify-between gap-2"><div><strong class="text-base text-agri-950">${escapeHtml(o.code)}</strong><p class="text-xs text-slate-500">Toko Mertani · ${new Date(o.createdAt).toLocaleString('id-ID')}</p></div><div class="text-right">${onlineStatusBadge(o.status)}<p class="text-sm font-bold mt-1">${formatRupiah(o.total)}</p><p class="text-[11px] text-slate-500">Subtotal ${formatRupiah(o.subtotal)} · Ongkir ${formatRupiah(shipping.cost || 0)}</p></div></div>
+                    <div class="grid sm:grid-cols-2 gap-3 mt-3 text-xs">
+                        <div><p class="text-slate-400">Pembayaran</p><strong>${escapeHtml(o.payment === 'transfer' ? 'Transfer Bank' : 'Bayar di Tempat (Kasir)')} · ${escapeHtml(ONLINE_PAYMENT[o.paymentStatus] || o.paymentStatus)}</strong></div>
+                        <div><p class="text-slate-400">Penerima</p><strong>${escapeHtml(o.customer && o.customer.name)} · ${escapeHtml(o.customer && o.customer.phone)}</strong></div>
+                        <div class="sm:col-span-2"><p class="text-slate-400">Alamat lengkap</p><strong>${escapeHtml(onlineAddress(o.customer))}</strong></div>
+                        <div><p class="text-slate-400">Ekspedisi</p><strong>${escapeHtml(shipping.courierName || shipping.courier || '-')}${shipping.service ? ' · ' + escapeHtml(shipping.service) : ''}</strong></div>
+                        <div><p class="text-slate-400">Resi / estimasi</p><strong>${escapeHtml(shipping.trackingNumber || '-')} / ${escapeHtml(shipping.etd || '-')}</strong></div>
+                    </div>
+                    <div class="mt-3 flex flex-wrap gap-1.5">
+                        ${o.paymentStatus !== 'lunas' && o.status !== 'batal' && o.status !== 'selesai' ? `
+                            <button onclick="onlineOrderPayment('${encodeURIComponent(o.id)}', 'lunas')" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white">Tandai lunas</button>
+                            <button onclick="onlineOrderPayment('${encodeURIComponent(o.id)}', 'menunggu_verifikasi')" class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-700">Menunggu verifikasi</button>
+                            <button onclick="onlineOrderPayment('${encodeURIComponent(o.id)}', 'gagal')" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-700">Tandai gagal</button>` : ''}
+                        ${o.status === 'baru' && o.paymentStatus === 'lunas' ? `<button onclick="onlineOrderAction('${encodeURIComponent(o.id)}', 'forward_to_warehouse')" class="rounded-lg bg-agri-700 px-3 py-1.5 text-[11px] font-bold text-white">Teruskan ke Gudang</button>` : ''}
+                        ${['dikirim', 'dalam_perjalanan'].includes(o.status) ? `<button onclick="onlineOrderAction('${encodeURIComponent(o.id)}', 'mark_in_transit')" class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-[11px] font-bold text-sky-700">Tandai dalam perjalanan</button>` : ''}
+                        ${['dikirim', 'dalam_perjalanan'].includes(o.status) ? `<button onclick="onlineOrderAction('${encodeURIComponent(o.id)}', 'mark_delivered')" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-700">Tandai sampai</button>` : ''}
+                        ${o.status === 'sampai' ? `<button onclick="onlineOrderAction('${encodeURIComponent(o.id)}', 'confirm_receipt', {}, 'Konfirmasi penerimaan atas nama pelanggan?')" class="rounded-lg bg-emerald-700 px-3 py-1.5 text-[11px] font-bold text-white">Konfirmasi diterima</button>` : ''}
+                        ${canCancel ? `<button onclick="onlineOrderAction('${encodeURIComponent(o.id)}', 'cancel_order', {}, 'Batalkan pesanan ini? Stok akan dikembalikan.')" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-700">Batalkan</button>` : ''}
+                    </div>
+                </section>
+                <section class="rounded-xl border border-slate-200 p-4">
+                    <h4 class="text-sm font-bold text-agri-950 mb-2">Produk pesanan</h4>
+                    <div class="space-y-2">${(o.items || []).map(i => `<div class="flex justify-between text-xs border-b border-slate-100 pb-2 last:border-0"><span>${escapeHtml(i.name)} × ${i.qty}</span><strong>${formatRupiah(i.subtotal || i.price * i.qty)}</strong></div>`).join('')}</div>
+                    ${o.note ? `<p class="text-[11px] text-slate-500 mt-2">Catatan pelanggan: ${escapeHtml(o.note)}</p>` : ''}
+                </section>
+                ${canShip ? `<section class="rounded-xl border border-slate-200 p-4">
+                    <h4 class="text-sm font-bold text-agri-950 mb-2">Data pengiriman</h4>
+                    <div class="grid sm:grid-cols-3 gap-2">
+                        <label class="text-[11px] font-bold text-slate-600">Kurir / ekspedisi<input id="online-courier" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" value="${escapeHtml(shipping.courierName || shipping.courier || '')}" placeholder="JNE / kurir internal"></label>
+                        <label class="text-[11px] font-bold text-slate-600">Nomor resi<input id="online-tracking" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" value="${escapeHtml(shipping.trackingNumber || '')}" placeholder="Wajib untuk ekspedisi"></label>
+                        <label class="text-[11px] font-bold text-slate-600">Estimasi sampai<input id="online-etd" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" value="${escapeHtml(shipping.etd || '')}" placeholder="Contoh: 2-3 hari"></label>
+                    </div>
+                    <label class="flex items-center gap-2 mt-2 text-[11px] text-slate-600"><input type="checkbox" id="online-internal"> Kirim dengan kurir internal toko (tanpa resi ekspedisi)</label>
+                    <div class="flex flex-wrap gap-1.5 mt-3">
+                        <button onclick="onlineSaveShipping()" class="rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-bold text-slate-700">Simpan data pengiriman</button>
+                        ${['dikemas', 'siap_dikirim', 'dikirim'].includes(o.status) ? `<button onclick="onlineMarkShipped()" class="rounded-lg bg-agri-700 px-3 py-1.5 text-[11px] font-bold text-white">Tandai dikirim & kirim notifikasi</button>` : ''}
+                    </div>
+                </section>` : ''}
+                <div class="grid lg:grid-cols-2 gap-4">
+                    <section class="rounded-xl border border-slate-200 p-4"><h4 class="text-sm font-bold text-agri-950 mb-2">Timeline pengiriman</h4><ul class="max-h-72 overflow-y-auto">${timeline}</ul></section>
+                    <div class="space-y-4">
+                        <section class="rounded-xl border border-slate-200 p-4"><h4 class="text-sm font-bold text-agri-950 mb-2">Notifikasi WhatsApp</h4><div class="space-y-2 max-h-64 overflow-y-auto">${onlineNotificationsHtml(data)}</div></section>
+                        <section class="rounded-xl border border-slate-200 p-4"><h4 class="text-sm font-bold text-agri-950 mb-2">Riwayat perubahan status</h4><ul class="max-h-48 overflow-y-auto">${history}</ul></section>
+                        <section class="rounded-xl border border-slate-200 p-4"><h4 class="text-sm font-bold text-agri-950 mb-2">Catatan persiapan Gudang</h4><ul class="space-y-1">${prep}</ul></section>
+                    </div>
+                </div>`;
+        }
+
+        async function onlineOrderPayment(encodedId, status) {
+            const id = decodeURIComponent(encodedId);
+            const label = ONLINE_PAYMENT[status] || status;
+            if (!window.confirm(`Ubah status pembayaran pesanan ini menjadi "${label}"?`)) return;
+            try {
+                await onlineApi('/api/orders/' + encodeURIComponent(id) + '/payment', { method: 'PATCH', body: JSON.stringify({ status }) });
+                showToast(`Pembayaran pesanan diperbarui menjadi ${label}.`, 'success');
+                await loadOnlineOrders();
+                if (onlineOrderDetail) await openOnlineOrder(encodeURIComponent(id), true);
+            } catch (error) { showToast(error.message, 'error'); }
+        }
+
+        async function onlineOrderAction(encodedId, action, payload = {}, confirmation = '') {
+            const id = decodeURIComponent(encodedId);
+            if (confirmation && !window.confirm(confirmation)) return;
+            try {
+                await onlineApi('/api/orders/' + encodeURIComponent(id) + '/action', { method: 'PATCH', body: JSON.stringify(Object.assign({ action }, payload)) });
+                showToast('Status pesanan berhasil diperbarui.', 'success');
+                await loadOnlineOrders();
+                if (onlineOrderDetail) await openOnlineOrder(encodeURIComponent(id), true);
+            } catch (error) { showToast(error.message, 'error'); }
+        }
+
+        function onlineShippingPayload() {
+            return {
+                courierName: document.getElementById('online-courier').value.trim(),
+                trackingNumber: document.getElementById('online-tracking').value.trim(),
+                etd: document.getElementById('online-etd').value.trim(),
+                internal: document.getElementById('online-internal').checked
+            };
+        }
+
+        function onlineSaveShipping() {
+            if (!onlineOrderDetail) return;
+            onlineOrderAction(encodeURIComponent(onlineOrderDetail.order.id), 'update_shipping', onlineShippingPayload());
+        }
+
+        function onlineMarkShipped() {
+            if (!onlineOrderDetail) return;
+            onlineOrderAction(encodeURIComponent(onlineOrderDetail.order.id), 'mark_shipped', onlineShippingPayload(), 'Tandai pesanan dikirim dan kirim notifikasi WhatsApp?');
+        }
+
+        async function retryOnlineNotification(encodedOrderId, encodedNotificationId) {
+            const orderId = decodeURIComponent(encodedOrderId);
+            const notificationId = decodeURIComponent(encodedNotificationId);
+            try {
+                await onlineApi(`/api/orders/${encodeURIComponent(orderId)}/notifications/${encodeURIComponent(notificationId)}/retry`, { method: 'POST' });
+                showToast('Notifikasi diproses ulang. Cek status terkini pada detail pesanan.', 'info');
+                await openOnlineOrder(encodeURIComponent(orderId), true);
+            } catch (error) { showToast(error.message, 'error'); }
         }
 
         /**

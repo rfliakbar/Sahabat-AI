@@ -159,6 +159,14 @@
                     <span id="badge-total-items" class="text-xs bg-agri-800 text-agri-100 px-2 py-0.5 rounded-full font-mono">0</span>
                 </button>
 
+                <button onclick="switchTab('prep')" id="nav-prep" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-agri-200 hover:bg-agri-900 hover:text-white transition">
+                    <span class="flex items-center gap-3">
+                        <i data-lucide="package-check" class="w-4 h-4"></i>
+                        Persiapan Pesanan Online
+                    </span>
+                    <span id="badge-prep-count" class="text-xs bg-sky-500 text-white px-2 py-0.5 rounded-full font-mono hidden">0</span>
+                </button>
+
                 <button onclick="switchTab('replenishment')" id="nav-replenishment" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-agri-200 hover:bg-agri-900 hover:text-white transition">
                     <span class="flex items-center gap-3">
                         <i data-lucide="bell-ring" class="w-4 h-4"></i>
@@ -314,6 +322,28 @@
             <div id="product-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                 <!-- Populated dynamically via JS -->
             </div>
+        </section>
+
+        <!-- =====================================================================
+             TAB 1B: PERSIAPAN PESANAN ONLINE (SYNC KASIR & TOKO)
+        ====================================================================== -->
+        <section id="tab-prep" class="hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-semibold mb-2">
+                        <i data-lucide="package-check" class="w-3.5 h-3.5 text-sky-600"></i> Fulfillment Toko Mertani
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Persiapan Pesanan Online</h2>
+                    <p class="text-sm text-slate-600 mt-1">Cek stok, ambil dan kemas barang, lalu tandai siap dikirim. Perubahan langsung tampil di Kasir, Pesanan Saya, timeline, dan notifikasi.</p>
+                </div>
+                <button onclick="loadWarehousePrep()" class="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow-sm">Muat ulang pesanan</button>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-3">
+                <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] uppercase font-bold text-slate-400">Menunggu diproses</p><p id="prep-metric-waiting" class="text-2xl font-extrabold text-slate-800 mt-1">0</p></div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] uppercase font-bold text-slate-400">Sedang disiapkan</p><p id="prep-metric-active" class="text-2xl font-extrabold text-sky-700 mt-1">0</p></div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4"><p class="text-[11px] uppercase font-bold text-slate-400">Siap diambil Kasir</p><p id="prep-metric-ready" class="text-2xl font-extrabold text-emerald-700 mt-1">0</p></div>
+            </div>
+            <div id="warehouse-prep-list" class="space-y-3"><p class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-400">Memuat pesanan online...</p></div>
         </section>
 
         <!-- =====================================================================
@@ -1649,10 +1679,168 @@ posChannel.postMessage({
         }
 
         /**
+         * 7B. PERSIAPAN PESANAN ONLINE (TERHUBUNG KASIR & TOKO)
+         */
+        let warehouseOrders = [];
+        let warehouseCatalog = [];
+        let warehousePrepDetails = {};
+
+        function warehouseEscape(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        async function warehouseApi(path, options = {}) {
+            const res = await fetch(path, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } }, options));
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Permintaan Gudang gagal.');
+            return data;
+        }
+
+        async function loadWarehousePrep() {
+            const box = document.getElementById('warehouse-prep-list');
+            try {
+                const [orderData, catalogData] = await Promise.all([
+                    warehouseApi('/api/orders'),
+                    warehouseApi('/api/catalog')
+                ]);
+                warehouseOrders = orderData.orders || [];
+                warehouseCatalog = catalogData.products || [];
+                renderWarehousePrep();
+            } catch (error) {
+                box.innerHTML = `<p class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-rose-600">${warehouseEscape(error.message)}</p>`;
+            }
+        }
+
+        function renderWarehousePrep() {
+            const box = document.getElementById('warehouse-prep-list');
+            const relevant = warehouseOrders.filter(o => ['diproses', 'disiapkan', 'dikemas', 'siap_dikirim'].includes(o.status));
+            const waiting = relevant.filter(o => o.status === 'diproses').length;
+            const active = relevant.filter(o => ['disiapkan', 'dikemas'].includes(o.status)).length;
+            const ready = relevant.filter(o => o.status === 'siap_dikirim').length;
+            document.getElementById('prep-metric-waiting').textContent = String(waiting);
+            document.getElementById('prep-metric-active').textContent = String(active);
+            document.getElementById('prep-metric-ready').textContent = String(ready);
+            const badge = document.getElementById('badge-prep-count');
+            badge.textContent = String(waiting + active);
+            badge.classList.toggle('hidden', waiting + active < 1);
+            box.innerHTML = relevant.map(order => {
+                const detail = warehousePrepDetails[order.id];
+                const customer = order.customer || {};
+                const shipping = order.shipping || {};
+                return `<article class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 sm:p-5 flex flex-wrap justify-between gap-3">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-2"><strong class="text-sm text-agri-950">${warehouseEscape(order.code)}</strong><span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${order.status === 'siap_dikirim' ? 'bg-emerald-100 text-emerald-800' : order.status === 'diproses' ? 'bg-slate-100 text-slate-700' : 'bg-sky-100 text-sky-800'}">${warehouseEscape(order.status)}</span></div>
+                            <p class="text-xs text-slate-500 mt-1">${warehouseEscape(customer.name)} · ${warehouseEscape(customer.phone)} · ${new Date(order.createdAt).toLocaleString('id-ID')}</p>
+                            <p class="text-xs text-slate-600 mt-2">${(order.items || []).map(i => `${warehouseEscape(i.name)} × ${i.qty}`).join(', ') || '-'}</p>
+                            <p class="text-[11px] text-slate-500 mt-1">Pembayaran: ${warehouseEscape(order.paymentStatus)}${shipping.courierName || shipping.courier ? ' · ' + warehouseEscape(shipping.courierName || shipping.courier) : ''}</p>
+                        </div>
+                        <div class="flex flex-col items-end gap-2">
+                            <strong class="text-base text-agri-800">${formatRupiah(order.total)}</strong>
+                            <button onclick="toggleWarehousePrep('${encodeURIComponent(order.id)}')" class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-[11px] font-bold text-sky-700">${detail ? 'Tutup detail' : 'Buka persiapan'}</button>
+                        </div>
+                    </div>
+                    ${detail ? `<div class="border-t border-slate-100 p-4 sm:p-5 space-y-4 bg-slate-50/60">${renderWarehousePrepDetail(detail)}</div>` : ''}
+                </article>`;
+            }).join('') || '<p class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-400">Belum ada pesanan online yang perlu disiapkan Gudang.</p>';
+            lucide.createIcons();
+        }
+
+        function renderWarehousePrepDetail(data) {
+            const order = data.order;
+            const encodedId = encodeURIComponent(order.id);
+            const stockById = Object.fromEntries(warehouseCatalog.map(p => [p.id, p]));
+            const items = (data.prep || []).map(item => {
+                const stock = stockById[item.productId];
+                const available = stock ? Math.max(0, Number(stock.stock) || 0) : null;
+                const shortage = available !== null && available < item.qty;
+                return `<div class="rounded-xl border ${shortage ? 'border-rose-200 bg-rose-50/70' : 'border-slate-200 bg-white'} p-3">
+                    <div class="flex flex-wrap justify-between gap-2"><strong class="text-xs">${warehouseEscape(item.name || item.productId)}</strong><span class="text-[11px] text-slate-500">Butuh ${item.qty} · Stok tersedia sekarang ${available === null ? 'tidak diketahui' : available}</span></div>
+                    ${shortage ? '<p class="text-[10px] text-rose-700 font-semibold mt-1">Stok tersisa kurang dari jumlah pesanan. Catat kendala pada kolom catatan.</p>' : ''}
+                    <div class="grid sm:grid-cols-3 gap-2 mt-2">
+                        <label class="text-[10px] font-bold text-slate-600">Jumlah diambil<input type="number" min="0" max="${item.qty}" value="${item.pickedQty}" data-prep-picked="${warehouseEscape(item.productId)}" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs"></label>
+                        <label class="text-[10px] font-bold text-slate-600">Jumlah dikemas<input type="number" min="0" max="${item.qty}" value="${item.packedQty}" data-prep-packed="${warehouseEscape(item.productId)}" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs"></label>
+                        <label class="text-[10px] font-bold text-slate-600">Catatan barang<input type="text" value="${warehouseEscape(item.note)}" data-prep-note="${warehouseEscape(item.productId)}" placeholder="Contoh: stok kurang / barang rusak" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs"></label>
+                    </div>
+                </div>`;
+            }).join('') || '<p class="text-xs text-slate-400">Item pesanan belum tersedia.</p>';
+            const canEdit = ['diproses', 'disiapkan', 'dikemas'].includes(order.status);
+            const timeline = (data.timeline || []).slice(-6).reverse().map(item => `<li class="text-[11px] text-slate-600 border-b border-slate-100 py-1 last:border-0"><strong>${warehouseEscape(item.label)}</strong> · ${new Date(item.at).toLocaleString('id-ID')}${item.actor ? ' · ' + warehouseEscape(item.actor.name) : ''}</li>`).join('') || '<li class="text-[11px] text-slate-400">Belum ada timeline.</li>';
+            return `
+                <div class="grid lg:grid-cols-3 gap-4">
+                    <div class="lg:col-span-2 space-y-3">
+                        <div><h4 class="text-xs font-bold text-slate-700 mb-2">Periksa & catat item pesanan</h4><div class="space-y-2">${items}</div></div>
+                        ${canEdit ? `<label class="block text-[10px] font-bold text-slate-600">Catatan umum Gudang<textarea id="prep-note-${encodedId}" rows="2" placeholder="Catatan kendala atau keterangan pengemasan" class="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs">${warehouseEscape(order.prepNote || '')}</textarea></label>` : ''}
+                        ${canEdit ? `<div class="flex flex-wrap gap-1.5">
+                            ${order.status === 'diproses' ? `<button onclick="warehousePrepAction('${encodedId}', 'start_prep')" class="rounded-lg bg-sky-600 px-3 py-1.5 text-[11px] font-bold text-white">Mulai persiapan</button>` : ''}
+                            ${['disiapkan', 'dikemas'].includes(order.status) ? `<button onclick="warehouseSavePrep('${encodedId}')" class="rounded-lg border border-slate-300 px-3 py-1.5 text-[11px] font-bold text-slate-700">Simpan progres</button>` : ''}
+                            ${order.status === 'disiapkan' ? `<button onclick="warehousePrepAction('${encodedId}', 'mark_packed', true)" class="rounded-lg bg-amber-600 px-3 py-1.5 text-[11px] font-bold text-white">Tandai selesai dikemas</button>` : ''}
+                            ${order.status === 'dikemas' ? `<button onclick="warehousePrepAction('${encodedId}', 'mark_ready', true)" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white">Tandai siap dikirim</button>` : ''}
+                        </div>` : '<p class="text-[11px] text-emerald-700 font-semibold">Paket sudah siap dan menunggu Kasir mengambil/mengirimnya.</p>'}
+                    </div>
+                    <div class="space-y-3">
+                        <div class="rounded-xl border border-slate-200 bg-white p-3"><h4 class="text-xs font-bold text-slate-700 mb-2">Alamat penerima</h4><p class="text-[11px] text-slate-600">${warehouseEscape([order.customer && order.customer.address, order.customer && order.customer.district && `Kec. ${order.customer.district}`, order.customer && order.customer.city, order.customer && order.customer.province, order.customer && order.customer.zipCode].filter(Boolean).join(', '))}</p></div>
+                        <div class="rounded-xl border border-slate-200 bg-white p-3"><h4 class="text-xs font-bold text-slate-700 mb-2">Timeline terbaru</h4><ul>${timeline}</ul></div>
+                    </div>
+                </div>`;
+        }
+
+        async function toggleWarehousePrep(encodedId) {
+            const id = decodeURIComponent(encodedId);
+            if (warehousePrepDetails[id]) {
+                delete warehousePrepDetails[id];
+                renderWarehousePrep();
+                return;
+            }
+            try {
+                const detail = await warehouseApi('/api/orders/' + encodeURIComponent(id));
+                warehousePrepDetails[id] = detail;
+                renderWarehousePrep();
+            } catch (error) { showToast(error.message, 'error'); }
+        }
+
+        function collectWarehousePrep(id) {
+            const root = document.getElementById(`prep-note-${encodeURIComponent(id)}`);
+            const items = [];
+            document.querySelectorAll('[data-prep-picked]').forEach(input => {
+                const productId = input.dataset.prepPicked;
+                const packed = document.querySelector(`[data-prep-packed="${CSS.escape(productId)}"]`);
+                const note = document.querySelector(`[data-prep-note="${CSS.escape(productId)}"]`);
+                items.push({
+                    productId,
+                    pickedQty: Math.max(0, Number(input.value) || 0),
+                    packedQty: packed ? Math.max(0, Number(packed.value) || 0) : 0,
+                    note: note ? note.value.trim() : ''
+                });
+            });
+            return { prepNote: root ? root.value.trim() : '', items };
+        }
+
+        async function warehouseSavePrep(encodedId) {
+            const id = decodeURIComponent(encodedId);
+            const payload = Object.assign({ action: 'update_prep' }, collectWarehousePrep(id));
+            await warehousePrepAction(encodedId, 'update_prep', false, payload);
+        }
+
+        async function warehousePrepAction(encodedId, action, collect = false, extraPayload = {}) {
+            const id = decodeURIComponent(encodedId);
+            const payload = Object.assign({ action }, collect ? collectWarehousePrep(id) : {}, extraPayload);
+            try {
+                await warehouseApi('/api/orders/' + encodeURIComponent(id) + '/action', { method: 'PATCH', body: JSON.stringify(payload) });
+                showToast('Perubahan Gudang tersinkron ke Kasir dan Pesanan Saya.', 'success');
+                await loadWarehousePrep();
+                warehousePrepDetails[id] = await warehouseApi('/api/orders/' + encodeURIComponent(id));
+                renderWarehousePrep();
+            } catch (error) { showToast(error.message, 'error'); }
+        }
+
+        /**
          * 8. MODAL & NAVIGATION HELPERS
          */
         function switchTab(tabName) {
-            ['inventory', 'replenishment', 'integration'].forEach(name => {
+            ['inventory', 'prep', 'replenishment', 'integration'].forEach(name => {
                 document.getElementById(`tab-${name}`).classList.add('hidden');
                 const btn = document.getElementById(`nav-${name}`);
                 btn.classList.remove('bg-agri-600', 'text-white', 'font-semibold', 'shadow-sm');
@@ -1663,6 +1851,8 @@ posChannel.postMessage({
             const activeBtn = document.getElementById(`nav-${tabName}`);
             activeBtn.classList.add('bg-agri-600', 'text-white', 'font-semibold', 'shadow-sm');
             activeBtn.classList.remove('text-agri-200', 'font-medium');
+
+            if (tabName === 'prep') loadWarehousePrep();
 
             // Close mobile drawer if open
             const sidebar = document.getElementById('sidebar');
@@ -1695,6 +1885,7 @@ posChannel.postMessage({
             await syncFromBackendCatalog();
             lucide.createIcons();
             refreshAllViews();
+            loadWarehousePrep();
             broadcastCatalogToPOS('WAREHOUSE_BOOT_SYNC');
         };
     </script>

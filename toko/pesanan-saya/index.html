@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pesanan Saya — Toko Mertani</title>
+  <meta name="description" content="Pantau seluruh pesanan Toko Mertani: pembayaran, persiapan gudang, pengiriman, konfirmasi penerimaan, dan penilaian.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/toko/assets/store.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="/toko/assets/storefront.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-inner">
+        <a class="brand" href="/toko/" aria-label="Toko Mertani - Home">
+          <img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani">
+          <span class="brand-text"><strong>Toko Mertani</strong><span>Saprotan &amp; Hasil Tani</span></span>
+        </a>
+        <nav class="main-nav" aria-label="Navigasi utama">
+          <a href="/toko/">Home</a>
+          <a href="/toko/produk/">Produk</a>
+          <a href="/toko/tentang-kami/">Tentang Kami</a>
+        </nav>
+        <div class="header-actions">
+          <a class="icon-btn" href="/toko/akun/" title="Akun pelanggan" aria-label="Akun pelanggan"><i data-lucide="user-round" width="19" height="19"></i></a>
+          <a class="icon-btn orders-btn" href="/toko/pesanan-saya/" title="Pesanan Saya" aria-label="Pesanan Saya"><i data-lucide="package" width="19" height="19"></i><span class="order-badge hide" data-order-count>0</span></a>
+          <a class="icon-btn" href="/toko/keranjang/" title="Keranjang belanja" aria-label="Keranjang belanja">
+            <i data-lucide="shopping-cart" width="19" height="19"></i>
+            <span class="cart-badge hide" data-cart-count>0</span>
+          </a>
+          <button class="icon-btn menu-btn" type="button" data-menu-btn aria-label="Buka menu"><i data-lucide="menu" width="19" height="19"></i></button>
+        </div>
+      </div>
+      <nav class="mobile-nav hide" data-mobile-nav aria-label="Navigasi mobile">
+        <a href="/toko/">Home</a>
+        <a href="/toko/produk/">Produk</a>
+        <a href="/toko/tentang-kami/">Tentang Kami</a>
+        <a href="/toko/akun/">Akun Saya</a>
+        <a href="/toko/pesanan-saya/">Pesanan Saya</a>
+        <a href="/toko/keranjang/">Keranjang</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="page-head">
+    <div class="container"><span class="eyebrow"><i data-lucide="package" width="14" height="14"></i> Pesanan Saya</span><h1>Pantau pesanan Anda</h1><p>Lihat pembayaran, persiapan gudang, pengiriman, dan konfirmasi penerimaan dalam satu halaman.</p></div>
+  </section>
+
+  <main class="section">
+    <div class="container" id="listRoot">
+      <div id="ordersTabs" class="orders-tabs" role="tablist" aria-label="Filter status pesanan"></div>
+      <div id="ordersList"><div class="empty-state">Memuat pesanan…</div></div>
+    </div>
+
+    <div class="container hide" id="detailRoot">
+      <button class="btn btn-ghost btn-sm" type="button" id="backToList"><i data-lucide="arrow-left" width="15" height="15"></i> Kembali ke Pesanan Saya</button>
+      <div id="detailContent" style="margin-top:14px;"></div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani"><strong>Toko Mertani</strong></div>
+          <p>Toko pertanian di Wonosobo yang menyediakan benih, pupuk, obat pertanian, alat tani, pakan, dan hasil panen.</p>
+        </div>
+        <div>
+          <h4>Navigasi</h4>
+          <p><a href="/toko/">Home</a><br><a href="/toko/produk/">Produk</a><br><a href="/toko/tentang-kami/">Tentang Kami</a><br><a href="/toko/pesanan-saya/">Pesanan Saya</a><br><a href="/toko/keranjang/">Keranjang</a></p>
+        </div>
+        <div>
+          <h4>Kontak &amp; Jam</h4>
+          <p>WhatsApp<br>085259415631</p>
+          <p>Buka setiap hari<br>07.00–17.00 WIB</p>
+        </div>
+        <div>
+          <h4>Alamat Toko</h4>
+          <p>FRXF+V8P, Jalan Raya, Pasuruan, Ngadisono, Kec. Kaliwiro, Kabupaten Wonosobo, Jawa Tengah 56364.</p>
+          <p><a href="https://www.google.com/maps/search/?api=1&amp;query=FRXF%2BV8P%2C+Jalan+Raya%2C+Pasuruan%2C+Ngadisono%2C+Kaliwiro%2C+Wonosobo%2C+Jawa+Tengah+56364" target="_blank" rel="noopener">Lihat di Google Maps</a></p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© PT. MERTANI ID. All Rights Reserved. <span data-year>2026</span></span>
+      </div>
+    </div>
+  </footer>
+  <div class="toast-wrap"></div>
+
+  <script>
+  (function () {
+    'use strict';
+    var M = window.Mertani;
+    var orders = [];
+    var activeTab = 'semua';
+    var detail = null;
+    var selectedStars = 0;
+
+    var TABS = [
+      { id: 'semua', label: 'Semua' },
+      { id: 'belum_dibayar', label: 'Belum Dibayar' },
+      { id: 'dikemas', label: 'Dikemas' },
+      { id: 'dikirim', label: 'Dikirim' },
+      { id: 'selesai', label: 'Selesai' },
+      { id: 'dibatalkan', label: 'Dibatalkan' }
+    ];
+    var STATUS = {
+      baru: { label: 'Pesanan dibuat', tone: 'wait' },
+      diproses: { label: 'Diproses Kasir', tone: 'process' },
+      disiapkan: { label: 'Disiapkan Gudang', tone: 'process' },
+      dikemas: { label: 'Sedang dikemas', tone: 'process' },
+      siap_dikirim: { label: 'Siap dikirim', tone: 'process' },
+      dikirim: { label: 'Dikirim', tone: 'process' },
+      dalam_perjalanan: { label: 'Dalam perjalanan', tone: 'process' },
+      sampai: { label: 'Sudah sampai', tone: 'done' },
+      selesai: { label: 'Selesai', tone: 'done' },
+      batal: { label: 'Dibatalkan', tone: 'problem' }
+    };
+    var PAYMENT = {
+      belum_dibayar: 'Belum dibayar',
+      menunggu_verifikasi: 'Menunggu verifikasi Kasir',
+      lunas: 'Lunas',
+      gagal: 'Pembayaran gagal'
+    };
+
+    function tabOf(order) {
+      if (order.status === 'batal') return 'dibatalkan';
+      if (order.status === 'selesai') return 'selesai';
+      if (order.paymentStatus !== 'lunas') return 'belum_dibayar';
+      if (['diproses', 'disiapkan', 'dikemas', 'siap_dikirim'].indexOf(order.status) !== -1) return 'dikemas';
+      if (['dikirim', 'dalam_perjalanan', 'sampai'].indexOf(order.status) !== -1) return 'dikirim';
+      return 'semua';
+    }
+
+    function statusBadge(order) {
+      var info = STATUS[order.status] || { label: order.status, tone: 'wait' };
+      return '<span class="order-status ' + info.tone + '">' + M.esc(info.label) + '</span>';
+    }
+
+    function paymentLabel(order) {
+      return PAYMENT[order.paymentStatus] || order.paymentStatus || '-';
+    }
+
+    function shippingLabel(order) {
+      var shipping = order.shipping || {};
+      if (shipping.internal) return 'Kurir internal Toko Mertani';
+      return [shipping.courierName || shipping.courier, shipping.service].filter(Boolean).join(' · ') || 'Belum dipilih';
+    }
+
+    function renderTabs() {
+      var counts = {};
+      TABS.forEach(function (tab) { counts[tab.id] = 0; });
+      orders.forEach(function (order) { counts[tabOf(order)] += 1; });
+      document.getElementById('ordersTabs').innerHTML = TABS.map(function (tab) {
+        return '<button type="button" class="order-tab' + (activeTab === tab.id ? ' active' : '') + '" data-tab="' + tab.id + '" role="tab">' +
+          M.esc(tab.label) + '<span class="tab-count">' + counts[tab.id] + '</span></button>';
+      }).join('');
+      document.querySelectorAll('[data-tab]').forEach(function (button) {
+        button.addEventListener('click', function () {
+          activeTab = button.dataset.tab;
+          renderTabs();
+          renderList();
+        });
+      });
+    }
+
+    function actionButtons(order) {
+      var buttons = [];
+      var id = M.esc(order.id);
+      buttons.push('<button class="btn btn-ghost btn-sm" type="button" data-detail="' + id + '"><i data-lucide="eye" width="14" height="14"></i> Lihat Detail</button>');
+      if (order.status !== 'batal' && order.paymentStatus !== 'lunas') {
+        if (order.payment === 'transfer') {
+          buttons.push('<button class="btn btn-primary btn-sm" type="button" data-detail="' + id + '"><i data-lucide="wallet" width="14" height="14"></i> Lanjutkan Pembayaran</button>');
+        }
+        if (order.status === 'baru') {
+          buttons.push('<button class="btn btn-danger btn-sm" type="button" data-cancel="' + id + '"><i data-lucide="x-circle" width="14" height="14"></i> Batalkan Pesanan</button>');
+        }
+      }
+      if (['diproses', 'disiapkan', 'dikemas', 'siap_dikirim'].indexOf(order.status) !== -1) {
+        buttons.push('<button class="btn btn-ghost btn-sm" type="button" data-detail="' + id + '"><i data-lucide="route" width="14" height="14"></i> Lacak Pesanan</button>');
+      }
+      if (['dikirim', 'dalam_perjalanan'].indexOf(order.status) !== -1) {
+        buttons.push('<button class="btn btn-ghost btn-sm" type="button" data-detail="' + id + '"><i data-lucide="truck" width="14" height="14"></i> Lacak Pengiriman</button>');
+      }
+      if (order.status === 'sampai') {
+        buttons.push('<button class="btn btn-primary btn-sm" type="button" data-confirm="' + id + '"><i data-lucide="package-check" width="14" height="14"></i> Konfirmasi Pesanan Diterima</button>');
+      }
+      if (order.status === 'selesai') {
+        buttons.push('<button class="btn btn-ghost btn-sm" type="button" data-review="' + id + '"><i data-lucide="star" width="14" height="14"></i> Berikan Penilaian</button>');
+      }
+      return buttons.join('');
+    }
+
+    function orderCard(order) {
+      var items = (order.items || []).map(function (line) {
+        return '<div class="order-item">' +
+          '<img src="' + M.esc(M.imageOf(line)) + '" alt="' + M.esc(line.name) + '">' +
+          '<div><h4>' + M.esc(line.name) + '</h4><p>' + line.qty + ' × ' + M.money(line.price) + '</p></div>' +
+          '<div class="item-price">' + M.money(line.subtotal || line.price * line.qty) + '</div>' +
+        '</div>';
+      }).join('');
+      var shipping = order.shipping || {};
+      return '<article class="order-card">' +
+        '<div class="order-card-head"><div><strong>' + M.esc(order.code) + '</strong>' +
+          '<div class="muted">Toko Mertani · ' + M.esc(new Date(order.createdAt).toLocaleString('id-ID')) + '</div></div>' +
+          statusBadge(order) + '</div>' +
+        '<div class="order-items">' + items + '</div>' +
+        '<div class="order-meta">' +
+          '<div>Subtotal<strong>' + M.money(order.subtotal) + '</strong></div>' +
+          '<div>Biaya pengiriman<strong>' + M.money(shipping.cost) + '</strong></div>' +
+          '<div>Metode pembayaran<strong>' + M.esc(order.payment === 'transfer' ? 'Transfer Bank' : 'Bayar di Tempat (Kasir)') + '</strong></div>' +
+          '<div>Status pembayaran<strong>' + M.esc(paymentLabel(order)) + '</strong></div>' +
+          '<div>Metode pengiriman<strong>' + M.esc(shippingLabel(order)) + '</strong></div>' +
+          '<div>Nomor resi<strong>' + M.esc(shipping.trackingNumber || '-') + '</strong></div>' +
+        '</div>' +
+        '<div class="order-foot"><div class="order-total">Total pembayaran<strong>' + M.money(order.total) + '</strong></div>' +
+          '<div class="order-actions">' + actionButtons(order) + '</div></div>' +
+      '</article>';
+    }
+
+    function renderList() {
+      var list = orders.filter(function (order) { return activeTab === 'semua' || tabOf(order) === activeTab; });
+      var box = document.getElementById('ordersList');
+      box.innerHTML = list.length
+        ? list.map(orderCard).join('')
+        : '<div class="empty-state">Belum ada pesanan pada status ini.</div>';
+      bindListActions();
+      M.icons();
+    }
+
+    function bindListActions() {
+      document.querySelectorAll('[data-detail]').forEach(function (button) {
+        button.addEventListener('click', function () { openDetail(button.dataset.detail); });
+      });
+      document.querySelectorAll('[data-cancel]').forEach(function (button) {
+        button.addEventListener('click', function () { cancelOrder(button.dataset.cancel); });
+      });
+      document.querySelectorAll('[data-confirm]').forEach(function (button) {
+        button.addEventListener('click', function () { confirmReceipt(button.dataset.confirm); });
+      });
+      document.querySelectorAll('[data-review]').forEach(function (button) {
+        button.addEventListener('click', function () { openDetail(button.dataset.review); });
+      });
+    }
+
+    async function loadOrders() {
+      try {
+        orders = await M.fetchOrders();
+        renderTabs();
+        renderList();
+      } catch (error) {
+        document.getElementById('ordersList').innerHTML = '<div class="alert alert-error">' + M.esc(error.message) + '</div>';
+      }
+    }
+
+    async function openDetail(id, keepScroll) {
+      try {
+        detail = await M.fetchOrderDetail(id);
+        document.getElementById('listRoot').classList.add('hide');
+        document.getElementById('detailRoot').classList.remove('hide');
+        renderDetail();
+        if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (error) { M.toast(error.message || 'Detail pesanan gagal dimuat.', 'error'); }
+    }
+
+    function renderTimeline(data) {
+      var reached = {};
+      data.timeline.forEach(function (item) { reached[item.stage] = item; });
+      var mainStages = (data.stages || []).filter(function (stage) {
+        return ['batal', 'pembayaran_gagal'].indexOf(stage.key) === -1;
+      });
+      var lastIndex = -1;
+      mainStages.forEach(function (stage, index) { if (reached[stage.key]) lastIndex = index; });
+      var html = mainStages.map(function (stage, index) {
+        var item = reached[stage.key];
+        var tone = item ? (index === lastIndex ? 'current' : 'done') : 'pending';
+        return '<div class="timeline-item ' + tone + '">' +
+          '<strong>' + M.esc(stage.label) + '</strong>' +
+          '<p>' + M.esc(item && item.note ? item.note : stage.note) + '</p>' +
+          (item ? '<div class="timeline-time">' + M.esc(new Date(item.at).toLocaleString('id-ID')) +
+            (item.actor ? ' · ' + M.esc(item.actor.name) : '') + '</div>' : '') +
+        '</div>';
+      }).join('');
+      var problems = data.timeline.filter(function (item) {
+        return ['batal', 'pembayaran_gagal'].indexOf(item.stage) !== -1;
+      });
+      problems.forEach(function (item) {
+        html = '<div class="timeline-item error"><strong>' + M.esc(item.label) + '</strong><p>' + M.esc(item.note) + '</p>' +
+          '<div class="timeline-time">' + M.esc(new Date(item.at).toLocaleString('id-ID')) + '</div></div>' + html;
+      });
+      return html;
+    }
+
+    function renderNotifications(data) {
+      if (!data.notifications.length) {
+        return '<div class="hint">Belum ada notifikasi untuk pesanan ini.</div>';
+      }
+      return data.notifications.map(function (item) {
+        var label = {
+          menunggu: 'Menunggu', terkirim: 'Terkirim', gagal: 'Gagal'
+        }[item.status] || item.status;
+        var isManual = /api belum dikonfigurasi/i.test(item.error || '');
+        return '<div class="notif-row"><div style="display:flex;justify-content:space-between;gap:8px;">' +
+          '<strong>Template ' + M.esc(item.template) + ' · ' + M.esc(item.stage) + '</strong>' +
+          '<span class="notif-status ' + M.esc(item.status) + '">' + M.esc(label) + '</span></div>' +
+          '<p>' + M.esc(item.message) + '</p>' +
+          '<div class="order-actions">' +
+            '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="' +
+              M.esc(M.waLink(item.phone, item.message)) + '"><i data-lucide="message-circle" width="14" height="14"></i> Kirim WhatsApp</a>' +
+            (isManual ? '<span class="hint">Broadcast otomatis belum aktif; tombol di atas mengirim manual.</span>' : '') +
+          '</div></div>';
+      }).join('');
+    }
+
+    function renderReviews(data) {
+      var existing = data.reviews || [];
+      var html = existing.length
+        ? existing.map(function (review) {
+            return '<div class="notif-row"><strong>' + M.esc(review.productName) + ' · ' + review.rating + ' bintang</strong><p>' + M.esc(review.comment || '-') + '</p></div>';
+          }).join('')
+        : '<div class="hint">Belum ada penilaian untuk pesanan ini.</div>';
+      if (data.order.status !== 'selesai') return html;
+      var reviewed = existing.map(function (review) { return review.productId; });
+      var options = (data.order.items || []).filter(function (line) { return reviewed.indexOf(line.id) === -1; });
+      if (!options.length) return html + '<div class="alert alert-info" style="margin-top:10px;">Semua produk dalam pesanan ini sudah dinilai.</div>';
+      html += '<form id="reviewForm" class="review-form" style="margin-top:12px;border-top:1px dashed var(--line);padding-top:12px;">' +
+        '<div class="field"><label for="reviewProduct">Produk yang dinilai</label><select class="select" id="reviewProduct">' +
+          options.map(function (line) { return '<option value="' + M.esc(line.id) + '">' + M.esc(line.name) + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="field"><label>Rating</label><div class="star-picker" id="starPicker">' +
+          [1,2,3,4,5].map(function (star) { return '<button type="button" data-star="' + star + '">★</button>'; }).join('') +
+        '</div></div>' +
+        '<div class="field"><label for="reviewComment">Ulasan</label><textarea class="input" id="reviewComment" rows="3" placeholder="Bagaimana kualitas produk dan pengirimannya?"></textarea></div>' +
+        '<button class="btn btn-primary btn-sm" type="submit"><i data-lucide="star" width="14" height="14"></i> Kirim Penilaian</button>' +
+      '</form>';
+      return html;
+    }
+
+    function renderDetail() {
+      var data = detail;
+      var order = data.order;
+      var shipping = order.shipping || {};
+      var canConfirm = order.status === 'sampai';
+      document.getElementById('detailContent').innerHTML =
+        '<div class="detail-grid">' +
+          '<div class="stack">' +
+            '<section class="detail-card"><h3>Ringkasan pesanan</h3>' +
+              '<div class="order-card-head" style="margin:-18px -18px 14px;background:var(--green-soft);border:0;border-radius:14px 14px 0 0;">' +
+                '<div><strong>' + M.esc(order.code) + '</strong><div class="muted">Toko Mertani · ' + M.esc(new Date(order.createdAt).toLocaleString('id-ID')) + '</div></div>' + statusBadge(order) +
+              '</div>' +
+              (order.items || []).map(function (line) {
+                return '<div class="order-item"><img src="' + M.esc(M.imageOf(line)) + '" alt="' + M.esc(line.name) + '">' +
+                  '<div><h4>' + M.esc(line.name) + '</h4><p>' + line.qty + ' × ' + M.money(line.price) + '</p></div>' +
+                  '<div class="item-price">' + M.money(line.subtotal || line.price * line.qty) + '</div></div>';
+              }).join('') +
+              '<div class="order-meta" style="margin:10px -18px -18px;">' +
+                '<div>Subtotal<strong>' + M.money(order.subtotal) + '</strong></div>' +
+                '<div>Ongkir<strong>' + M.money(shipping.cost) + '</strong></div>' +
+                '<div>Total<strong>' + M.money(order.total) + '</strong></div>' +
+                '<div>Pembayaran<strong>' + M.esc(paymentLabel(order)) + '</strong></div>' +
+                '<div>Pengiriman<strong>' + M.esc(shippingLabel(order)) + '</strong></div>' +
+                '<div>Resi<strong>' + M.esc(shipping.trackingNumber || '-') + '</strong></div>' +
+                '<div>Alamat<strong>' + M.esc([order.customer.address, order.customer.district && ('Kec. ' + order.customer.district), order.customer.city, order.customer.province, order.customer.zipCode].filter(Boolean).join(', ')) + '</strong></div>' +
+                (order.prepNote ? '<div>Catatan Gudang<strong>' + M.esc(order.prepNote) + '</strong></div>' : '') +
+              '</div>' +
+              (canConfirm ? '<div style="margin-top:16px;"><button class="btn btn-primary btn-block" type="button" id="confirmDetail"><i data-lucide="package-check" width="16" height="16"></i> KONFIRMASI PESANAN DITERIMA</button><p class="hint">Konfirmasi hanya tersedia setelah status pesanan sampai.</p></div>' : '') +
+            '</section>' +
+            '<section class="detail-card"><h3>Timeline pengiriman</h3><div class="timeline">' + renderTimeline(data) + '</div></section>' +
+          '</div>' +
+          '<div class="stack">' +
+            '<section class="detail-card"><h3>Notifikasi WhatsApp</h3><div id="notifBox">' + renderNotifications(data) + '</div></section>' +
+            '<section class="detail-card"><h3>Penilaian produk</h3><div id="reviewBox">' + renderReviews(data) + '</div></section>' +
+          '</div>' +
+        '</div>';
+      if (canConfirm) {
+        document.getElementById('confirmDetail').addEventListener('click', function () { confirmReceipt(order.id); });
+      }
+      if (document.getElementById('reviewForm')) {
+        selectedStars = 0;
+        document.querySelectorAll('[data-star]').forEach(function (button) {
+          button.addEventListener('click', function () {
+            selectedStars = Number(button.dataset.star);
+            document.querySelectorAll('[data-star]').forEach(function (star) {
+              star.classList.toggle('active', Number(star.dataset.star) <= selectedStars);
+            });
+          });
+        });
+        document.getElementById('reviewForm').addEventListener('submit', async function (event) {
+          event.preventDefault();
+          if (!selectedStars) { M.toast('Pilih rating 1 sampai 5 bintang.', 'error'); return; }
+          try {
+            await M.createReview(order.id, {
+              productId: document.getElementById('reviewProduct').value,
+              rating: selectedStars,
+              comment: document.getElementById('reviewComment').value.trim()
+            });
+            M.toast('Penilaian tersimpan. Terima kasih!', 'success');
+            await openDetail(order.id, true);
+            await loadOrders();
+          } catch (error) { M.toast(error.message || 'Penilaian gagal disimpan.', 'error'); }
+        });
+      }
+      M.icons();
+    }
+
+    async function mutate(id, action, payload, message) {
+      try {
+        await M.orderAction(id, action, payload || {});
+        M.toast(message, 'success');
+        await loadOrders();
+        if (detail && detail.order.id === id) await openDetail(id, true);
+      } catch (error) { M.toast(error.message || 'Aksi gagal.', 'error'); }
+    }
+
+    function cancelOrder(id) {
+      if (!window.confirm('Batalkan pesanan ini? Stok akan dikembalikan dan pembatalan tercatat di riwayat.')) return;
+      mutate(id, 'cancel_order', {}, 'Pesanan dibatalkan.');
+    }
+
+    function confirmReceipt(id) {
+      if (!window.confirm('Pastikan barang sudah diterima dengan baik. Konfirmasi tidak dapat dibatalkan.')) return;
+      mutate(id, 'confirm_receipt', {}, 'Penerimaan dikonfirmasi. Pesanan selesai.');
+    }
+
+    document.getElementById('backToList').addEventListener('click', function () {
+      detail = null;
+      document.getElementById('detailRoot').classList.add('hide');
+      document.getElementById('listRoot').classList.remove('hide');
+      loadOrders();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.addEventListener('DOMContentLoaded', function () {
+      M.initShared();
+      M.fetchMe().then(function (user) {
+        if (!user) {
+          location.replace('/toko/login/?next=' + encodeURIComponent('/toko/pesanan-saya/'));
+          return false;
+        }
+        return loadOrders();
+      }).catch(function () {
+        location.replace('/toko/login/?next=' + encodeURIComponent('/toko/pesanan-saya/'));
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

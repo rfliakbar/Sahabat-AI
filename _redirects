@@ -15,7 +15,11 @@
 /toko      /toko/      200
 /toko/produk       /toko/produk/      301
 /toko/tentang-kami /toko/tentang-kami/ 301
+# Cek ongkir sekarang berada di dalam checkout; URL lama tetap dialihkan ke halaman tersebut.
 /toko/cek-ongkir   /toko/cek-ongkir/   301
+/toko/checkout     /toko/checkout/     301
+/toko/pesanan      /toko/pesanan/      301
+/toko/pesanan-saya /toko/pesanan-saya/ 301
 /toko/*    /toko/:splat  200
 /admin    /page/admin/    301
 /admin/*  /page/admin/:splat  200

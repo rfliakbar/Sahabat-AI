@@ -52,6 +52,89 @@ const STORE_PAYMENT_METHODS = [
 
 const PAYMENT_STATUSES = ["belum_dibayar", "menunggu_verifikasi", "lunas", "gagal"];
 
+/**
+ * Status pemenuhan/pengiriman sengaja dipisah dari payment_status.
+ * Status lama ("baru", "diproses", "dikirim", "selesai", "batal") tetap didukung
+ * supaya pesanan lama tidak rusak, sedangkan status baru lebih rinci untuk
+ * timeline 11 tahap dan sinkronisasi Kasir–Gudang.
+ */
+const FULFILLMENT_STATUSES = [
+  "baru",
+  "diproses",
+  "disiapkan",
+  "dikemas",
+  "siap_dikirim",
+  "dikirim",
+  "dalam_perjalanan",
+  "sampai",
+  "selesai",
+  "batal",
+];
+
+const FULFILLMENT_STAGES = [
+  { key: "dibuat", status: "baru", label: "Pesanan dibuat", note: "Pesanan tersimpan di sistem dan diteruskan ke Kasir.", notification: "A" },
+  { key: "dibayar", status: "baru", label: "Pembayaran dikonfirmasi", note: "Pembayaran diverifikasi oleh Kasir.", notification: "B" },
+  { key: "diproses", status: "diproses", label: "Pesanan diproses", note: "Kasir meneruskan pesanan ke Gudang.", notification: "" },
+  { key: "disiapkan", status: "disiapkan", label: "Barang sedang disiapkan Gudang", note: "Tim gudang mengambil dan memeriksa barang.", notification: "C" },
+  { key: "dikemas", status: "dikemas", label: "Barang selesai dikemas", note: "Gudang selesai mengemas seluruh item.", notification: "" },
+  { key: "siap_dikirim", status: "siap_dikirim", label: "Pesanan siap dikirim", note: "Paket siap diambil kurir/ekspedisi.", notification: "D" },
+  { key: "dikirim", status: "dikirim", label: "Pesanan sudah dikirim", note: "Paket diserahkan ke kurir/ekspedisi.", notification: "E" },
+  { key: "dalam_perjalanan", status: "dalam_perjalanan", label: "Pesanan dalam perjalanan", note: "Paket sedang menuju alamat tujuan.", notification: "F" },
+  { key: "sampai", status: "sampai", label: "Pesanan sudah sampai", note: "Paket tiba di alamat tujuan; menunggu konfirmasi penerimaan.", notification: "G" },
+  { key: "diterima", status: "sampai", label: "Pesanan diterima dan dikonfirmasi", note: "Penerimaan dikonfirmasi pelanggan atau petugas berwenang.", notification: "H" },
+  { key: "selesai", status: "selesai", label: "Pesanan selesai", note: "Transaksi selesai dan pesanan dapat dinilai.", notification: "" },
+];
+
+const EXTRA_TIMELINE_STAGES = [
+  { key: "pembayaran_diperbarui", status: null, label: "Status pembayaran diperbarui", note: "Status pembayaran diperbarui oleh Kasir.", notification: "" },
+  { key: "pembayaran_gagal", status: "gagal", label: "Pembayaran gagal", note: "Pembayaran dinyatakan gagal oleh Kasir.", notification: "" },
+  { key: "batal", status: "batal", label: "Pesanan dibatalkan", note: "Pesanan dibatalkan; stok dikembalikan bila sudah dikurangi.", notification: "" },
+];
+const TIMELINE_STAGES = FULFILLMENT_STAGES.concat(EXTRA_TIMELINE_STAGES);
+const STAGE_KEYS = FULFILLMENT_STAGES.map((stage) => stage.key);
+const STATUS_STAGE_MAP = {
+  baru: "dibuat",
+  diproses: "diproses",
+  disiapkan: "disiapkan",
+  dikemas: "dikemas",
+  siap_dikirim: "siap_dikirim",
+  dikirim: "dikirim",
+  dalam_perjalanan: "dalam_perjalanan",
+  sampai: "sampai",
+  selesai: "selesai",
+  batal: "batal",
+};
+const NOTIFICATION_STATUSES = ["menunggu", "terkirim", "gagal"];
+
+function whatsappTemplate(stage, order, customerName) {
+  const name = cleanText(customerName || (order.customer && order.customer.name), 100) || "Pelanggan";
+  const code = cleanText(order && order.code, 80);
+  const shipping = (order && order.shipping) || {};
+  const courier = cleanText(shipping.courierName || shipping.courier, 80) || "Kurir Toko Mertani";
+  const tracking = cleanText(shipping.trackingNumber || shipping.resi, 60);
+  const etd = cleanText(shipping.etd, 80);
+  switch (stage) {
+    case "A":
+      return `Halo ${name}, terima kasih telah berbelanja di Toko Mertani!\n\nPesanan Anda dengan nomor ${code} berhasil dibuat.\n\nSilakan pantau perkembangan pesanan Anda melalui menu Pesanan Saya di website Toko Mertani.\n\nTerima kasih!`;
+    case "B":
+      return `Halo ${name}, pembayaran untuk pesanan ${code} telah berhasil dikonfirmasi.\n\nPesanan Anda akan segera diproses oleh tim Toko Mertani.`;
+    case "C":
+      return `Halo ${name}, pesanan ${code} sedang disiapkan dan dikemas oleh tim gudang Toko Mertani.\n\nKami akan memberikan informasi terbaru setelah pesanan siap dikirim.`;
+    case "D":
+      return `Halo ${name}, pesanan ${code} telah selesai dikemas dan siap dikirim.\n\nKami akan segera memperbarui status ketika pesanan mulai dalam perjalanan.`;
+    case "E":
+      return `Halo ${name}, pesanan ${code} telah dikirim oleh Toko Mertani.\n\nInformasi pengiriman:\n- Kurir / Ekspedisi: ${courier}\n- Nomor Resi: ${tracking || "-"}\n- Estimasi Sampai: ${etd || "-"}\n\nAnda dapat memantau perkembangan pesanan melalui menu Pesanan Saya.`;
+    case "F":
+      return `Halo ${name}, pesanan ${code} saat ini sedang dalam perjalanan menuju alamat Anda.\n\nMohon menunggu. Kami akan memberikan informasi selanjutnya setelah pesanan sampai.`;
+    case "G":
+      return `Halo ${name}, pesanan ${code} telah sampai di alamat tujuan.\n\nSilakan periksa barang yang Anda terima. Jika barang sudah diterima dengan baik, silakan lakukan konfirmasi melalui menu Pesanan Saya.`;
+    case "H":
+      return `Halo ${name}, terima kasih telah mengonfirmasi penerimaan pesanan ${code}.\n\nPesanan Anda telah selesai dan berhasil diterima.\n\nTerima kasih telah mempercayai Toko Mertani!`;
+    default:
+      return "";
+  }
+}
+
 const MAX_PRODUCT_IMAGE_LENGTH = 1000000;
 
 /*
@@ -298,6 +381,64 @@ function cleanText(value, max = 100) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
+function normalizePhone(value) {
+  return cleanText(value, 30).replace(/[^\d]/g, "");
+}
+
+/** Alamat lengkap disimpan sebagai satu field, tapi komponennya tetap tersedia untuk Kasir. */
+function addressFields(input) {
+  const source = input && typeof input === "object" ? input : {};
+  return {
+    name: cleanText(source.name, 100),
+    phone: cleanText(source.phone, 30),
+    address: cleanText(source.address, 300),
+    district: cleanText(source.district, 100),
+    city: cleanText(source.city, 100),
+    province: cleanText(source.province, 100),
+    zipCode: cleanText(source.zipCode, 10),
+  };
+}
+
+function fullAddress(customer) {
+  return [
+    customer.address,
+    customer.district && `Kec. ${customer.district}`,
+    customer.city && `Kab/Kota ${customer.city}`,
+    customer.province,
+    customer.zipCode,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function addressFingerprint(customer) {
+  return [
+    customer.name,
+    normalizePhone(customer.phone),
+    customer.address,
+    customer.district,
+    customer.city,
+    customer.province,
+    customer.zipCode,
+  ]
+    .map((value) => String(value || "").trim().toLowerCase())
+    .join("|");
+}
+
+/** Sidik jari keranjang memakai berat dari katalog, bukan angka dari browser. */
+function itemsFingerprint(lines) {
+  return lines
+    .map((line) => ({
+      id: String(line.id || ""),
+      qty: Math.max(0, Math.floor(Number(line.qty) || 0)),
+      weight: Math.max(100, Math.floor(Number(line.weightGrams) || 1000)),
+    }))
+    .filter((line) => line.id && line.qty > 0)
+    .sort((a, b) => a.id.localeCompare(b.id))
+    .map((line) => `${line.id}:${line.qty}:${line.weight}`)
+    .join("|");
+}
+
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -362,6 +503,7 @@ const EXACT_ALIASES = {
   "/toko/produk": "/toko/produk/",
   "/toko/tentang-kami": "/toko/tentang-kami/",
   "/toko/cek-ongkir": "/toko/cek-ongkir/",
+  "/toko/pesanan-saya": "/toko/pesanan-saya/",
   "/analytics": "/page/analytics/",
 };
 
@@ -377,7 +519,7 @@ function allowedRolesFor(pathname) {
   const isUnder = (base) => pathname === base || pathname.startsWith(`${base}/`);
   // Katalog, detail produk, keranjang, dan halaman toko lain bersifat publik.
   // Halaman yang menyimpan data pelanggan saja yang memerlukan login customer.
-  if (["/toko/checkout", "/toko/akun", "/toko/pesanan"].some(isUnder)) return ["customer"];
+  if (["/toko/checkout", "/toko/akun", "/toko/pesanan", "/toko/pesanan-saya"].some(isUnder)) return ["customer"];
   if (isUnder("/toko")) return null;
   if (isUnder("/page/erp")) return ["owner"];
   if (isUnder("/page/kasir")) return ["owner", "cashier"];
@@ -397,6 +539,7 @@ function publicProduct(row, catalogUpdatedAt) {
     price: Math.max(0, Number(row.price) || 0),
     unit: row.unit || "unit",
     stock: Math.max(0, Number(row.stock) || 0),
+    weightGrams: Math.max(100, Math.floor(Number(row.weightGrams) || 1000)),
     image: typeof row.image === "string" ? row.image : "",
     active: row.active !== false,
     updatedAt: row.updatedAt || catalogUpdatedAt,
@@ -621,6 +764,108 @@ export class AuthStore extends DurableObject {
           key TEXT PRIMARY KEY,
           value TEXT NOT NULL,
           updated_at INTEGER NOT NULL
+        )
+      `);
+
+      // Pesanan online: satu sumber status untuk Toko, Kasir, dan Gudang.
+      for (const sql of [
+        "ALTER TABLE shop_orders ADD COLUMN customer_id TEXT",
+        "ALTER TABLE shop_orders ADD COLUMN customer_district TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN customer_city TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN customer_province TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN customer_zip TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN subtotal INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE shop_orders ADD COLUMN tracking_number TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN courier_name TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN shipping_internal INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE shop_orders ADD COLUMN prep_note TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN payment_verified_at INTEGER",
+        "ALTER TABLE shop_orders ADD COLUMN forwarded_at INTEGER",
+        "ALTER TABLE shop_orders ADD COLUMN packed_at INTEGER",
+        "ALTER TABLE shop_orders ADD COLUMN ready_at INTEGER",
+        "ALTER TABLE shop_orders ADD COLUMN shipped_at INTEGER",
+        "ALTER TABLE shop_orders ADD COLUMN in_transit_at INTEGER",
+        "ALTER TABLE shop_orders ADD COLUMN delivered_at INTEGER",
+        "ALTER TABLE shop_orders ADD COLUMN confirmed_at INTEGER",
+        "ALTER TABLE shop_orders ADD COLUMN confirmed_by TEXT",
+        "ALTER TABLE shop_orders ADD COLUMN confirmed_by_name TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN cancelled_at INTEGER",
+        "ALTER TABLE shipping_quotes ADD COLUMN address_fingerprint TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shipping_quotes ADD COLUMN items_fingerprint TEXT NOT NULL DEFAULT ''",
+      ]) {
+        try { this.ctx.storage.sql.exec(sql); } catch { /* kolom sudah ada */ }
+      }
+      this.ctx.storage.sql.exec(`
+        CREATE INDEX IF NOT EXISTS idx_shop_orders_customer_id ON shop_orders(customer_id)
+      `);
+
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS order_timeline (
+          id TEXT PRIMARY KEY,
+          order_id TEXT NOT NULL,
+          stage TEXT NOT NULL,
+          label TEXT NOT NULL,
+          status TEXT,
+          note TEXT NOT NULL DEFAULT '',
+          actor_id TEXT,
+          actor_name TEXT NOT NULL DEFAULT '',
+          actor_role TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL,
+          UNIQUE(order_id, stage)
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE INDEX IF NOT EXISTS idx_order_timeline_order ON order_timeline(order_id, created_at)
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS order_notifications (
+          id TEXT PRIMARY KEY,
+          order_id TEXT NOT NULL,
+          stage TEXT NOT NULL,
+          template TEXT NOT NULL,
+          status TEXT NOT NULL,
+          channel TEXT NOT NULL DEFAULT 'whatsapp',
+          phone TEXT NOT NULL DEFAULT '',
+          message TEXT NOT NULL,
+          provider TEXT NOT NULL DEFAULT '',
+          provider_message_id TEXT NOT NULL DEFAULT '',
+          error TEXT NOT NULL DEFAULT '',
+          attempts INTEGER NOT NULL DEFAULT 0,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          sent_at INTEGER,
+          UNIQUE(order_id, stage)
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE INDEX IF NOT EXISTS idx_order_notifications_order ON order_notifications(order_id, created_at)
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS order_prep_items (
+          id TEXT PRIMARY KEY,
+          order_id TEXT NOT NULL,
+          product_id TEXT NOT NULL,
+          name TEXT NOT NULL DEFAULT '',
+          qty INTEGER NOT NULL DEFAULT 0,
+          picked_qty INTEGER NOT NULL DEFAULT 0,
+          packed_qty INTEGER NOT NULL DEFAULT 0,
+          note TEXT NOT NULL DEFAULT '',
+          updated_at INTEGER NOT NULL,
+          UNIQUE(order_id, product_id)
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS order_reviews (
+          id TEXT PRIMARY KEY,
+          order_id TEXT NOT NULL,
+          product_id TEXT NOT NULL,
+          product_name TEXT NOT NULL DEFAULT '',
+          customer_id TEXT NOT NULL,
+          rating INTEGER NOT NULL,
+          comment TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE(order_id, product_id)
         )
       `);
       await this.seedOwner();
@@ -893,7 +1138,10 @@ export class AuthStore extends DurableObject {
       }
     }
     const now = Date.now();
-    const products = SEED_CATALOG.map((p) => ({ ...p }));
+    const products = SEED_CATALOG.map((p) => ({
+      ...p,
+      weightGrams: Math.max(100, Math.floor(Number(p.weightGrams) || 1000)),
+    }));
     this.ctx.storage.sql.exec(
       "INSERT OR REPLACE INTO catalog (id, data, updated_at) VALUES (1, ?, ?)",
       JSON.stringify(products),
@@ -916,6 +1164,7 @@ export class AuthStore extends DurableObject {
         price: Math.max(0, Number(p.price) || 0),
         unit: cleanText(p.unit || "unit", 30) || "unit",
         stock: Math.max(0, Number(p.stock) || 0),
+        weightGrams: Math.max(100, Math.floor(Number(p.weightGrams) || 1000)),
         image: typeof p.image === "string" ? p.image.slice(0, MAX_PRODUCT_IMAGE_LENGTH) : "",
         active: p.active !== false,
         updatedAt: Date.now(),
@@ -933,22 +1182,52 @@ export class AuthStore extends DurableObject {
     return {
       id: row.id,
       code: row.code,
-      customer: { name: row.name, email: row.email, phone: row.phone, address: row.address },
+      customer: {
+        name: row.name,
+        email: row.email,
+        phone: row.phone,
+        address: row.address,
+        district: row.customer_district || "",
+        city: row.customer_city || "",
+        province: row.customer_province || "",
+        zipCode: row.customer_zip || "",
+      },
+      customerId: row.customer_id || "",
       note: row.note,
       payment: row.payment,
       paymentStatus: row.payment_status || "belum_dibayar",
       channel: row.channel || "toko",
       clientId: row.client_id || "",
+      subtotal: Math.max(0, Number(row.subtotal) || safeJsonArray(row.items).reduce((sum, l) => sum + (Number(l.subtotal) || 0), 0)),
       total: row.total,
       status: row.status,
+      stage: STATUS_STAGE_MAP[row.status] || "dibuat",
       shipping: {
         cost: Math.max(0, Number(row.shipping_cost) || 0),
         courier: row.shipping_courier || "",
+        courierName: row.courier_name || "",
         service: row.shipping_service || "",
         etd: row.shipping_etd || "",
         quoteId: row.shipping_quote_id || "",
         destination: row.shipping_destination || "",
+        trackingNumber: row.tracking_number || "",
+        internal: Boolean(row.shipping_internal),
       },
+      prepNote: row.prep_note || "",
+      timestamps: {
+        created: row.created_at,
+        paid: row.payment_verified_at || null,
+        forwarded: row.forwarded_at || null,
+        packed: row.packed_at || null,
+        ready: row.ready_at || null,
+        shipped: row.shipped_at || null,
+        inTransit: row.in_transit_at || null,
+        delivered: row.delivered_at || null,
+        confirmed: row.confirmed_at || null,
+        cancelled: row.cancelled_at || null,
+        updated: row.updated_at,
+      },
+      confirmedBy: row.confirmed_by_name || "",
       items: safeJsonArray(row.items),
       history: safeJsonArray(row.history),
       createdAt: new Date(row.created_at).toISOString(),
@@ -976,8 +1255,238 @@ export class AuthStore extends DurableObject {
       .toArray()[0] || null;
   }
 
+  async addTimeline(orderId, stage, actor, note, at = Date.now(), status = null) {
+    const definition = TIMELINE_STAGES.find((item) => item.key === stage);
+    const id = `tl_${orderId}_${stage}`;
+    this.ctx.storage.sql.exec(
+      `INSERT OR IGNORE INTO order_timeline
+        (id, order_id, stage, label, status, note, actor_id, actor_name, actor_role, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id,
+      orderId,
+      stage,
+      definition ? definition.label : cleanText(stage, 80),
+      status || (definition ? definition.status : null),
+      cleanText(note || (definition ? definition.note : ""), 300),
+      actor && actor.id ? actor.id : null,
+      actor ? cleanText(actor.name, 100) : "Sistem",
+      actor ? cleanText(actor.role, 30) : "sistem",
+      at,
+    );
+  }
+
+  listTimeline(orderId) {
+    return this.ctx.storage.sql
+      .exec("SELECT * FROM order_timeline WHERE order_id = ? ORDER BY created_at ASC", orderId)
+      .toArray()
+      .map((row) => ({
+        id: row.id,
+        stage: row.stage,
+        label: row.label,
+        status: row.status || "",
+        note: row.note || "",
+        actor: row.actor_name ? { name: row.actor_name, role: row.actor_role || "" } : null,
+        at: new Date(row.created_at).toISOString(),
+        createdAt: row.created_at,
+      }));
+  }
+
+  listNotifications(orderId) {
+    return this.ctx.storage.sql
+      .exec("SELECT * FROM order_notifications WHERE order_id = ? ORDER BY created_at ASC", orderId)
+      .toArray()
+      .map((row) => ({
+        id: row.id,
+        stage: row.stage,
+        template: row.template,
+        status: row.status,
+        channel: row.channel,
+        phone: row.phone || "",
+        message: row.message,
+        provider: row.provider || "",
+        error: row.error || "",
+        attempts: Number(row.attempts) || 0,
+        createdAt: new Date(row.created_at).toISOString(),
+        sentAt: row.sent_at ? new Date(row.sent_at).toISOString() : null,
+      }));
+  }
+
+  getNotification(id) {
+    return this.ctx.storage.sql
+      .exec("SELECT * FROM order_notifications WHERE id = ? LIMIT 1", id)
+      .toArray()[0] || null;
+  }
+
+  /** Satu pesan per tahap per pesanan. Nomor telepon kosong = tidak ada broadcast. */
+  async enqueueNotification(orderId, stage, actor, order = null) {
+    const definition = FULFILLMENT_STAGES.find((item) => item.key === stage);
+    const template = definition && definition.notification ? definition.notification : "";
+    if (!template) return null;
+    const row =
+      order ||
+      this.ctx.storage.sql
+        .exec("SELECT * FROM shop_orders WHERE id = ? LIMIT 1", orderId)
+        .toArray()[0];
+    if (!row) return null;
+    const phone = normalizePhone(row.phone);
+    if (!phone) return null;
+    const id = `ntf_${orderId}_${template}`;
+    const existing = this.getNotification(id);
+    // Satu template hanya dikirim sekali otomatis. Gagal/terkirim tidak dikirim
+    // ulang oleh perubahan status berulang; pengiriman ulang adalah aksi eksplisit.
+    if (existing && existing.status !== "menunggu") return null;
+    const message = whatsappTemplate(
+      template,
+      this.orderFromRow(row),
+      cleanText((actor && actor.name) || row.name, 100),
+    );
+    if (!message) return null;
+    const now = Date.now();
+    if (existing) {
+      this.ctx.storage.sql.exec(
+        `UPDATE order_notifications
+            SET stage = ?, phone = ?, message = ?, error = '', updated_at = ?
+          WHERE id = ?`,
+        stage,
+        phone,
+        message,
+        now,
+        id,
+      );
+      return this.getNotification(id);
+    }
+    this.ctx.storage.sql.exec(
+      `INSERT INTO order_notifications
+        (id, order_id, stage, template, status, channel, phone, message, provider,
+         provider_message_id, error, attempts, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 'menunggu', 'whatsapp', ?, ?, '', '', '', 0, ?, ?)`,
+      id,
+      orderId,
+      stage,
+      template,
+      phone,
+      message,
+      now,
+      now,
+    );
+    return this.getNotification(id);
+  }
+
+  async setNotificationResult(id, result) {
+    const row = this.getNotification(id);
+    if (!row) return null;
+    const sent = Boolean(result && result.ok);
+    const status = sent ? "terkirim" : "gagal";
+    const now = Date.now();
+    this.ctx.storage.sql.exec(
+      `UPDATE order_notifications
+         SET status = ?, provider = ?, provider_message_id = ?, error = ?,
+             attempts = attempts + 1, updated_at = ?, sent_at = ?
+       WHERE id = ?`,
+      status,
+      cleanText(result && result.provider, 60),
+      cleanText(result && result.messageId, 120),
+      cleanText(result && result.error, 300),
+      now,
+      sent ? now : null,
+      id,
+    );
+    return this.getNotification(id);
+  }
+
+  listReviews(orderId) {
+    return this.ctx.storage.sql
+      .exec("SELECT * FROM order_reviews WHERE order_id = ? ORDER BY created_at ASC", orderId)
+      .toArray()
+      .map((row) => ({
+        id: row.id,
+        productId: row.product_id,
+        productName: row.product_name || "",
+        rating: Math.max(1, Math.min(5, Number(row.rating) || 1)),
+        comment: row.comment || "",
+        createdAt: new Date(row.created_at).toISOString(),
+      }));
+  }
+
+  async createReview(orderId, customer, input) {
+    const row = this.getOrder(orderId);
+    if (!row) return { ok: false, error: "Pesanan tidak ditemukan." };
+    const owns = row.customer_id === customer.id || normalizeEmail(row.email) === normalizeEmail(customer.email);
+    if (!owns) return { ok: false, error: "Pesanan ini bukan milik Anda." };
+    if (row.status !== "selesai") return { ok: false, error: "Penilaian hanya tersedia untuk pesanan selesai." };
+    const productId = cleanText(input && input.productId, 80);
+    const line = safeJsonArray(row.items).find((item) => item.id === productId);
+    if (!line) return { ok: false, error: "Produk tidak ditemukan dalam pesanan ini." };
+    const rating = Math.floor(Number(input && input.rating) || 0);
+    if (rating < 1 || rating > 5) return { ok: false, error: "Rating harus antara 1 sampai 5." };
+    const id = `rev_${orderId}_${productId}`;
+    const existing = this.ctx.storage.sql
+      .exec("SELECT id FROM order_reviews WHERE id = ? LIMIT 1", id)
+      .toArray()[0];
+    if (existing) return { ok: false, error: "Produk ini sudah dinilai pada pesanan ini." };
+    const now = Date.now();
+    this.ctx.storage.sql.exec(
+      `INSERT INTO order_reviews
+        (id, order_id, product_id, product_name, customer_id, rating, comment, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id,
+      orderId,
+      productId,
+      cleanText(line.name, 160),
+      customer.id,
+      rating,
+      cleanText(input && input.comment, 1000),
+      now,
+      now,
+    );
+    await this.log(customer, "ORDER_REVIEW", `${row.code} · ${line.name} (${rating} bintang)`);
+    return { ok: true, review: this.listReviews(orderId).find((item) => item.productId === productId) };
+  }
+
+  listPrepItems(orderId) {
+    return this.ctx.storage.sql
+      .exec("SELECT * FROM order_prep_items WHERE order_id = ? ORDER BY product_id ASC", orderId)
+      .toArray()
+      .map((row) => ({
+        productId: row.product_id,
+        name: row.name || "",
+        qty: Number(row.qty) || 0,
+        pickedQty: Number(row.picked_qty) || 0,
+        packedQty: Number(row.packed_qty) || 0,
+        note: row.note || "",
+      }));
+  }
+
+  async ensurePrepItems(orderId, items) {
+    const now = Date.now();
+    for (const line of safeJsonArray(items)) {
+      const productId = cleanText(line && line.id, 80);
+      if (!productId) continue;
+      const id = `prep_${orderId}_${productId}`;
+      this.ctx.storage.sql.exec(
+        `INSERT OR IGNORE INTO order_prep_items
+          (id, order_id, product_id, name, qty, picked_qty, packed_qty, note, updated_at)
+         VALUES (?, ?, ?, ?, ?, 0, 0, '', ?)`,
+        id,
+        orderId,
+        productId,
+        cleanText(line.name, 160),
+        Math.max(0, Number(line.qty) || 0),
+        now,
+      );
+    }
+    return this.listPrepItems(orderId);
+  }
+
   async createOrder(customer, input, context = {}) {
+    // Cek duplikat, potong stok, dan INSERT menjadi satu bagian yang tidak bisa
+    // disela request lain pada Durable Object yang sama.
+    return this.ctx.blockConcurrencyWhile(() => this.createOrderLocked(customer, input, context));
+  }
+
+  async createOrderLocked(customer, input, context = {}) {
     const clientId = cleanText(input.clientId, 120);
+    if (!clientId) return { ok: false, error: "ID checkout wajib ada." };
     const duplicate = this.findOrderByClientId(clientId);
     if (duplicate) {
       if (duplicate.email && duplicate.email !== normalizeEmail(customer.email)) {
@@ -1009,24 +1518,29 @@ export class AuthStore extends DurableObject {
         price: p.price,
         qty,
         unit: p.unit,
+        weightGrams: Math.max(100, Math.floor(Number(p.weightGrams) || 1000)),
         subtotal: p.price * qty,
       });
     }
 
+    const customerFields = addressFields(input.customer);
+    const fingerprint = itemsFingerprint(lines);
+
     // Ongkir tidak pernah dipercaya dari frontend: ambil kutipan tarif yang
-    // dibuat server dan masih berlaku untuk identitas pelanggan yang sama.
+    // dibuat server dan masih berlaku untuk identitas, alamat, dan isi keranjang yang sama.
     let shipping = {
       cost: 0,
       courier: "",
+      courierName: "",
       service: "",
       etd: "",
       quoteId: "",
       destination: "",
+      trackingNumber: "",
+      internal: false,
     };
     const quoteId = cleanText(input.shipping && input.shipping.quoteId, 120);
     if (quoteId) {
-      // Kutipan boleh berasal dari sesi tamu sebelum pelanggan login, jadi
-      // terima identitas akun ATAU cookie pengunjung yang sama.
       const keys = [cleanText(context.identityKey, 160)];
       if (context.visitorHash) keys.push(`visitor:${context.visitorHash}`);
       let quote = null;
@@ -1040,24 +1554,30 @@ export class AuthStore extends DurableObject {
           error: "Pilihan ongkir tidak valid atau sudah kedaluwarsa. Silakan cek ongkir ulang.",
         };
       }
+      if (
+        String(quote.items_fingerprint || "") !== fingerprint ||
+        String(quote.address_fingerprint || "") !== addressFingerprint(customerFields)
+      ) {
+        return {
+          ok: false,
+          error: "Alamat atau isi keranjang berubah setelah ongkir dihitung. Silakan cek ongkir ulang.",
+        };
+      }
       shipping = {
         cost: Math.max(0, Number(quote.cost) || 0),
         courier: quote.courier,
+        courierName: quote.courier_name || quote.courier,
         service: quote.service,
         etd: quote.etd,
         quoteId: quote.id,
         destination: quote.destination_label,
+        trackingNumber: "",
+        internal: false,
       };
     }
 
     const subtotal = lines.reduce((sum, l) => sum + l.subtotal, 0);
     const total = subtotal + shipping.cost;
-    lines.forEach((l) => {
-      const p = products.find((x) => x.id === l.id);
-      if (p) p.stock = Math.max(0, p.stock - l.qty);
-    });
-    await this.setCatalog(products);
-
     const method = STORE_PAYMENT_METHODS.find((m) => m.id === input.payment) || STORE_PAYMENT_METHODS[0];
     const now = Date.now();
     const id = "ord_" + crypto.randomUUID();
@@ -1067,11 +1587,12 @@ export class AuthStore extends DurableObject {
       id,
       code,
       customer: {
-        name: cleanText(input.customer && input.customer.name, 100),
+        ...customerFields,
+        address: fullAddress(customerFields),
         email: normalizeEmail(customer.email),
-        phone: cleanText(input.customer && input.customer.phone, 30),
-        address: cleanText(input.customer && input.customer.address, 300),
       },
+      customerId: customer.id,
+      subtotal,
       note: cleanText(input.note, 300),
       payment: method.id,
       paymentStatus: method.initialStatus,
@@ -1088,41 +1609,43 @@ export class AuthStore extends DurableObject {
     try {
       this.ctx.storage.sql.exec(
         `INSERT INTO shop_orders
-          (id, code, email, name, phone, address, note, payment, payment_status, channel, client_id,
-           shipping_cost, shipping_courier, shipping_service, shipping_etd, shipping_quote_id,
-           shipping_destination,
-           total, status, items, history, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'baru', ?, ?, ?, ?)`,
+          (id, code, email, name, phone, address, customer_id, customer_district, customer_city,
+           customer_province, customer_zip, subtotal, note, payment, payment_status, channel,
+           client_id, shipping_cost, shipping_courier, courier_name, shipping_service,
+           shipping_etd, shipping_quote_id, shipping_destination, tracking_number,
+           shipping_internal, total, status, items, history, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'baru', ?, ?, ?, ?)`,
         id,
         code,
         order.customer.email,
         order.customer.name,
         order.customer.phone,
         order.customer.address,
+        customer.id,
+        order.customer.district,
+        order.customer.city,
+        order.customer.province,
+        order.customer.zipCode,
+        subtotal,
         order.note,
         order.payment,
         order.paymentStatus,
         order.channel,
-        clientId || null,
+        clientId,
         shipping.cost,
         shipping.courier,
+        shipping.courierName,
         shipping.service,
         shipping.etd,
         shipping.quoteId || null,
         shipping.destination,
+        "",
+        0,
         total,
         JSON.stringify(lines),
         JSON.stringify(history),
         now,
         now,
-      );
-      if (shipping.quoteId) await this.markShippingQuoteUsed(shipping.quoteId, id);
-      await this.recordEvent(
-        context,
-        "order_created",
-        { value: total, items_count: lines.length },
-        now,
-        id,
       );
     } catch (error) {
       const existing = this.findOrderByClientId(clientId);
@@ -1131,7 +1654,23 @@ export class AuthStore extends DurableObject {
       }
       throw error;
     }
-    return { ok: true, order };
+
+    lines.forEach((line) => {
+      const product = products.find((x) => x.id === line.id);
+      if (product) product.stock = Math.max(0, Number(product.stock) - line.qty);
+    });
+    await this.setCatalog(products);
+    await this.addTimeline(id, "dibuat", customer, "Pesanan berhasil dibuat dan diteruskan ke Kasir.", now);
+    const notification = await this.enqueueNotification(id, "dibuat", customer);
+    if (shipping.quoteId) await this.markShippingQuoteUsed(shipping.quoteId, id);
+    await this.recordEvent(
+      context,
+      "order_created",
+      { value: total, items_count: lines.length },
+      now,
+      id,
+    );
+    return { ok: true, order, notification };
   }
 
   async recordPosSale(user, input) {
@@ -1292,28 +1831,86 @@ export class AuthStore extends DurableObject {
     return { ok: true, customer: (await this.listPosCustomers()).find((c) => c.id === id) };
   }
 
-  async setPaymentStatus(id, status, context = {}) {
-    if (!PAYMENT_STATUSES.includes(status)) return { ok: false, error: "Status pembayaran tidak valid." };
-    const row = this.ctx.storage.sql
+  getOrder(id) {
+    return this.ctx.storage.sql
       .exec("SELECT * FROM shop_orders WHERE id = ? LIMIT 1", id)
-      .toArray()[0];
+      .toArray()[0] || null;
+  }
+
+  getOrderDetail(id) {
+    const row = this.getOrder(id);
+    if (!row) return null;
+    return {
+      order: this.orderFromRow(row),
+      timeline: this.listTimeline(id),
+      notifications: this.listNotifications(id),
+      reviews: this.listReviews(id),
+      prep: this.listPrepItems(id),
+      stages: TIMELINE_STAGES.map((stage) => ({
+        key: stage.key,
+        label: stage.label,
+        status: stage.status,
+        note: stage.note,
+        template: stage.notification || "",
+      })),
+    };
+  }
+
+  async setPaymentStatus(id, status, context = {}, actor = null) {
+    if (!PAYMENT_STATUSES.includes(status)) return { ok: false, error: "Status pembayaran tidak valid." };
+    const row = this.getOrder(id);
     if (!row) return { ok: false, error: "Pesanan tidak ditemukan." };
+    if (row.payment_status === status) return { ok: true, order: this.orderFromRow(row), notifications: [] };
+    if (row.status === "batal") return { ok: false, error: "Pesanan dibatalkan tidak dapat diubah pembayarannya." };
+    const now = Date.now();
+    const history = safeJsonArray(row.history);
+    history.push({ status: row.status, payment: status, at: new Date(now).toISOString(), by: actor && actor.name });
     this.ctx.storage.sql.exec(
-      "UPDATE shop_orders SET payment_status = ?, updated_at = ? WHERE id = ?",
+      `UPDATE shop_orders
+         SET payment_status = ?, payment_verified_at = ?, history = ?, updated_at = ?
+       WHERE id = ?`,
       status,
-      Date.now(),
+      status === "lunas" ? now : null,
+      JSON.stringify(history),
+      now,
       id,
     );
-    if (status === "lunas" && row.status !== "batal") {
+    const stage =
+      status === "lunas"
+        ? "dibayar"
+        : status === "gagal"
+          ? "pembayaran_gagal"
+          : "pembayaran_diperbarui";
+    await this.addTimeline(
+      id,
+      stage,
+      actor,
+      status === "lunas"
+        ? "Kasir mengonfirmasi pembayaran pesanan."
+        : status === "gagal"
+          ? "Pembayaran dinyatakan gagal oleh Kasir."
+          : "Status pembayaran diperbarui Kasir.",
+      now,
+      row.status,
+    );
+    let notifications = [];
+    if (status === "lunas") {
+      const notification = await this.enqueueNotification(id, "dibayar", actor);
+      if (notification) notifications.push(notification);
       await this.recordEvent(
         context,
         "purchase",
         { value: Math.max(0, Number(row.total) || 0), items_count: safeJsonArray(row.items).length },
-        Date.now(),
+        now,
         id,
       );
     }
-    return { ok: true, order: this.orderFromRow({ ...row, payment_status: status }) };
+    await this.log(actor, "ORDER_PAYMENT", `${row.code} -> ${status}`);
+    return {
+      ok: true,
+      order: this.orderFromRow(this.getOrder(id)),
+      notifications,
+    };
   }
 
   async listOrders(customer, all = false) {
@@ -1323,50 +1920,241 @@ export class AuthStore extends DurableObject {
           .toArray()
       : this.ctx.storage.sql
           .exec(
-            "SELECT * FROM shop_orders WHERE email = ? OR phone = ? ORDER BY created_at DESC LIMIT 200",
+            `SELECT * FROM shop_orders
+              WHERE customer_id = ? OR (customer_id IS NULL AND email = ?)
+              ORDER BY created_at DESC LIMIT 200`,
+            customer.id,
             normalizeEmail(customer.email),
-            String(customer.phone || ""),
           )
           .toArray();
     return rows.map((row) => this.orderFromRow(row));
   }
 
-  async updateOrderStatus(id, status, context = {}) {
-    const valid = ["baru", "diproses", "dikirim", "selesai", "batal"];
-    if (!valid.includes(status)) return { ok: false, error: "Status tidak valid." };
-    const row = this.ctx.storage.sql
-      .exec("SELECT * FROM shop_orders WHERE id = ? LIMIT 1", id)
-      .toArray()[0];
-    if (!row) return { ok: false, error: "Pesanan tidak ditemukan." };
+  /** Satu-satunya jalur perubahan status pesanan; dipanggil Kasir, Gudang, dan Pesanan Saya. */
+  async advanceOrder(id, payload, actor, context = {}) {
+    // Perubahan status, penulisan timeline, dan pengembalian stok berjalan
+    // sebagai satu transaksi logis; dua pembatalan bersamaan tidak mungkin
+    // mengembalikan stok dua kali.
+    return this.ctx.blockConcurrencyWhile(() => this.advanceOrderLocked(id, payload, actor, context));
+  }
 
-    if (status === "batal" && row.status !== "batal") {
+  async advanceOrderLocked(id, payload, actor, context = {}) {
+    const row = this.getOrder(id);
+    if (!row) return { ok: false, error: "Pesanan tidak ditemukan." };
+    const action = cleanText(payload && payload.action, 40);
+    const role = cleanText(actor && actor.role, 20);
+    const now = Date.now();
+    const isStaff = ["owner", "cashier", "warehouse"].includes(role);
+    const isCustomer = role === "customer";
+    const owns = row.customer_id === (actor && actor.id) || normalizeEmail(row.email) === normalizeEmail(actor && actor.email);
+    if (isCustomer && !owns) return { ok: false, error: "Pesanan ini bukan milik Anda." };
+
+    let next = row.status;
+    let stage = "";
+    let note = cleanText(payload && payload.note, 300);
+    const patch = {};
+    let extraStages = [];
+
+    if (action === "cancel_order") {
+      const allowedCustomer = isCustomer && row.status === "baru" && row.payment_status !== "lunas";
+      const allowedStaff = isStaff && ["baru", "diproses", "disiapkan", "dikemas"].includes(row.status);
+      if (!allowedCustomer && !allowedStaff) {
+        return { ok: false, error: "Pesanan tidak dapat dibatalkan pada status ini." };
+      }
+      next = "batal";
+      stage = "batal";
+      patch.cancelled_at = now;
+      note = note || (isCustomer ? "Pelanggan membatalkan pesanan." : "Petugas membatalkan pesanan.");
+    } else if (action === "forward_to_warehouse") {
+      if (!["owner", "cashier"].includes(role)) return { ok: false, error: "Hanya Kasir yang dapat meneruskan pesanan." };
+      if (row.status !== "baru") return { ok: false, error: "Pesanan tidak dalam status baru." };
+      const forceForward =
+        payload && (payload.forceForward === true || payload.forceForward === "true" || payload.forceForward === 1);
+      if (row.payment_status !== "lunas" && !forceForward) {
+        return { ok: false, error: "Verifikasi pembayaran terlebih dahulu sebelum diteruskan ke Gudang." };
+      }
+      next = "diproses";
+      stage = "diproses";
+      patch.forwarded_at = now;
+      await this.ensurePrepItems(id, safeJsonArray(row.items));
+    } else if (action === "start_prep") {
+      if (!["owner", "warehouse"].includes(role)) return { ok: false, error: "Hanya Gudang yang dapat memulai persiapan." };
+      if (row.status !== "diproses") return { ok: false, error: "Pesanan belum diteruskan Kasir ke Gudang." };
+      next = "disiapkan";
+      stage = "disiapkan";
+      await this.ensurePrepItems(id, safeJsonArray(row.items));
+    } else if (action === "mark_packed") {
+      if (!["owner", "warehouse"].includes(role)) return { ok: false, error: "Hanya Gudang yang dapat menandai pengemasan." };
+      if (!["disiapkan", "dikemas"].includes(row.status)) return { ok: false, error: "Pesanan belum siap ditandai selesai dikemas." };
+      next = "dikemas";
+      stage = "dikemas";
+      patch.packed_at = row.packed_at || now;
+    } else if (action === "mark_ready") {
+      if (!["owner", "warehouse"].includes(role)) return { ok: false, error: "Hanya Gudang yang dapat menandai siap dikirim." };
+      if (!["dikemas", "siap_dikirim"].includes(row.status)) return { ok: false, error: "Barang belum selesai dikemas." };
+      next = "siap_dikirim";
+      stage = "siap_dikirim";
+      patch.ready_at = row.ready_at || now;
+    } else if (action === "mark_shipped") {
+      if (!["owner", "cashier"].includes(role)) return { ok: false, error: "Hanya Kasir yang dapat mengirim pesanan." };
+      if (!["siap_dikirim", "dikemas", "dikirim"].includes(row.status)) {
+        return { ok: false, error: "Pesanan belum siap dikirim dari Gudang." };
+      }
+      const internal =
+        payload &&
+        (payload.internal === true || payload.internal === "true" || payload.internal === 1 || row.shipping_internal === 1);
+      const courier =
+        cleanText(payload && payload.courierName, 80) ||
+        cleanText(row.courier_name, 80) ||
+        (internal ? "Kurir Internal Toko Mertani" : "");
+      const tracking = cleanText(payload && payload.trackingNumber, 60) || cleanText(row.tracking_number, 60);
+      if (!internal && !courier) return { ok: false, error: "Nama kurir/ekspedisi wajib diisi." };
+      if (!internal && !tracking) return { ok: false, error: "Nomor resi wajib diisi untuk ekspedisi external." };
+      next = "dikirim";
+      stage = "dikirim";
+      patch.shipping_courier = cleanText(payload && payload.courier, 20) || cleanText(row.shipping_courier, 20) || (internal ? "internal" : courier);
+      patch.courier_name = courier;
+      patch.tracking_number = internal ? "" : tracking;
+      patch.shipping_internal = internal ? 1 : 0;
+      patch.shipping_etd = cleanText(payload && payload.etd, 80);
+      patch.shipped_at = row.shipped_at || now;
+    } else if (action === "mark_in_transit") {
+      if (!["owner", "cashier"].includes(role)) return { ok: false, error: "Role ini tidak dapat memperbarui pengiriman." };
+      if (row.status !== "dikirim") return { ok: false, error: "Pesanan belum dinyatakan dikirim." };
+      next = "dalam_perjalanan";
+      stage = "dalam_perjalanan";
+      patch.in_transit_at = row.in_transit_at || now;
+    } else if (action === "mark_delivered") {
+      if (!["owner", "cashier"].includes(role)) return { ok: false, error: "Role ini tidak dapat memperbarui pengiriman." };
+      if (!["dikirim", "dalam_perjalanan"].includes(row.status)) return { ok: false, error: "Pesanan masih dalam pengiriman." };
+      next = "sampai";
+      stage = "sampai";
+      patch.delivered_at = now;
+      note = note || "Paket tiba di alamat tujuan; menunggu konfirmasi pelanggan.";
+    } else if (action === "confirm_receipt") {
+      const allowedCustomer = isCustomer && owns && row.status === "sampai";
+      const allowedStaff = ["owner", "cashier"].includes(role) && row.status === "sampai";
+      if (!allowedCustomer && !allowedStaff) {
+        return { ok: false, error: "Konfirmasi hanya tersedia jika pesanan sudah sampai." };
+      }
+      next = "selesai";
+      stage = "diterima";
+      extraStages = ["selesai"];
+      patch.confirmed_at = now;
+      patch.confirmed_by = actor && actor.id ? actor.id : null;
+      patch.confirmed_by_name = actor ? cleanText(actor.name, 100) : "Petugas";
+      note = note || (isCustomer ? "Pelanggan mengonfirmasi pesanan diterima." : "Petugas mengonfirmasi penerimaan atas nama pelanggan.");
+    } else if (action === "update_prep") {
+      if (!["owner", "warehouse"].includes(role)) return { ok: false, error: "Hanya Gudang yang dapat memperbarui persiapan." };
+      if (!["diproses", "disiapkan", "dikemas"].includes(row.status)) return { ok: false, error: "Persiapan sudah tidak dapat diubah." };
+      await this.ensurePrepItems(id, safeJsonArray(row.items));
+      for (const item of Array.isArray(payload.items) ? payload.items : []) {
+        const productId = cleanText(item && item.productId, 80);
+        if (!productId) continue;
+        this.ctx.storage.sql.exec(
+          `UPDATE order_prep_items
+             SET picked_qty = ?, packed_qty = ?, note = ?, updated_at = ?
+           WHERE order_id = ? AND product_id = ?`,
+          Math.max(0, Number(item.pickedQty) || 0),
+          Math.max(0, Number(item.packedQty) || 0),
+          cleanText(item.note, 300),
+          now,
+          id,
+          productId,
+        );
+      }
+      patch.prep_note = cleanText(payload && payload.prepNote, 300);
+      this.ctx.storage.sql.exec(
+        "UPDATE shop_orders SET prep_note = ?, updated_at = ? WHERE id = ?",
+        patch.prep_note,
+        now,
+        id,
+      );
+      await this.log(actor, "ORDER_PREP", `${row.code} diperbarui Gudang`);
+      return { ok: true, order: this.orderFromRow(this.getOrder(id)), notifications: [] };
+    } else if (action === "update_shipping") {
+      if (!["owner", "cashier"].includes(role)) return { ok: false, error: "Hanya Kasir yang dapat mengubah data pengiriman." };
+      patch.courier_name = cleanText(payload && payload.courierName, 80);
+      patch.tracking_number = cleanText(payload && payload.trackingNumber, 60);
+      patch.shipping_etd = cleanText(payload && payload.etd, 80);
+      this.ctx.storage.sql.exec(
+        `UPDATE shop_orders SET courier_name = ?, tracking_number = ?, shipping_etd = ?, updated_at = ?
+         WHERE id = ?`,
+        patch.courier_name,
+        patch.tracking_number,
+        patch.shipping_etd,
+        now,
+        id,
+      );
+      await this.log(actor, "ORDER_SHIPPING_UPDATE", `${row.code} data pengiriman diperbarui`);
+      return { ok: true, order: this.orderFromRow(this.getOrder(id)), notifications: [] };
+    } else {
+      return { ok: false, error: "Aksi pesanan tidak dikenal." };
+    }
+
+    if (next === "batal" && row.status !== "batal") {
       const { products } = await this.getCatalog();
-      safeJsonArray(row.items).forEach((l) => {
-        const p = products.find((x) => x.id === l.id);
-        if (p) p.stock += Number(l.qty) || 0;
+      safeJsonArray(row.items).forEach((line) => {
+        const product = products.find((item) => item.id === line.id);
+        if (product) product.stock += Math.max(0, Number(line.qty) || 0);
       });
       await this.setCatalog(products);
     }
 
     const history = safeJsonArray(row.history);
-    history.push({ status, at: new Date().toISOString() });
+    history.push({
+      status: next,
+      action,
+      at: new Date(now).toISOString(),
+      by: actor ? actor.name : "Sistem",
+      note: note || undefined,
+    });
+    const columns = ["status = ?", "history = ?", "updated_at = ?"];
+    const values = [next, JSON.stringify(history), now];
+    for (const [column, value] of Object.entries(patch)) {
+      columns.push(`${column} = ?`);
+      values.push(value);
+    }
+    values.push(id);
     this.ctx.storage.sql.exec(
-      "UPDATE shop_orders SET status = ?, history = ?, updated_at = ? WHERE id = ?",
-      status,
-      JSON.stringify(history),
-      Date.now(),
-      id,
+      `UPDATE shop_orders SET ${columns.join(", ")} WHERE id = ?`,
+      ...values,
     );
-    if (status === "selesai") {
+
+    await this.addTimeline(id, stage, actor, note, now, next);
+    for (const extra of extraStages) await this.addTimeline(id, extra, actor, note, now, next);
+
+    const notifications = [];
+    const definition = TIMELINE_STAGES.find((item) => item.key === stage);
+    if (definition && definition.notification) {
+      const notification = await this.enqueueNotification(id, stage, actor);
+      if (notification) notifications.push(notification);
+    }
+    if (next === "selesai") {
       await this.recordEvent(
         context,
         "purchase",
         { value: Math.max(0, Number(row.total) || 0), items_count: safeJsonArray(row.items).length },
-        Date.now(),
+        now,
         id,
       );
     }
-    return { ok: true, order: this.orderFromRow({ ...row, status, history }) };
+    await this.log(actor, "ORDER_STATUS", `${row.code} -> ${next} (${action})`);
+    return { ok: true, order: this.orderFromRow(this.getOrder(id)), notifications };
+  }
+
+  /** Kompatibilitas dengan UI lama: status dipetakan ke aksi baru. */
+  async updateOrderStatus(id, status, actor, context = {}) {
+    const map = {
+      diproses: "forward_to_warehouse",
+      dikirim: "mark_shipped",
+      selesai: "confirm_receipt",
+      batal: "cancel_order",
+    };
+    if (!map[status]) {
+      return { ok: false, error: "Status lama tidak lagi didukung. Gunakan endpoint /action." };
+    }
+    return this.advanceOrder(id, { action: map[status] }, actor, context);
   }
 
   /* ------------------------------------------------------------------ */
@@ -1465,11 +2253,41 @@ export class AuthStore extends DurableObject {
     return Number(row && row.n) || 0;
   }
 
+  /** Klaim kuota atomik: hitung pemakaian kedua identitas lalu reservasi sebelum fetch. */
+  async claimShippingCheck(identityKeys, day, limit, check) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const keys = (identityKeys || []).filter(Boolean);
+      if (!keys.length) return false;
+      const counts = await Promise.all(keys.map((key) => this.shippingChecksToday(key, day)));
+      if (Math.max(0, ...counts) >= limit) return false;
+      this.ctx.storage.sql.exec(
+        `INSERT INTO shipping_checks
+          (id, identity_key, day, courier, destination, weight_grams, rate_count, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
+        check.id,
+        check.identityKey,
+        check.day,
+        check.courier,
+        check.destination,
+        check.weightGrams,
+        check.createdAt,
+      );
+      return true;
+    });
+  }
+
+  async releaseShippingCheck(id) {
+    this.ctx.storage.sql.exec("DELETE FROM shipping_checks WHERE id = ?", id);
+  }
+
   async saveShippingCheck(check) {
     this.ctx.storage.sql.exec(
       `INSERT INTO shipping_checks
         (id, identity_key, day, courier, destination, weight_grams, rate_count, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET courier = excluded.courier,
+         destination = excluded.destination, weight_grams = excluded.weight_grams,
+         rate_count = excluded.rate_count`,
       check.id,
       check.identityKey,
       check.day,
@@ -1483,8 +2301,9 @@ export class AuthStore extends DurableObject {
       this.ctx.storage.sql.exec(
         `INSERT INTO shipping_quotes
           (id, check_id, identity_key, origin_id, origin_label, destination_id, destination_label,
-           courier, courier_name, service, description, cost, etd, weight_grams, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           courier, courier_name, service, description, cost, etd, weight_grams,
+           address_fingerprint, items_fingerprint, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         quote.id,
         check.id,
         check.identityKey,
@@ -1499,6 +2318,8 @@ export class AuthStore extends DurableObject {
         quote.cost,
         quote.etd,
         check.weightGrams,
+        check.addressFingerprint || "",
+        check.itemsFingerprint || "",
         check.createdAt,
       );
     }
@@ -1635,7 +2456,9 @@ export class AuthStore extends DurableObject {
       increment(paymentSummary, order.payment || "-", 1);
       const day = wibDay(order.created_at);
       increment(ordersByDay, day, 1);
-      increment(revenueByDay, day, Number(order.total) || 0);
+      if (order.status === "selesai" && order.payment_status !== "gagal") {
+        increment(revenueByDay, day, Number(order.total) || 0);
+      }
       if (order.status === "selesai" && order.payment_status !== "gagal") {
         for (const line of safeJsonArray(order.items)) {
           bumpMap(bought, cleanText(line.id, 80) || "-", Number(line.qty) || 0, {
@@ -1796,6 +2619,15 @@ async function requireRole(request, env, roles) {
   return { user, response: null };
 }
 
+function canReadOrder(user, order) {
+  if (!user || !order) return false;
+  if (user.role !== "customer") return true;
+  return (
+    (order.customer_id && order.customer_id === user.id) ||
+    normalizeEmail(order.email) === normalizeEmail(user.email)
+  );
+}
+
 /** Satu-satunya tempat API key RajaOngkir dipakai: di server, tidak di browser. */
 async function rajaongkirRequest(env, path, options = {}) {
   const key = cleanText(env.RAJAONGKIR_API_KEY, 200);
@@ -1821,9 +2653,91 @@ async function rajaongkirRequest(env, path, options = {}) {
   }
 }
 
+function whatsappProviderConfig(env) {
+  const token = cleanText(env.WHATSAPP_API_TOKEN, 300);
+  const phoneId = cleanText(env.WHATSAPP_PHONE_NUMBER_ID, 80);
+  const base = cleanText(env.WHATSAPP_API_URL, 200) || "https://graph.facebook.com/v21.0";
+  if (!token || !phoneId) return null;
+  return { token, phoneId, base: base.replace(/\/$/, "") };
+}
+
+/**
+ * Broadcast otomatis hanya memakai WhatsApp Business API / provider resmi.
+ * Status "terkirim" baru disimpan bila provider mengembalikan message id.
+ */
+async function sendWhatsAppMessage(env, notification) {
+  const config = whatsappProviderConfig(env);
+  if (!config) {
+    return { ok: false, configured: false, provider: "manual", error: "WhatsApp Business API belum dikonfigurasi." };
+  }
+  const phone = normalizePhone(notification.phone);
+  if (!phone || !notification.message) {
+    return { ok: false, configured: true, provider: "whatsapp-business-api", error: "Nomor atau pesan tidak tersedia." };
+  }
+  try {
+    const response = await fetch(`${config.base}/${encodeURIComponent(config.phoneId)}/messages`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${config.token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        messaging_product: "whatsapp",
+        to: phone,
+        type: "text",
+        text: { body: notification.message },
+      }),
+    });
+    const data = await response.json().catch(() => null);
+    const messageId = data && Array.isArray(data.messages) && data.messages[0] && data.messages[0].id
+      ? String(data.messages[0].id).trim()
+      : "";
+    if (!response.ok || !messageId) {
+      const error =
+        (data && data.error && data.error.message) ||
+        `Penyedia WhatsApp menolak pesan (${response.status}).`;
+      return { ok: false, configured: true, provider: "whatsapp-business-api", error: cleanText(error, 300) };
+    }
+    return { ok: true, configured: true, provider: "whatsapp-business-api", messageId };
+  } catch (error) {
+    return {
+      ok: false,
+      configured: true,
+      provider: "whatsapp-business-api",
+      error: cleanText(error && error.message, 300) || "Gagal menghubungi penyedia WhatsApp.",
+    };
+  }
+}
+
+async function dispatchOrderNotifications(store, env, notifications, force = false) {
+  const results = [];
+  for (const notification of (notifications || []).filter(Boolean)) {
+    if (!force && notification.status !== "menunggu") {
+      results.push(notification);
+      continue;
+    }
+    const result = await sendWhatsAppMessage(env, notification);
+    const updated = await store.setNotificationResult(notification.id, result);
+    results.push(updated || notification);
+  }
+  return results;
+}
+
 function shippingIdentity(user, visitorHash) {
   if (user && user.id) return `user:${user.id}`;
   return visitorHash ? `visitor:${visitorHash}` : "";
+}
+
+/** Saat login, kuota anonim dan kuota akun keduanya ikut dihitung. */
+function shippingIdentityKeys(user, visitorHash) {
+  return [...new Set([shippingIdentity(user, visitorHash), visitorHash ? `visitor:${visitorHash}` : ""].filter(Boolean))];
+}
+
+async function shippingUsedToday(store, user, visitorHash, day) {
+  const counts = await Promise.all(
+    shippingIdentityKeys(user, visitorHash).map((key) => store.shippingChecksToday(key, day)),
+  );
+  return counts.length ? Math.max(...counts) : 0;
 }
 
 /**
@@ -2043,11 +2957,14 @@ async function handleApi(request, env, url) {
     const user = await currentUser(request, env);
     const rawVisitor = readCookie(request.headers.get("Cookie"), VISITOR_COOKIE);
     const visitorHash = rawVisitor ? await sha256Hex(rawVisitor) : "";
-    const identityKey = shippingIdentity(user, visitorHash);
     const limit = clampInt(env.SHIPPING_DAILY_LIMIT, 3, 5, 5);
-    const used = identityKey ? await store.shippingChecksToday(identityKey, wibDay()) : 0;
+    const used = await shippingUsedToday(store, user, visitorHash, wibDay());
     return json({
       ga4MeasurementId: cleanText(env.GA4_MEASUREMENT_ID, 80),
+      whatsapp: {
+        configured: Boolean(whatsappProviderConfig(env)),
+        manualOnly: !whatsappProviderConfig(env),
+      },
       shipping: {
         configured: Boolean(cleanText(env.RAJAONGKIR_API_KEY, 200)),
         dailyLimit: limit,
@@ -2113,11 +3030,11 @@ async function handleApi(request, env, url) {
     const body = await readJson(request);
     const context = await trackingContext(request, env, store, url, {
       create: true,
-      path: "/toko/cek-ongkir/",
+      path: "/toko/checkout/",
     });
     const limit = clampInt(env.SHIPPING_DAILY_LIMIT, 3, 5, 5);
     const day = wibDay();
-    const used = await store.shippingChecksToday(context.identityKey, day);
+    const used = await shippingUsedToday(store, context.user, context.visitorHash, day);
 
     if (used >= limit) {
       return appendCookies(
@@ -2153,10 +3070,36 @@ async function handleApi(request, env, url) {
     const destinationId = cleanText(body.destinationId, 40);
     const destinationLabel = cleanText(body.destinationLabel, 180);
     const courier = cleanText(body.courier, 20).toLowerCase();
-    const weight = Math.floor(Number(body.weightGrams));
+    const customerFields = addressFields(body.customer);
+    const requested = new Map();
+    for (const item of Array.isArray(body.items) ? body.items : []) {
+      const id = cleanText(item && item.id, 80);
+      const qty = Math.max(0, Math.floor(Number(item && item.qty) || 0));
+      if (id && qty > 0) requested.set(id, (requested.get(id) || 0) + qty);
+    }
     if (!/^\d+$/.test(destinationId) || !destinationLabel) {
       return appendCookies(
         json({ configured: true, error: "Silakan pilih wilayah tujuan dari hasil pencarian." }, 400),
+        context.cookies,
+      );
+    }
+    if (
+      !customerFields.name ||
+      normalizePhone(customerFields.phone).length < 8 ||
+      !customerFields.address ||
+      !customerFields.district ||
+      !customerFields.city ||
+      !customerFields.province ||
+      !customerFields.zipCode
+    ) {
+      return appendCookies(
+        json(
+          {
+            configured: true,
+            error: "Lengkapi seluruh data penerima sebelum cek ongkir.",
+          },
+          400,
+        ),
         context.cookies,
       );
     }
@@ -2166,6 +3109,31 @@ async function handleApi(request, env, url) {
         context.cookies,
       );
     }
+    if (!requested.size) {
+      return appendCookies(
+        json({ configured: true, error: "Keranjang kosong. Tambahkan produk terlebih dahulu." }, 400),
+        context.cookies,
+      );
+    }
+
+    // Berat dan sidik jari keranjang dihitung dari katalog backend, bukan dari browser.
+    const { products } = await store.getCatalog();
+    const quoteLines = [];
+    for (const [id, qty] of requested) {
+      const product = products.find((item) => item.id === id);
+      if (!product || product.active === false) {
+        return appendCookies(
+          json({ configured: true, error: "Sebagian produk tidak tersedia." }, 400),
+          context.cookies,
+        );
+      }
+      quoteLines.push({
+        id: product.id,
+        qty,
+        weightGrams: Math.max(100, Math.floor(Number(product.weightGrams) || 1000)),
+      });
+    }
+    const weight = quoteLines.reduce((sum, line) => sum + line.qty * line.weightGrams, 0);
     if (!Number.isFinite(weight) || weight < 1 || weight > 30000) {
       return appendCookies(
         json({ configured: true, error: "Berat paket harus antara 1 dan 30000 gram." }, 400),
@@ -2177,6 +3145,38 @@ async function handleApi(request, env, url) {
     if (origin.error) {
       return appendCookies(json({ configured: true, error: origin.error }, 502), context.cookies);
     }
+
+    // Kuota dipakai sejak permintaan tarif dikirim, bukan setelah tarif masuk.
+    const checkId = "shp_" + crypto.randomUUID();
+    const claimed = await store.claimShippingCheck(
+      shippingIdentityKeys(context.user, context.visitorHash),
+      day,
+      limit,
+      {
+        id: checkId,
+        identityKey: context.identityKey,
+        day,
+        courier,
+        destination: destinationLabel,
+        weightGrams: weight,
+        createdAt: Date.now(),
+      },
+    );
+    if (!claimed) {
+      return appendCookies(
+        json(
+          {
+            configured: true,
+            error:
+              "Anda telah mencapai batas pengecekan ongkir hari ini. Silakan coba kembali besok.",
+            remaining: 0,
+            limit,
+          },
+          429,
+        ),
+        context.cookies,
+      );
+    }
     const result = await rajaongkirRequest(env, "calculate/domestic-cost", {
       method: "POST",
       body: { origin: origin.id, destination: destinationId, weight, courier },
@@ -2186,6 +3186,7 @@ async function handleApi(request, env, url) {
       const message =
         cleanText(meta && meta.message, 200) ||
         "Layanan ongkir sedang tidak tersedia. Silakan coba lagi nanti.";
+      await store.releaseShippingCheck(checkId);
       return appendCookies(
         json({ configured: true, error: message, remaining: limit - used, limit }, 502),
         context.cookies,
@@ -2207,6 +3208,7 @@ async function handleApi(request, env, url) {
       }));
 
     if (!rates.length) {
+      await store.releaseShippingCheck(checkId);
       return appendCookies(
         json(
           {
@@ -2222,7 +3224,6 @@ async function handleApi(request, env, url) {
       );
     }
 
-    const checkId = "shp_" + crypto.randomUUID();
     await store.saveShippingCheck({
       id: checkId,
       identityKey: context.identityKey,
@@ -2230,6 +3231,8 @@ async function handleApi(request, env, url) {
       courier,
       destination: destinationLabel,
       weightGrams: weight,
+      addressFingerprint: addressFingerprint(customerFields),
+      itemsFingerprint: itemsFingerprint(quoteLines),
       createdAt: now,
       quotes: rates,
     });
@@ -2253,7 +3256,7 @@ async function handleApi(request, env, url) {
         courierName: courierInfo.label,
         weightGrams: weight,
         rates,
-        remaining: limit - used - 1,
+        remaining: Math.max(0, limit - used - 1),
         limit,
       }),
       context.cookies,
@@ -2308,6 +3311,7 @@ async function handleApi(request, env, url) {
     const result = await store.createOrder(user, await readJson(request), context);
     if (!result.ok) return appendCookies(json({ error: result.error }, 400), context.cookies);
     await store.log(user, "ORDER_CREATE", `${result.order.code} (${result.order.total})`);
+    if (!result.duplicate) await dispatchOrderNotifications(store, env, [result.notification]);
     return appendCookies(
       json({ order: result.order, duplicate: Boolean(result.duplicate) }, 201),
       context.cookies,
@@ -2315,10 +3319,21 @@ async function handleApi(request, env, url) {
   }
 
   if (path === "/api/orders" && method === "GET") {
-    const { user, response } = await requireRole(request, env, ["customer", "owner", "cashier"]);
+    const { user, response } = await requireRole(request, env, ["customer", "owner", "cashier", "warehouse"]);
     if (response) return response;
     const all = user.role !== "customer";
     return json({ orders: await store.listOrders(user, all) });
+  }
+
+  const orderDetailMatch = path.match(/^\/api\/orders\/([^/]+)$/);
+  if (orderDetailMatch && method === "GET") {
+    const { user, response } = await requireRole(request, env, ["customer", "owner", "cashier", "warehouse"]);
+    if (response) return response;
+    const detail = store.getOrderDetail(decodeURIComponent(orderDetailMatch[1]));
+    if (!detail || !canReadOrder(user, detail.order)) {
+      return json({ error: "Pesanan tidak ditemukan." }, 404);
+    }
+    return json(detail);
   }
 
   const paymentMatch = path.match(/^\/api\/orders\/([^/]+)\/payment$/);
@@ -2331,25 +3346,65 @@ async function handleApi(request, env, url) {
       decodeURIComponent(paymentMatch[1]),
       body.status,
       context,
+      user,
     );
     if (!result.ok) return json({ error: result.error }, 400);
-    await store.log(user, "ORDER_PAYMENT", `${result.order.code} -> ${body.status}`);
+    await dispatchOrderNotifications(store, env, result.notifications);
     return json({ order: result.order });
   }
 
-  const orderMatch = path.match(/^\/api\/orders\/([^/]+)$/);
-  if (orderMatch && method === "PATCH") {
+  const actionMatch = path.match(/^\/api\/orders\/([^/]+)\/action$/);
+  if (actionMatch && method === "PATCH") {
+    const { user, response } = await requireRole(request, env, ["customer", "owner", "cashier", "warehouse"]);
+    if (response) return response;
+    const body = await readJson(request);
+    const context = await trackingContext(request, env, store, url, { create: false });
+    const result = await store.advanceOrder(decodeURIComponent(actionMatch[1]), body, user, context);
+    if (!result.ok) return json({ error: result.error }, 400);
+    await dispatchOrderNotifications(store, env, result.notifications);
+    return json({ order: result.order });
+  }
+
+  const reviewMatch = path.match(/^\/api\/orders\/([^/]+)\/reviews$/);
+  if (reviewMatch && method === "POST") {
+    const { user, response } = await requireRole(request, env, ["customer"]);
+    if (response) return response;
+    const result = await store.createReview(
+      decodeURIComponent(reviewMatch[1]),
+      user,
+      await readJson(request),
+    );
+    if (!result.ok) return json({ error: result.error }, 400);
+    return json({ review: result.review }, 201);
+  }
+
+  const retryMatch = path.match(/^\/api\/orders\/([^/]+)\/notifications\/([^/]+)\/retry$/);
+  if (retryMatch && method === "POST") {
+    const { user, response } = await requireRole(request, env, ["owner", "cashier", "warehouse"]);
+    if (response) return response;
+    const notification = store.getNotification(decodeURIComponent(retryMatch[2]));
+    if (!notification || notification.order_id !== decodeURIComponent(retryMatch[1])) {
+      return json({ error: "Notifikasi tidak ditemukan." }, 404);
+    }
+    await dispatchOrderNotifications(store, env, [notification], true);
+    await store.log(user, "ORDER_NOTIFICATION_RETRY", `${notification.template} · ${notification.id}`);
+    return json({ notification: store.getNotification(notification.id) });
+  }
+
+  const legacyOrderMatch = path.match(/^\/api\/orders\/([^/]+)$/);
+  if (legacyOrderMatch && method === "PATCH") {
     const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     const body = await readJson(request);
     const context = await trackingContext(request, env, store, url, { create: false });
     const result = await store.updateOrderStatus(
-      decodeURIComponent(orderMatch[1]),
+      decodeURIComponent(legacyOrderMatch[1]),
       body.status,
+      user,
       context,
     );
     if (!result.ok) return json({ error: result.error }, 400);
-    await store.log(user, "ORDER_STATUS", `${result.order.code} -> ${body.status}`);
+    await dispatchOrderNotifications(store, env, result.notifications);
     return json({ order: result.order });
   }
 

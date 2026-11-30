@@ -23,6 +23,14 @@
   "vars": {
     "INITIAL_OWNER_EMAIL": "admin@tokotani.id",
     "INITIAL_OWNER_NAME": "Pemilik Toko"
+    // Opsional (disarankan sebagai secret Worker, jangan taruh kunci di file ini):
+    // RAJAONGKIR_API_KEY        - kunci RajaOngkir V2; tanpa ini cek ongkir 503.
+    // SHIPPING_ORIGIN_ID        - ID wilayah asal; kosong = cari kode pos 56364 sekali.
+    // SHIPPING_DAILY_LIMIT      - batas cek/hari 3..5 (default 5).
+    // GA4_MEASUREMENT_ID        - ID GA4 opsional; event tetap tersimpan di backend.
+    // WHATSAPP_API_URL          - endpoint Cloud API WhatsApp Business.
+    // WHATSAPP_PHONE_NUMBER_ID  - ID nomor bisnis pengirim.
+    // WHATSAPP_API_TOKEN        - token akses; tanpa ketiganya notifikasi manual.
   },
   "assets": {
     "directory": ".",

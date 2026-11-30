@@ -226,7 +226,12 @@
   const STATUS_META = {
     baru: { label: 'Baru', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
     diproses: { label: 'Diproses', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+    disiapkan: { label: 'Disiapkan Gudang', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+    dikemas: { label: 'Dikemas', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+    siap_dikirim: { label: 'Siap dikirim', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
     dikirim: { label: 'Dikirim', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+    dalam_perjalanan: { label: 'Dalam perjalanan', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+    sampai: { label: 'Sudah sampai', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
     selesai: { label: 'Selesai', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
     batal: { label: 'Dibatalkan', cls: 'bg-rose-50 text-rose-700 border-rose-200' }
   };
@@ -397,6 +402,14 @@
     return data.order;
   }
 
+  async function orderActionRemote(id, action, payload = {}) {
+    const data = await apiRequest('/api/orders/' + encodeURIComponent(id) + '/action', {
+      method: 'PATCH',
+      body: Object.assign({ action }, payload)
+    });
+    return data.order;
+  }
+
   async function updatePaymentStatusRemote(id, status) {
     const data = await apiRequest('/api/orders/' + encodeURIComponent(id) + '/payment', {
       method: 'PATCH',
@@ -500,6 +513,6 @@
     logoutAll, logoutAllAsync, requireRole, landingFor, ordersOf,
     customerMe, loginCustomer, registerCustomer, logoutCustomer,
     fetchCatalog, pushCatalog, fetchOrders, createOrderRemote, updateOrderStatusRemote,
-    updatePaymentStatusRemote, fetchPaymentMethods, recordPosSale, syncBackendSnapshot
+    orderActionRemote, updatePaymentStatusRemote, fetchPaymentMethods, recordPosSale, syncBackendSnapshot
   };
 })(window);
