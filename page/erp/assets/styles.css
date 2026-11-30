@@ -29,6 +29,8 @@
 .drill-card:active { transform: translateY(0) scale(.995); }
 .drill-arrow { transition: transform .16s ease; }
 .drill-card:hover .drill-arrow, .drill-card:focus-visible .drill-arrow { transform: translate(2px, -2px); }
+.transaction-dialog { width: min(48rem, calc(100vw - 1.5rem)); max-width: 48rem; max-height: 90vh; border: 0; }
+.transaction-dialog::backdrop { background: rgb(15 23 42 / .58); backdrop-filter: blur(2px); }
 
 .kpi-spark { height: 34px; }
 
@@ -77,3 +79,4 @@ table.data tbody tr:hover { background: #f2fbf5; }
   .view { display: block !important; }
   .card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
 }
+

@@ -329,11 +329,57 @@
 
       <div class="card p-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h3 class="font-bold text-sm text-agri-950">Riwayat Transaksi</h3>
-          <input id="sales-search" oninput="App.renderSalesTable()" placeholder="Cari invoice / kasir…" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 w-56 focus:outline-none focus:ring-2 focus:ring-agri-500">
+          <div>
+            <h3 class="font-bold text-sm text-agri-950">History Transaksi</h3>
+            <p class="text-[11px] text-slate-500 mt-0.5">Pesanan online dan transaksi kasir dari database yang sama.</p>
+          </div>
+          <span id="transaction-result-count" class="badge bg-slate-100 text-slate-600">Memuat transaksi…</span>
         </div>
-        <div class="table-wrap max-h-[420px] overflow-y-auto">
-          <table class="data"><thead><tr><th>Invoice</th><th>Waktu</th><th>Kasir</th><th>Item</th><th>Metode</th><th class="text-right">Total</th></tr></thead><tbody id="table-sales"></tbody></table>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-2.5 mb-3">
+          <label class="relative sm:col-span-2 xl:col-span-2">
+            <span class="sr-only">Cari transaksi</span>
+            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"></i>
+            <input id="sales-search" type="search" autocomplete="off" placeholder="Cari ID transaksi, pelanggan, atau produk…" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-16 py-2.5 focus:outline-none focus:ring-2 focus:ring-agri-500">
+            <span id="transaction-loading" class="hidden absolute right-9 top-1/2 -translate-y-1/2"><i data-lucide="loader-circle" class="w-4 h-4 text-agri-600 animate-spin"></i></span>
+            <button id="sales-search-clear" type="button" title="Hapus pencarian" aria-label="Hapus pencarian" class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:bg-slate-200 hover:text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </label>
+          <label class="text-[10px] font-semibold text-slate-500">Dari tanggal
+            <input id="transaction-date-from" type="date" class="mt-1 w-full text-xs font-normal bg-white border border-slate-200 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-agri-500">
+          </label>
+          <label class="text-[10px] font-semibold text-slate-500">Sampai tanggal
+            <input id="transaction-date-to" type="date" class="mt-1 w-full text-xs font-normal bg-white border border-slate-200 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-agri-500">
+          </label>
+          <label class="text-[10px] font-semibold text-slate-500">Status transaksi
+            <select id="transaction-status" class="mt-1 w-full text-xs font-normal bg-white border border-slate-200 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-agri-500">
+              <option value="">Semua status</option><option value="pending">Pending</option><option value="diproses">Diproses</option><option value="dikirim">Dikirim</option><option value="selesai">Selesai</option><option value="batal">Dibatalkan</option><option value="refund">Refund</option>
+            </select>
+          </label>
+          <label class="text-[10px] font-semibold text-slate-500">Metode pembayaran
+            <select id="transaction-payment" class="mt-1 w-full text-xs font-normal bg-white border border-slate-200 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-agri-500">
+              <option value="">Semua metode</option><option value="cash">Cash / Tunai</option><option value="qris">QRIS</option><option value="transfer">Transfer</option><option value="cod">Bayar di tempat (COD)</option>
+            </select>
+          </label>
+          <label class="text-[10px] font-semibold text-slate-500">Total minimum
+            <input id="transaction-min" type="number" min="0" inputmode="numeric" placeholder="Rp minimum" class="mt-1 w-full text-xs font-normal bg-white border border-slate-200 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-agri-500">
+          </label>
+          <label class="text-[10px] font-semibold text-slate-500">Total maksimum
+            <input id="transaction-max" type="number" min="0" inputmode="numeric" placeholder="Rp maksimum" class="mt-1 w-full text-xs font-normal bg-white border border-slate-200 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-agri-500">
+          </label>
+          <div class="flex items-end">
+            <button id="transaction-filter-clear" type="button" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Reset filter</button>
+          </div>
+        </div>
+        <p class="mb-3 text-[10.5px] text-slate-400">Periode aktif di bar atas tetap diterapkan; pilih “Semua” untuk mencari seluruh riwayat database.</p>
+        <div id="transaction-filter-error" class="hidden mb-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700" role="alert"></div>
+        <div id="transaction-table-wrap" class="table-wrap max-h-[520px] overflow-auto rounded-lg" aria-busy="false">
+          <table class="data min-w-[1050px]"><thead><tr><th>ID Transaksi</th><th>Tanggal</th><th>Pelanggan</th><th>Produk</th><th class="text-right">Total</th><th>Metode Pembayaran</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="table-sales"></tbody></table>
+        </div>
+        <div class="flex items-center justify-between gap-3 mt-3 text-xs">
+          <p id="transaction-page-info" class="text-slate-500">—</p>
+          <div class="flex gap-2">
+            <button id="transaction-prev" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">Sebelumnya</button>
+            <button id="transaction-next" type="button" class="px-3 py-1.5 rounded-lg border border-slate-200 font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed">Berikutnya</button>
+          </div>
         </div>
       </div>
     </section>
@@ -645,6 +691,16 @@
 
   </main>
 
+  <dialog id="transaction-detail-dialog" class="transaction-dialog rounded-2xl bg-white p-0 shadow-2xl">
+    <div class="max-h-[88vh] overflow-y-auto">
+      <div class="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-slate-100 bg-white/95 p-4 sm:p-5 backdrop-blur">
+        <div><h2 class="font-extrabold text-base text-agri-950">Detail Transaksi</h2><p id="transaction-detail-code" class="mt-1 font-mono text-xs text-agri-700">—</p></div>
+        <button type="button" onclick="App.closeTransactionDetail()" aria-label="Tutup detail transaksi" class="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><i data-lucide="x" class="h-4 w-4"></i></button>
+      </div>
+      <div id="transaction-detail-content" class="space-y-4 p-4 sm:p-5"></div>
+    </div>
+  </dialog>
+
   <footer class="border-t border-slate-200 bg-white/70 px-4 sm:px-6 py-3 text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2 no-print">
     <span>© 2026 AgriSuite</span>
     <span class="font-mono" id="footer-clock">—</span>
@@ -657,3 +713,4 @@
 <script src="assets/app.js"></script>
 </body>
 </html>
+

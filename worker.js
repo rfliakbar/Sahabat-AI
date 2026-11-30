@@ -406,6 +406,8 @@ export class AuthStore extends DurableObject {
           customer_phone TEXT NOT NULL DEFAULT ''
         )
       `);
+      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_shop_orders_created_at ON shop_orders(created_at DESC)");
+      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_pos_sales_created_at ON pos_sales(created_at DESC)");
       for (const sql of [
         "ALTER TABLE pos_sales ADD COLUMN customer_id TEXT",
         "ALTER TABLE pos_sales ADD COLUMN customer_name TEXT NOT NULL DEFAULT ''",
@@ -696,20 +698,27 @@ export class AuthStore extends DurableObject {
     if (!Array.isArray(inputProducts)) {
       return { ok: false, error: "Data katalog tidak valid." };
     }
+    const existing = new Map((await this.getCatalog()).products.map((product) => [String(product.id), product]));
     const products = inputProducts
       .filter((p) => p && p.id && p.name)
-      .map((p) => ({
-        id: String(p.id),
-        sku: cleanText(p.sku, 60),
-        name: cleanText(p.name, 160),
-        category: cleanText(p.category || "Lainnya", 60) || "Lainnya",
-        price: Math.max(0, Number(p.price) || 0),
-        unit: cleanText(p.unit || "unit", 30) || "unit",
-        stock: Math.max(0, Number(p.stock) || 0),
-        image: typeof p.image === "string" ? p.image.slice(0, MAX_PRODUCT_IMAGE_LENGTH) : "",
-        active: p.active !== false,
-        updatedAt: Date.now(),
-      }));
+      .map((p) => {
+        const old = existing.get(String(p.id));
+        const rawMin = p.rackMinStock === undefined ? old?.rackMinStock : p.rackMinStock;
+        return {
+          id: String(p.id),
+          sku: cleanText(p.sku, 60),
+          name: cleanText(p.name, 160),
+          category: cleanText(p.category || "Lainnya", 60) || "Lainnya",
+          price: Math.max(0, Number(p.price) || 0),
+          unit: cleanText(p.unit || "unit", 30) || "unit",
+          stock: Math.max(0, Number(p.stock) || 0),
+          image: typeof p.image === "string" ? p.image.slice(0, MAX_PRODUCT_IMAGE_LENGTH) : "",
+          active: p.active !== false,
+          rackCategory: cleanText(p.rackCategory === undefined ? old?.rackCategory : p.rackCategory, 100),
+          rackMinStock: Number.isFinite(Number(rawMin)) ? Math.max(0, Math.min(1000000, Math.floor(Number(rawMin)))) : 0,
+          updatedAt: Date.now(),
+        };
+      });
     this.ctx.storage.sql.exec(
       "INSERT OR REPLACE INTO catalog (id, data, updated_at) VALUES (1, ?, ?)",
       JSON.stringify(products),
@@ -1049,6 +1058,139 @@ export class AuthStore extends DurableObject {
     return rows.map((row) => this.orderFromRow(row));
   }
 
+  listTransactions(params) {
+    const query = cleanText(params.get("q"), 100).toLocaleLowerCase("id-ID").replace(/[%_]/g, " ").trim();
+    const status = cleanText(params.get("status"), 30).toLowerCase();
+    const payment = cleanText(params.get("payment"), 50).toLowerCase();
+    const dashboardPayment = cleanText(params.get("dashboardPayment"), 50).toLowerCase();
+    const sku = cleanText(params.get("sku"), 80).toLowerCase();
+    const category = cleanText(params.get("category"), 80).toLocaleLowerCase("id-ID");
+    const from = Number(params.get("from"));
+    const to = Number(params.get("to"));
+    const min = Number(params.get("min"));
+    const max = Number(params.get("max"));
+    const page = Math.max(1, Math.floor(Number(params.get("page")) || 1));
+    const limit = Math.min(100, Math.max(1, Math.floor(Number(params.get("limit")) || 25)));
+    const statusValues = ["pending", "baru", "diproses", "dikirim", "selesai", "batal", "refund"];
+    if (status && !statusValues.includes(status)) return { transactions: [], total: 0, page, limit, pages: 0 };
+    if ((params.has("min") && (!Number.isFinite(min) || min < 0)) || (params.has("max") && (!Number.isFinite(max) || max < 0)) || (params.has("min") && params.has("max") && min > max)) return { transactions: [], total: 0, page, limit, pages: 0 };
+
+    let dateBounds = null;
+    const dateQuery = query.match(/^(\d{4})(?:-(\d{1,2}))?(?:-(\d{1,2}))?$/);
+    if (dateQuery) {
+      const year = Number(dateQuery[1]);
+      const month = Number(dateQuery[2] || 1);
+      const day = Number(dateQuery[3] || 1);
+      if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+        const localStart = dateQuery[3]
+          ? Date.UTC(year, month - 1, day)
+          : dateQuery[2]
+            ? Date.UTC(year, month - 1, 1)
+            : Date.UTC(year, 0, 1);
+        const localEnd = dateQuery[3]
+          ? Date.UTC(year, month - 1, day + 1)
+          : dateQuery[2]
+            ? Date.UTC(year, month, 1)
+            : Date.UTC(year + 1, 0, 1);
+        dateBounds = [localStart - 7 * 60 * 60 * 1000, localEnd - 7 * 60 * 60 * 1000];
+      }
+    } else {
+      const localDateQuery = query.match(/^(\d{1,2})[/. -](\d{1,2})[/. -](\d{4})$/);
+      if (localDateQuery) {
+        const day = Number(localDateQuery[1]);
+        const month = Number(localDateQuery[2]);
+        const year = Number(localDateQuery[3]);
+        if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+          const localStart = Date.UTC(year, month - 1, day);
+          dateBounds = [localStart - 7 * 60 * 60 * 1000, localStart + 86400000 - 7 * 60 * 60 * 1000];
+        }
+      }
+    }
+
+    const buildWhere = (kind) => {
+      const clauses = [];
+      const values = [];
+      if (Number.isFinite(from) && from > 0) { clauses.push("created_at >= ?"); values.push(from); }
+      if (Number.isFinite(to) && to > 0) { clauses.push("created_at < ?"); values.push(to); }
+      if (Number.isFinite(min) && params.has("min")) { clauses.push("total >= ?"); values.push(min); }
+      if (Number.isFinite(max) && params.has("max")) { clauses.push("total <= ?"); values.push(max); }
+      if (payment) { clauses.push("lower(coalesce(payment, '')) = ?"); values.push(payment); }
+      if (dashboardPayment) { clauses.push("lower(coalesce(payment, '')) = ?"); values.push(dashboardPayment); }
+      if (status) {
+        if (kind === "pos") {
+          if (status === "selesai") clauses.push("1 = 1");
+          else clauses.push("1 = 0");
+        } else if (status === "pending") {
+          clauses.push("status IN ('baru', 'diproses', 'dikirim')");
+        } else if (status === "refund") {
+          clauses.push("status = 'refund'");
+        } else {
+          clauses.push("status = ?"); values.push(status);
+        }
+      }
+      if (sku) { clauses.push("EXISTS (SELECT 1 FROM json_each(items) AS transaction_item WHERE lower(coalesce(json_extract(transaction_item.value, '$.sku'), json_extract(transaction_item.value, '$.id'), '')) = ?)"); values.push(sku); }
+      if (category) { clauses.push("EXISTS (SELECT 1 FROM json_each(items) AS transaction_item WHERE lower(coalesce(json_extract(transaction_item.value, '$.category'), '')) = ?)"); values.push(category); }
+      if (query) {
+        const pattern = `%${query}%`;
+        const columns = kind === "pos"
+          ? ["id", "invoice", "customer_name", "customer_phone", "payment", "payment_label", "cashier", "items", "strftime('%Y-%m-%d', created_at / 1000, 'unixepoch', '+7 hours')"]
+          : ["id", "code", "name", "phone", "email", "payment", "CASE payment WHEN 'transfer' THEN 'transfer bank' WHEN 'cod' THEN 'bayar di tempat' ELSE payment END", "payment_status", "status", "note", "items", "strftime('%Y-%m-%d', created_at / 1000, 'unixepoch', '+7 hours')"];
+        const aliases = [];
+        if (kind === "order" && query.includes("pending")) aliases.push("status IN ('baru', 'diproses', 'dikirim')");
+        if (kind === "order" && query.includes("dibatalkan")) aliases.push("status = 'batal'");
+        if (kind === "pos" && ("selesai".includes(query) || "lunas".includes(query))) aliases.push("1 = 1");
+        const dateClause = dateBounds ? " OR (created_at >= ? AND created_at < ?)" : "";
+        clauses.push(`(${columns.map((column) => `lower(coalesce(${column}, '')) LIKE ?`).concat(aliases).join(" OR ")}${dateClause})`);
+        values.push(...columns.map(() => pattern));
+        if (dateBounds) values.push(...dateBounds);
+      }
+      return { sql: clauses.length ? ` WHERE ${clauses.join(" AND ")}` : "", values };
+    };
+
+    const posWhere = buildWhere("pos");
+    const orderWhere = buildWhere("order");
+    const posSelect = `SELECT 'offline' AS channel, p.id, p.invoice AS code, p.created_at, p.customer_name AS name, p.customer_phone AS phone, c.email AS email, '' AS address, p.items, p.subtotal, p.discount, p.tax, NULL AS shipping, p.total, p.payment, p.payment_label, 'lunas' AS payment_status, 'selesai' AS status, '' AS note, p.cashier FROM pos_sales p LEFT JOIN customers c ON c.id = p.customer_id${posWhere.sql.replace(/\b(created_at|total|id|invoice|customer_name|customer_phone|payment|payment_label|cashier|items)\b/g, "p.$1")}`;
+    const orderSelect = `SELECT coalesce(channel, 'toko') AS channel, id, code, created_at, name, phone, email, address, items, 0 AS subtotal, 0 AS discount, 0 AS tax, NULL AS shipping, total, payment, payment AS payment_label, payment_status, status, note, '—' AS cashier FROM shop_orders${orderWhere.sql}`;
+    const unionSelect = `${posSelect} UNION ALL ${orderSelect}`;
+    const total = this.ctx.storage.sql.exec(
+      `SELECT COUNT(*) AS total FROM (${unionSelect}) AS transactions`,
+      ...posWhere.values,
+      ...orderWhere.values,
+    ).toArray()[0]?.total || 0;
+    const rows = this.ctx.storage.sql.exec(
+      `SELECT * FROM (${unionSelect}) AS transactions ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+      ...posWhere.values,
+      ...orderWhere.values,
+      limit,
+      (page - 1) * limit,
+    ).toArray();
+
+    const transactions = rows.map((row) => {
+      const isOffline = row.channel === "offline";
+      const items = safeJsonArray(row.items);
+      return {
+      id: row.id,
+      code: row.code || row.id,
+      createdAt: new Date(row.created_at).toISOString(),
+      customer: { name: row.name || (isOffline ? "Pelanggan Umum" : "—"), phone: row.phone || "", email: row.email || "", address: row.address || "" },
+      items,
+      subtotal: Number(row.subtotal) || items.reduce((sum, item) => sum + (Number(item.subtotal) || (Number(item.price) || 0) * (Number(item.qty) || 0)), 0),
+      discount: row.discount || 0,
+      tax: row.tax || 0,
+      shipping: row.shipping,
+      total: row.total,
+      payment: row.payment || "",
+      paymentLabel: isOffline ? (row.payment_label || row.payment || "—") : ((STORE_PAYMENT_METHODS.find((method) => method.id === row.payment) || {}).label || row.payment || "—"),
+      paymentStatus: row.payment_status || "belum_dibayar",
+      status: row.status,
+      note: row.note || "",
+      channel: row.channel || "toko",
+      cashier: row.cashier || "—",
+      };
+    });
+    return { transactions, total, page, limit, pages: Math.ceil(total / limit) };
+  }
+
   async updateOrderStatus(id, status) {
     const valid = ["baru", "diproses", "dikirim", "selesai", "batal"];
     if (!valid.includes(status)) return { ok: false, error: "Status tidak valid." };
@@ -1206,6 +1348,61 @@ async function handleApi(request, env, url) {
 
   /* ---------------- Katalog bersama ---------------- */
 
+  if (path === "/api/catalog/rack-settings" && method === "GET") {
+    const { response } = await requireRole(request, env, ["owner"]);
+    if (response) return response;
+    const catalog = await store.getCatalog();
+    return json({
+      updatedAt: catalog.updatedAt,
+      products: catalog.products.map((product) => ({
+        id: product.id,
+        sku: product.sku || "",
+        name: product.name,
+        stock: Math.max(0, Number(product.stock) || 0),
+        rackCategory: product.rackCategory || "",
+        rackMinStock: Math.max(0, Number(product.rackMinStock) || 0),
+      })),
+    });
+  }
+
+  if (path === "/api/catalog/rack-settings" && method === "PUT") {
+    const { user, response } = await requireRole(request, env, ["owner"]);
+    if (response) return response;
+    const body = await readJson(request);
+    if (!Array.isArray(body.assignments) || body.assignments.length > 1000) {
+      return json({ error: "Daftar kategori rak tidak valid." }, 400);
+    }
+    const catalog = await store.getCatalog();
+    const currentIds = new Set(catalog.products.map((product) => String(product.id)));
+    const seenIds = new Set();
+    const assignments = [];
+    for (const item of body.assignments) {
+      const id = String(item?.productId || "");
+      const rackCategory = cleanText(item?.rackCategory, 100);
+      const rackMinStock = Number(item?.rackMinStock);
+      if (!id || !currentIds.has(id)) return json({ error: "Produk kategori rak tidak ditemukan." }, 400);
+      if (seenIds.has(id)) return json({ error: "Produk tercantum lebih dari satu kali." }, 400);
+      if (!Number.isSafeInteger(rackMinStock) || rackMinStock < 0 || rackMinStock > 1000000) {
+        return json({ error: "Minimum stok harus berupa bilangan bulat 0–1.000.000." }, 400);
+      }
+      if (!rackCategory && rackMinStock > 0) return json({ error: "Produk dengan minimum stok harus memiliki kategori rak." }, 400);
+      seenIds.add(id);
+      assignments.push({ id, rackCategory, rackMinStock });
+    }
+    const changes = new Map(assignments.map((item) => [item.id, item]));
+    const result = await store.setCatalog(catalog.products.map((product) => {
+      const assignment = changes.get(String(product.id));
+      return assignment ? { ...product, rackCategory: assignment.rackCategory, rackMinStock: assignment.rackMinStock } : product;
+    }));
+    if (!result.ok) return json({ error: result.error }, 400);
+    await store.log(user, "RACK_SETTINGS_UPDATE", `${assignments.length} produk diperbarui`);
+    return json({ ok: true, products: result.products.map((product) => ({
+      id: product.id,
+      rackCategory: product.rackCategory || "",
+      rackMinStock: Number(product.rackMinStock) || 0,
+    })) });
+  }
+
   if (path === "/api/catalog" && method === "GET") {
     const catalog = await store.getCatalog();
     return json({
@@ -1222,10 +1419,18 @@ async function handleApi(request, env, url) {
     const { user, response } = await requireRole(request, env, ["owner", "warehouse"]);
     if (response) return response;
     const body = await readJson(request);
-    const result = await store.setCatalog(body.products);
+    let products = body.products;
+    if (user.role !== "owner" && Array.isArray(products)) {
+      const current = new Map((await store.getCatalog()).products.map((product) => [String(product.id), product]));
+      products = products.map((product) => {
+        const old = current.get(String(product?.id));
+        return { ...product, rackCategory: old?.rackCategory || "", rackMinStock: Number(old?.rackMinStock) || 0 };
+      });
+    }
+    const result = await store.setCatalog(products);
     if (!result.ok) return json({ error: result.error }, 400);
     await store.log(user, "CATALOG_UPDATE", `${result.products.length} produk`);
-    return json({ ok: true, products: result.products });
+    return json({ ok: true, products: result.products.map((product) => publicProduct(product)) });
   }
 
   /* ---------------- Penjualan Kasir (satu database dengan katalog) ---------------- */
@@ -1237,6 +1442,12 @@ async function handleApi(request, env, url) {
     if (!result.ok) return json({ error: result.error }, 400);
     await store.log(user, "POS_SALE", `${result.sale.invoice || result.sale.id} (${result.sale.total})`);
     return json({ sale: result.sale, duplicate: Boolean(result.duplicate) }, result.duplicate ? 200 : 201);
+  }
+
+  if (path === "/api/transactions" && method === "GET") {
+    const { response } = await requireRole(request, env, ["owner", "cashier"]);
+    if (response) return response;
+    return json(store.listTransactions(url.searchParams));
   }
 
   if (path === "/api/customers" && method === "GET") {
@@ -1388,3 +1599,4 @@ export default {
     return env.ASSETS.fetch(assetRequest);
   },
 };
+
