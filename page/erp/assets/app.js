@@ -13,6 +13,8 @@
     preset: '30d',
     granularity: 'auto',
     range: null,
+    rangeOverride: null,
+    drill: null,
     charts: {},
     ai: null,
     user: null,
@@ -62,7 +64,22 @@
     pengaturan: ['Pengaturan & Integrasi', 'Konfigurasi toko, mesin AI, dan status modul']
   };
 
-  function go(view) {
+  function syncRoute(replace = false) {
+    const url = new URL(window.location.href);
+    url.search = '';
+    if (state.view !== 'dashboard') url.searchParams.set('view', state.view);
+    if (state.rangeOverride) {
+      url.searchParams.set('from', state.rangeOverride.from);
+      url.searchParams.set('to', state.rangeOverride.to);
+    }
+    if (state.drill) {
+      url.searchParams.set('filter', state.drill.type);
+      url.searchParams.set('value', state.drill.value);
+    }
+    window.history[replace ? 'replaceState' : 'pushState']({}, '', url);
+  }
+
+  function go(view, options = {}) {
     if (view === 'karyawan' && state.user && state.user.role !== 'owner') view = 'dashboard';
     state.view = view;
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
@@ -72,9 +89,59 @@
     const meta = VIEW_META[view] || VIEW_META.dashboard;
     $('page-title').textContent = meta[0];
     $('page-subtitle').textContent = meta[1];
+    $('breadcrumb-current').textContent = meta[0];
     if (window.innerWidth < 1024) $('sidebar').classList.add('-translate-x-full');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!options.skipRoute) syncRoute();
     render();
+  }
+
+  function parseLocalDate(value, end = false) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return null;
+    const [y, m, d] = value.split('-').map(Number);
+    return end ? new Date(y, m - 1, d, 23, 59, 59, 999) : new Date(y, m - 1, d);
+  }
+
+  function bucketRange(key, granularity) {
+    let start;
+    if (granularity === 'year') start = new Date(Number(key), 0, 1);
+    else if (granularity === 'month') {
+      const [year, month] = key.split('-').map(Number);
+      start = new Date(year, month - 1, 1);
+    } else {
+      const [year, month, day] = key.split('-').map(Number);
+      start = new Date(year, month - 1, day);
+    }
+    const end = granularity === 'year'
+      ? new Date(start.getFullYear(), 11, 31, 23, 59, 59, 999)
+      : granularity === 'month'
+        ? new Date(start.getFullYear(), start.getMonth() + 1, 0, 23, 59, 59, 999)
+        : new Date(start.getFullYear(), start.getMonth(), start.getDate(), 23, 59, 59, 999);
+    return { from: D.dateKey(start), to: D.dateKey(end), start, end, gran: granularity, preset: 'all', label: start.toLocaleDateString('id-ID', granularity === 'year' ? { year: 'numeric' } : granularity === 'month' ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long', year: 'numeric' }) };
+  }
+
+  function drillTo(type, value, label, view = 'penjualan', range = null) {
+    state.drill = type ? { type, value: String(value), label: label || String(value) } : null;
+    const contextRange = range || (type && ['penjualan', 'keuangan', 'stok'].includes(view) ? state.range : null);
+    state.rangeOverride = contextRange ? { from: contextRange.from || D.dateKey(contextRange.start), to: contextRange.to || D.dateKey(contextRange.end) } : null;
+    go(view);
+  }
+
+  function restoreRoute() {
+    const params = new URLSearchParams(window.location.search);
+    state.view = 'dashboard';
+    state.rangeOverride = null;
+    state.drill = null;
+    const view = params.get('view');
+    if (view && VIEW_META[view]) state.view = view;
+    const from = parseLocalDate(params.get('from'));
+    const to = parseLocalDate(params.get('to'), true);
+    if (from && to && from <= to) state.rangeOverride = { from: params.get('from'), to: params.get('to') };
+    const filter = params.get('filter');
+    const value = params.get('value');
+    if (filter && value && ['date', 'category', 'product', 'payment', 'low-stock', 'inventory', 'revenue', 'transactions', 'profit'].includes(filter)) {
+      state.drill = { type: filter, value, label: value };
+    }
   }
 
   function bindNav() {
@@ -84,6 +151,17 @@
       e.preventDefault();
       go(link.dataset.view);
     });
+    document.body.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-drill]');
+      if (card) drillTo(card.dataset.drill, card.dataset.value || '', card.dataset.label || '', card.dataset.target || 'penjualan');
+      const clear = e.target.closest('[data-clear-drill]');
+      if (clear) drillTo(null, '', '', state.view);
+    });
+    document.body.addEventListener('keydown', (e) => {
+      const card = e.target.closest('[data-drill][role="button"]');
+      if (card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); card.click(); }
+    });
+    window.addEventListener('popstate', () => { restoreRoute(); go(state.view, { skipRoute: true }); });
   }
 
   /* ------------------------------------------------------------------ */
@@ -126,17 +204,34 @@
     }
   });
 
+  function interactiveChart(options, onDrill) {
+    return {
+      ...options,
+      interaction: { mode: 'nearest', intersect: true },
+      onClick: (event, active, instance) => {
+        if (!active.length) return;
+        onDrill(active[0].index, active[0].datasetIndex, instance);
+      },
+      onHover: (event, active) => { event.native.target.style.cursor = active.length ? 'pointer' : 'default'; }
+    };
+  }
+
   /* ------------------------------------------------------------------ */
   /* Compute range sesuai granularitas                                   */
   /* ------------------------------------------------------------------ */
   function computeRange() {
+    if (state.rangeOverride) {
+      const start = parseLocalDate(state.rangeOverride.from);
+      const end = parseLocalDate(state.rangeOverride.to, true);
+      if (start && end) return { start, end, from: state.rangeOverride.from, to: state.rangeOverride.to, label: start.toDateString() === end.toDateString() ? start.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : `${start.toLocaleDateString('id-ID')} – ${end.toLocaleDateString('id-ID')}`, gran: state.granularity === 'auto' ? (state.rangeOverride.from.slice(0, 7) === state.rangeOverride.to.slice(0, 7) ? 'day' : 'month') : state.granularity, preset: 'custom' };
+    }
     const r = D.periodRange(state.preset, null);
     if (state.granularity !== 'auto') r.gran = state.granularity;
     return r;
   }
 
   function seriesForRange(range) {
-    const sales = D.salesIn(range);
+    const sales = filterSales(D.salesIn(range));
     if (range.gran !== 'year') return D.series(sales, range);
 
     // Agregasi tahunan dari data bulanan
@@ -159,7 +254,7 @@
     const range = computeRange();
     state.range = range;
 
-    const sales = D.salesIn(range);
+    const sales = filterSales(D.salesIn(range));
     const expenses = D.expensesIn(range);
     const sum = D.summarize(sales, expenses);
     const prevRange = D.previousRange(range);
@@ -168,6 +263,7 @@
     const stock = D.stockStatus();
 
     $('period-label').textContent = range.label;
+    renderDrillContext();
     const granLabel = { day: 'Hari', month: 'Bulan', year: 'Tahun', week: 'Minggu' }[range.gran] || 'Hari';
     $('data-meta').textContent = `${db.sales.length.toLocaleString('id-ID')} transaksi · ${db.products.length} SKU · agregasi ${granLabel.toLowerCase()}`;
     $('sidebar-sync-time').textContent = 'Sinkron terakhir ' + new Date().toLocaleTimeString('id-ID');
@@ -190,6 +286,25 @@
     $('ai-period-badge').textContent = range.label;
 
     if (window.lucide) window.lucide.createIcons();
+  }
+
+  function filterSales(sales) {
+    if (!state.drill) return sales;
+    if (state.drill.type === 'category') return sales.filter((s) => s.items.some((i) => i.category === state.drill.value));
+    if (state.drill.type === 'product') return sales.filter((s) => s.items.some((i) => i.sku === state.drill.value));
+    if (state.drill.type === 'payment') return sales.filter((s) => s.payment === state.drill.value);
+    return sales;
+  }
+
+  function renderDrillContext() {
+    const box = $('drill-context');
+    if (!box) return;
+    if (!state.drill && !state.rangeOverride) { box.classList.add('hidden'); return; }
+    const parts = [];
+    if (state.drill) parts.push(state.drill.type === 'date' ? `Periode: ${state.drill.label}` : `${{ category: 'Kategori', product: 'Produk', payment: 'Metode pembayaran' }[state.drill.type] || 'Filter'}: ${state.drill.label}`);
+    if (state.rangeOverride && state.drill?.type !== 'date') parts.push(`${state.rangeOverride.from} – ${state.rangeOverride.to}`);
+    box.innerHTML = `<span class="font-semibold">Filter dari dashboard:</span> ${esc(parts.join(' · '))}<button type="button" data-clear-drill class="ml-2 underline font-bold">Hapus filter</button>`;
+    box.classList.remove('hidden');
   }
 
   /* ---------------- KPI ---------------- */
@@ -260,7 +375,11 @@
         ]
       },
       options: {
-        ...baseOpts(),
+        ...interactiveChart(baseOpts(), (index) => {
+          const point = srs[index];
+          if (!point) return;
+          drillTo('date', point.key, point.label, 'penjualan', bucketRange(point.key, range.gran));
+        }),
         scales: {
           x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true } },
           y: { grid: { color: '#eef2f0' }, ticks: { callback: (v) => short(v), font: { family: 'JetBrains Mono', size: 10 } } },
@@ -282,7 +401,7 @@
           borderWidth: 2, borderColor: '#fff', hoverOffset: 6
         }]
       },
-      options: {
+      options: interactiveChart({
         responsive: true, maintainAspectRatio: false, cutout: '62%',
         plugins: {
           legend: { display: false },
@@ -291,7 +410,7 @@
             callbacks: { label: (c) => ' ' + c.label + ': ' + short(c.parsed) }
           }
         }
-      }
+      }, (index) => { const p = pays[index]; if (p) drillTo('payment', p.id, p.label, 'penjualan', state.range); })
     });
     const total = pays.reduce((s, p) => s + p.revenue, 0) || 1;
     $('payment-legend').innerHTML = pays.map((p, i) => `
@@ -314,14 +433,14 @@
           backgroundColor: '#278b4d', borderRadius: 5, barPercentage: 0.72
         }]
       },
-      options: {
+      options: interactiveChart({
         ...baseOpts(), indexAxis: 'y',
         plugins: { ...baseOpts().plugins, legend: { display: false } },
         scales: {
           x: { grid: { color: '#eef2f0' }, ticks: { callback: (v) => short(v), font: { family: 'JetBrains Mono', size: 10 } } },
           y: { grid: { display: false }, ticks: { font: { size: 10 } } }
         }
-      }
+      }, (index) => { const product = tops[index]; if (product) drillTo('product', product.sku, product.name, 'penjualan', state.range); })
     });
   }
 
@@ -333,14 +452,14 @@
         labels: cats.map((c) => c.category),
         datasets: [{ data: cats.map((c) => c.revenue), backgroundColor: PALETTE.map((c) => c + 'd9'), borderColor: '#fff', borderWidth: 2 }]
       },
-      options: {
+      options: interactiveChart({
         responsive: true, maintainAspectRatio: false,
         plugins: {
           legend: { position: 'right', labels: { boxWidth: 9, boxHeight: 9, font: { size: 10 } } },
           tooltip: { backgroundColor: '#0d2718', callbacks: { label: (c) => ' ' + c.label + ': ' + short(c.parsed.r) } }
         },
         scales: { r: { ticks: { display: false }, grid: { color: '#eef2f0' } } }
-      }
+      }, (index) => { const category = cats[index]; if (category) drillTo('category', category.category, category.category, 'penjualan', state.range); })
     });
   }
 
@@ -402,14 +521,14 @@
           { label: 'Jumlah Transaksi', data: srs.map((x) => x.tx), borderColor: '#94a3b8', borderDash: [4, 4], borderWidth: 1.8, pointRadius: 0, yAxisID: 'y1', tension: 0.3 }
         ]
       },
-      options: {
+      options: interactiveChart({
         ...baseOpts(),
         scales: {
           x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, font: { size: 10 } } },
           y: { grid: { color: '#eef2f0' }, ticks: { callback: (v) => short(v), font: { family: 'JetBrains Mono', size: 10 } } },
           y1: { position: 'right', grid: { display: false }, ticks: { font: { family: 'JetBrains Mono', size: 10 }, callback: (v) => v } }
         }
-      }
+      }, (index) => { const point = srs[index]; if (point) drillTo('date', point.key, point.label, 'penjualan', bucketRange(point.key, range.gran)); })
     });
 
     const cats = D.categoryMix(sales);
@@ -447,7 +566,7 @@
   function renderSalesTable() {
     const q = ($('sales-search')?.value || '').toLowerCase().trim();
     const range = state.range;
-    let rows = D.salesIn(range);
+    let rows = filterSales(D.salesIn(range));
     if (q) rows = rows.filter((s) => s.invoice.toLowerCase().includes(q) || s.cashier.toLowerCase().includes(q) || s.paymentLabel.toLowerCase().includes(q));
     rows = rows.sort((a, b) => new Date(b.ts) - new Date(a.ts)).slice(0, 250);
     $('table-sales').innerHTML = rows.map((s) => `
@@ -507,7 +626,10 @@
           { label: 'Terjual / Keluar', data: flow.map((f) => f.keluar), backgroundColor: '#278b4d', borderRadius: 4, barPercentage: 0.7 }
         ]
       },
-      options: baseOpts(false)
+      options: interactiveChart(baseOpts(false), (index) => {
+        const bucket = flow[index];
+        if (bucket) drillTo('date', bucket.key, bucket.label, 'stok', bucketRange(bucket.key, range.gran === 'month' ? 'month' : 'day'));
+      })
     });
 
     const groups = { critical: 0, warning: 0, overstock: 0, healthy: 0 };
@@ -534,6 +656,8 @@
   function renderInventory() {
     const q = ($('stock-search')?.value || '').toLowerCase().trim();
     let rows = D.stockStatus();
+    if (state.drill?.type === 'low-stock') rows = rows.filter((p) => p.status === 'critical' || p.status === 'warning');
+    if (state.drill?.type === 'product') rows = rows.filter((p) => p.sku === state.drill.value);
     if (q) rows = rows.filter((p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q) || p.category.toLowerCase().includes(q));
     rows.sort((a, b) => {
       const order = { critical: 0, warning: 1, overstock: 2, healthy: 3 };
@@ -595,7 +719,10 @@
     $('fin-net').textContent = short(sum.net);
     $('fin-net-sub').textContent = `Margin bersih ${sum.revenue ? ((sum.net / sum.revenue) * 100).toFixed(1) : 0}%`;
 
-    const months = D.monthlyFinancials().slice(-12);
+    const financialMonths = D.monthlyFinancials();
+    const months = range.preset === 'custom'
+      ? financialMonths.filter((m) => m.key >= D.monthKey(range.start) && m.key <= D.monthKey(range.end))
+      : financialMonths.slice(-12);
     chart('chart-finance', {
       type: 'bar',
       data: {
@@ -606,7 +733,7 @@
           { type: 'line', label: 'Laba Bersih', data: months.map((m) => m.net), borderColor: '#1a482d', backgroundColor: '#1a482d', borderWidth: 2.5, tension: 0.35, pointRadius: 3, fill: false }
         ]
       },
-      options: baseOpts()
+      options: interactiveChart(baseOpts(), (index) => { const month = months[index]; if (month) drillTo('date', month.key, month.label, 'keuangan', bucketRange(month.key, 'month')); })
     });
 
     const byName = new Map();
@@ -622,7 +749,7 @@
       </div>`).join('') || '<p class="text-[11.5px] text-slate-400">Tidak ada biaya pada periode ini.</p>';
     $('opex-total').textContent = money(totalOpex);
 
-    const all = D.monthlyFinancials().slice().reverse();
+    const all = (range.preset === 'custom' ? months : financialMonths).slice().reverse();
     $('table-finance').innerHTML = all.map((m) => {
       const margin = m.revenue ? (m.net / m.revenue) * 100 : 0;
       return `<tr>
@@ -973,7 +1100,10 @@
     document.querySelectorAll('#preset-group [data-preset]').forEach((b) => {
       b.addEventListener('click', () => {
         state.preset = b.dataset.preset;
+        state.rangeOverride = null;
+        state.drill = null;
         document.querySelectorAll('#preset-group [data-preset]').forEach((x) => x.classList.toggle('active', x === b));
+        syncRoute();
         render();
       });
     });
@@ -1018,7 +1148,8 @@
     bindNav();
     bindControls();
     await loadSession();
-    render();
+    restoreRoute();
+    go(state.view, { skipRoute: true });
     setInterval(() => { $('footer-clock').textContent = new Date().toLocaleString('id-ID'); }, 30000);
     if (window.lucide) window.lucide.createIcons();
   }
