@@ -73,6 +73,7 @@
       <button data-tab="pesanan" class="tabbtn flex-shrink-0"><i data-lucide="receipt-text" class="w-4 h-4"></i> Pesanan <span id="navOrders" class="ml-1 text-[10px] font-extrabold bg-amber-400 text-amber-950 rounded-full px-1.5">0</span></button>
       <button data-tab="produk" class="tabbtn flex-shrink-0"><i data-lucide="package" class="w-4 h-4"></i> Produk</button>
       <button data-tab="pelanggan" class="tabbtn flex-shrink-0"><i data-lucide="users" class="w-4 h-4"></i> Pelanggan</button>
+      <button data-tab="analitik" class="tabbtn flex-shrink-0"><i data-lucide="chart-no-axes-combined" class="w-4 h-4"></i> Analitik E-Commerce</button>
       <div class="hidden lg:block border-t border-slate-100 my-1"></div>
       <button id="resetBtn" class="tabbtn flex-shrink-0 text-rose-600 hover:bg-rose-50"><i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset demo</button>
     </nav>
@@ -197,6 +198,73 @@
         </div>
         <div id="customerList" class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
       </section>
+
+      <!-- ANALITIK E-COMMERCE -->
+      <section id="tab-analitik" class="hide space-y-4">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-extrabold text-agri-950">Analitik E-Commerce</h1>
+            <p class="text-[12.5px] text-slate-500 mt-1">Data toko online dari backend SahabatAI — bukan penjualan kasir. Semua metrik berasal dari event pengunjung yang sebenarnya.</p>
+            <p id="analyticsRange" class="text-[11px] text-slate-400 mt-1"></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="analyticsPeriod" class="px-3 py-2 rounded-xl border border-slate-200 text-[12.5px] font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-agri-300">
+              <option value="today">Hari ini</option>
+              <option value="7d">7 hari terakhir</option>
+              <option value="30d" selected>30 hari terakhir</option>
+              <option value="month">Bulan ini</option>
+            </select>
+            <button id="analyticsRefresh" class="px-3 py-2 rounded-xl bg-agri-700 hover:bg-agri-800 text-white text-[12.5px] font-extrabold flex items-center gap-1.5 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Muat ulang
+            </button>
+          </div>
+        </div>
+        <div id="analyticsNotice" class="hide"></div>
+        <div id="analyticsKpi" class="grid grid-cols-2 xl:grid-cols-4 gap-3"></div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="card p-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-[13px] font-extrabold text-agri-950">Tren kunjungan &amp; pesanan</h2>
+              <span class="badge bg-slate-100 text-slate-600">Harian · WIB</span>
+            </div>
+            <div id="analyticsTrend" class="mt-4 flex items-end gap-2 h-44 overflow-x-auto"></div>
+          </div>
+          <div class="card p-4">
+            <h2 class="text-[13px] font-extrabold text-agri-950">Sumber kunjungan &amp; perangkat</h2>
+            <div id="analyticsSources" class="mt-3 space-y-2"></div>
+          </div>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="card p-4">
+            <h2 class="text-[13px] font-extrabold text-agri-950">Produk paling dilihat</h2>
+            <div id="analyticsTopViewed" class="mt-3 space-y-2"></div>
+          </div>
+          <div class="card p-4">
+            <h2 class="text-[13px] font-extrabold text-agri-950">Produk masuk keranjang</h2>
+            <div id="analyticsTopAdded" class="mt-3 space-y-2"></div>
+          </div>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="card p-4">
+            <h2 class="text-[13px] font-extrabold text-agri-950">Engagement pengunjung</h2>
+            <div id="analyticsEngagement" class="mt-3 grid grid-cols-2 gap-2"></div>
+          </div>
+          <div class="card p-4">
+            <h2 class="text-[13px] font-extrabold text-agri-950">Pengiriman (RajaOngkir)</h2>
+            <div id="analyticsShipping" class="mt-3 space-y-2"></div>
+          </div>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          <div class="card p-4">
+            <h2 class="text-[13px] font-extrabold text-agri-950">Halaman paling dikunjungi</h2>
+            <div id="analyticsPages" class="mt-3 space-y-2"></div>
+          </div>
+          <div class="card p-4">
+            <h2 class="text-[13px] font-extrabold text-agri-950">Status &amp; pembayaran online</h2>
+            <div id="analyticsStatus" class="mt-3 grid grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -289,11 +357,13 @@
   /* ---------- tabs ---------- */
   function switchTab(name) {
     document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
-    ['ringkasan', 'pesanan', 'produk', 'pelanggan'].forEach((t) => $('tab-' + t).classList.toggle('hide', t !== name));
+    ['ringkasan', 'pesanan', 'produk', 'pelanggan', 'analitik'].forEach((t) => $('tab-' + t).classList.toggle('hide', t !== name));
+    if (name === 'analitik') loadAnalytics();
     icons();
   }
   document.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => switchTab(b.dataset.tab));
   document.querySelectorAll('[data-goto]').forEach((b) => b.onclick = () => switchTab(b.dataset.goto));
+  if (new URLSearchParams(location.search).get('tab') === 'analitik') switchTab('analitik');
 
   /* ---------- ringkasan ---------- */
   function orderBadge(status) {
@@ -519,6 +589,133 @@
       </div>`).join('') : `<p class="text-[12.5px] text-slate-500 py-10 text-center sm:col-span-2 xl:col-span-3">Belum ada pelanggan.</p>`;
     icons();
   }
+
+  /* ---------- analitik e-commerce ---------- */
+  const analytics = { period: '30d', loading: false };
+  const aNum = (v) => Number(v) || 0;
+
+  function aCard(label, value, note, tone) {
+    return `<div class="card p-4">
+      <p class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">${esc(label)}</p>
+      <p class="text-xl font-extrabold ${tone || 'text-agri-900'} mt-1">${esc(String(value))}</p>
+      <p class="text-[10.5px] text-slate-500 mt-0.5">${esc(note)}</p>
+    </div>`;
+  }
+
+  function aStat(label, value) {
+    return `<div class="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2">
+      <p class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">${esc(label)}</p>
+      <p class="text-[15px] font-extrabold text-agri-900 mt-0.5">${esc(String(value))}</p>
+    </div>`;
+  }
+
+  function aRows(items, label, empty) {
+    const list = Array.isArray(items) ? items : [];
+    if (!list.length) return `<p class="text-[12px] text-slate-500 py-4 text-center">${esc(empty || 'Belum ada data pada periode ini.')}</p>`;
+    const max = Math.max(1, ...list.map((i) => aNum(i.count)));
+    return list.map((i) => `
+      <div>
+        <div class="flex items-center justify-between gap-2 text-[11px]">
+          <span class="font-bold text-agri-950 truncate">${esc(label(i))}</span>
+          <span class="font-extrabold text-slate-600 whitespace-nowrap">${aNum(i.count)}</span>
+        </div>
+        <div class="mt-1 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+          <div class="h-full rounded-full bg-agri-500" style="width:${Math.max(3, Math.round((aNum(i.count) / max) * 100))}%"></div>
+        </div>
+      </div>`).join('');
+  }
+
+  function renderAnalytics(analyticsData) {
+    const t = analyticsData.traffic || {}, p = analyticsData.products || {};
+    const e = analyticsData.engagement || {}, s = analyticsData.sales || {}, sh = analyticsData.shipping || {};
+    const range = analyticsData.range || {};
+
+    $('analyticsRange').textContent = range.from && range.to
+      ? `Rentang: ${range.from} s.d. ${range.to} (WIB)`
+      : '';
+    $('analyticsKpi').innerHTML = [
+      aCard('Pengunjung unik', aNum(t.uniqueVisitors), `${aNum(t.sessions)} sesi · ${aNum(t.pageviews)} page view`),
+      aCard('Pesanan online berhasil', aNum(s.successful), `${aNum(s.onlineOrders)} pesanan online pada periode ini`, 'text-agri-700'),
+      aCard('Omzet online valid', S.rupiah(aNum(s.revenue)), `Rata-rata pesanan ${S.rupiah(aNum(s.averageOrderValue))}`),
+      aCard('Conversion rate', aNum(s.conversionRate) + '%', '(pesanan berhasil / pengunjung unik) × 100%', 'text-agri-700'),
+      aCard('Page view', aNum(t.pageviews), 'Seluruh halaman toko'),
+      aCard('Tambah keranjang', aNum(e.addToCart), `${aNum(p.views)} produk dilihat`),
+      aCard('Klik WhatsApp', aNum(e.whatsappClicks), `${aNum(e.searches)} pencarian produk`),
+      aCard('Cek ongkir', aNum(sh.checks), 'Percobaan dari pengunjung toko')
+    ].join('');
+
+    const trend = Array.isArray(t.trend) ? t.trend : [];
+    const maxViews = Math.max(1, ...trend.map((r) => aNum(r.pageviews)));
+    $('analyticsTrend').innerHTML = trend.length ? trend.map((r) => `
+      <div class="min-w-[34px] flex-1 flex flex-col items-center justify-end gap-1 h-full"
+           title="${esc(r.day)}: ${aNum(r.visitors)} pengunjung, ${aNum(r.pageviews)} page view, ${aNum(r.orders)} pesanan">
+        <span class="text-[9px] font-bold text-slate-500">${aNum(r.visitors) || '–'}</span>
+        <div class="w-full rounded-t-lg bg-agri-500" style="height:${Math.max(4, Math.round((aNum(r.pageviews) / maxViews) * 100))}%"></div>
+        <span class="text-[9px] font-bold text-slate-400">${esc(String(r.day).slice(5))}</span>
+      </div>`).join('') : `<p class="text-[12px] text-slate-500 py-12 text-center w-full">Belum ada data kunjungan.</p>`;
+
+    $('analyticsSources').innerHTML = aRows(
+      t.sources,
+      (i) => i.key || 'Direct / tidak diketahui',
+      'Belum ada sumber kunjungan.',
+    ) + `<div class="border-t border-slate-100 pt-2 mt-2">
+      <p class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Perangkat</p>
+      ${aRows(t.devices, (i) => i.key, 'Belum ada data perangkat.')}
+    </div>`;
+
+    $('analyticsTopViewed').innerHTML = aRows(p.topViewed, (i) => i.name || i.key, 'Belum ada produk yang dilihat.');
+    $('analyticsTopAdded').innerHTML = aRows(p.topAdded, (i) => i.name || i.key, 'Belum ada produk masuk keranjang.');
+
+    $('analyticsEngagement').innerHTML = [
+      aStat('Add to cart', aNum(e.addToCart)),
+      aStat('Mulai checkout', aNum(e.beginCheckout)),
+      aStat('Checkout ditinggalkan', aNum(e.abandonedCarts)),
+      aStat('Klik WhatsApp', aNum(e.whatsappClicks)),
+      aStat('Pencarian', aNum(e.searches)),
+      aStat('Klik kategori', aNum(e.categoryClicks))
+    ].join('');
+
+    $('analyticsShipping').innerHTML = [
+      aStat('Percobaan cek', aNum(sh.checks)),
+      aStat('Rata-rata tarif', S.rupiah(aNum(sh.averageCost))),
+      aStat('Checkout pakai ongkir', aNum(sh.checkoutsWithShipping)),
+      aStat('Ekspedisi terpopuler', sh.popularCourier ? String(sh.popularCourier.key).toUpperCase() : '-')
+    ].join('') + `<div class="border-t border-slate-100 pt-2 mt-2">${aRows(sh.courierBreakdown, (i) => String(i.key).toUpperCase(), 'Belum ada data ekspedisi.')}</div>`;
+
+    $('analyticsPages').innerHTML = aRows(t.topPages, (i) => i.key, 'Belum ada halaman tercatat.');
+    $('analyticsStatus').innerHTML = [
+      aStat('Menunggu bayar', aNum(s.pendingPayment)),
+      aStat('Dibatalkan', aNum(s.cancelled)),
+      ...(Array.isArray(s.statusSummary) ? s.statusSummary : []).map((i) => aStat('Status: ' + i.key, aNum(i.count)))
+    ].join('');
+  }
+
+  async function loadAnalytics() {
+    if (analytics.loading) return;
+    analytics.loading = true;
+    const notice = $('analyticsNotice');
+    notice.className = 'rounded-xl border border-agri-200 bg-agri-50 text-agri-700 text-[12px] font-semibold px-3 py-2';
+    notice.textContent = 'Memuat data analitik dari backend...';
+    notice.classList.remove('hide');
+    try {
+      const response = await fetch('/api/analytics/summary?period=' + encodeURIComponent(analytics.period), {
+        credentials: 'same-origin',
+        cache: 'no-store'
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.error || 'Gagal memuat analitik. Status ' + response.status);
+      renderAnalytics(body.analytics || {});
+      notice.classList.add('hide');
+    } catch (err) {
+      notice.className = 'rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-[12px] font-semibold px-3 py-2';
+      notice.textContent = err.message || 'Analitik tidak dapat dimuat.';
+    } finally {
+      analytics.loading = false;
+    }
+  }
+
+  $('analyticsPeriod').onchange = (e) => { analytics.period = e.target.value; loadAnalytics(); };
+  $('analyticsRefresh').onclick = () => loadAnalytics();
 
   /* ---------- global ---------- */
   function renderAll() {

@@ -92,7 +92,7 @@ button { cursor: pointer; }
 .hero-address { display: flex; gap: 10px; align-items: flex-start; margin: 22px 0 30px; padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.12); max-width: 590px; font-size: 13px; }
 .hero-address svg { flex-shrink: 0; margin-top: 2px; }
 .hero-card { position: relative; border-radius: 26px; overflow: hidden; box-shadow: 0 28px 70px rgba(0, 45, 22, .35); background: #fff; }
-.hero-card img { width: 100%; height: 430px; object-fit: cover; }
+.hero-card img { width: 100%; height: 430px; object-fit: cover; object-position: center 38%; }
 .hero-card div { padding: 18px 20px; color: var(--ink); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .hero-card strong { font-size: 14px; }
 .hero-card span { font-size: 11px; color: var(--muted); }
@@ -149,7 +149,7 @@ button { cursor: pointer; }
 .about-intro-grid h2 { margin: 10px 0 16px; font-size: clamp(30px, 4vw, 44px); line-height: 1.13; letter-spacing: -.03em; }
 .about-intro-grid p { color: var(--muted); font-size: 14.5px; }
 .about-photo-large { border-radius: 26px; overflow: hidden; box-shadow: var(--shadow); }
-.about-photo-large img { width: 100%; height: 420px; object-fit: cover; }
+.about-photo-large img { width: 100%; height: 420px; object-fit: cover; object-position: center 35%; }
 .vision-card { padding: 28px; border-radius: 20px; background: linear-gradient(140deg, #006c34, #009345); color: #fff; height: 100%; }
 .vision-card .kicker { color: rgba(255,255,255,.8); }
 .vision-card h2 { margin: 10px 0 12px; font-size: 26px; letter-spacing: -.02em; }
@@ -288,12 +288,40 @@ button { cursor: pointer; }
 .site-footer a:hover { color: #fff; }
 .footer-bottom { margin-top: 34px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.14); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 12px; }
 
+/* ---------------- Cek ongkir ---------------- */
+.shipping-layout { display: grid; grid-template-columns: 1fr 1.15fr; gap: 24px; align-items: start; }
+.shipping-section-title { margin: 0 0 6px; font-size: 16px; }
+.shipping-section-note { margin: 0 0 18px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.shipping-origin { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; background: var(--green-soft); border-radius: 12px; margin-bottom: 18px; font-size: 12px; color: var(--green-dark); line-height: 1.5; }
+.shipping-origin svg { flex-shrink: 0; margin-top: 2px; }
+.quota-box { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #eff8ff; color: var(--blue-dark); font-size: 12px; font-weight: 700; margin-bottom: 18px; }
+.quota-box strong { font-size: 14px; }
+.destination-list { border: 1px solid var(--line); border-radius: 12px; max-height: 230px; overflow: auto; margin-top: 8px; }
+.destination-list button { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--line); background: #fff; padding: 11px 13px; font-size: 12px; cursor: pointer; }
+.destination-list button:last-child { border-bottom: 0; }
+.destination-list button:hover, .destination-list button.selected { background: var(--green-soft); color: var(--green-dark); font-weight: 700; }
+.destination-list strong { display: block; font-size: 12px; }
+.destination-list span { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.rate-list { display: grid; gap: 12px; }
+.rate-card { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; padding: 16px; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; transition: .2s; }
+.rate-card:hover, .rate-card.selected { border-color: var(--green); background: var(--green-soft); }
+.rate-card input { accent-color: var(--green); width: 17px; height: 17px; }
+.rate-name { font-size: 14px; font-weight: 800; }
+.rate-service { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.rate-cost { text-align: right; font-size: 17px; font-weight: 800; color: var(--green-dark); white-space: nowrap; }
+.rate-etd { display: block; font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+.shipping-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.shipping-summary { padding: 14px; border-radius: 12px; background: #f6fbf8; border: 1px solid #d5eddf; font-size: 12px; line-height: 1.6; }
+.shipping-summary strong { color: var(--green-dark); }
+.mobile-nav a.active { background: var(--green-soft); color: var(--green-dark); }
+
 /* ---------------- Responsive ---------------- */
 @media (max-width: 980px) {
   .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hero-inner { gap: 32px; }
   .hero-card img { height: 370px; }
   .cart-layout, .checkout-layout { grid-template-columns: 1fr; }
+  .shipping-layout { grid-template-columns: 1fr; }
   .about-intro-grid, .quote-inner { grid-template-columns: 1fr; gap: 28px; }
   .about-photo-large img { height: 320px; }
   .quote-photo img { height: 260px; }

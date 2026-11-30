@@ -7,7 +7,11 @@
 
   var CART_KEY = 'mertani_cart_v1';
   var CHECKOUT_KEY = 'mertani_checkout_client_id';
+  var SHIPPING_KEY = 'mertani_shipping_quote_v1';
   var WHATSAPP_URL = 'https://wa.me/6285259415631';
+  var storeConfig = null;
+  var configPromise = null;
+  var pageViewTracked = false;
   var MAPS_SEARCH_URL = 'https://www.google.com/maps/search/?api=1&query=FRXF%2BV8P%2C+Jalan+Raya%2C+Pasuruan%2C+Ngadisono%2C+Kaliwiro%2C+Wonosobo%2C+Jawa+Tengah+56364';
 
   function money(value) {
@@ -56,7 +60,93 @@
   }
 
   function createOrder(payload) {
-    return api('/api/orders', { method: 'POST', body: payload }).then(function (d) { return d.order; });
+    return api('/api/orders', { method: 'POST', body: payload }).then(function (d) {
+      return { order: d.order, duplicate: Boolean(d.duplicate) };
+    });
+  }
+
+  /**
+   * Satu jalur tracking: backend SahabatAI selalu menyimpan event, dan GA4
+   * hanya menerima event bila measurement ID dikonfigurasi di server.
+   */
+  function track(event, props, options) {
+    var payload = Object.assign({}, props || {});
+    var settings = options || {};
+    if (settings.pageView) {
+      payload.path = location.pathname + location.search;
+      payload.title = document.title;
+    }
+    if (!settings.ga4Only) {
+      api('/api/track', {
+        method: 'POST',
+        body: {
+          event: event,
+          path: settings.pageView ? payload.path : location.pathname,
+          referrer: document.referrer || '',
+          props: payload
+        }
+      }).catch(function () { /* tracking tidak boleh mengganggu belanja */ });
+    }
+
+    if (typeof global.gtag === 'function') {
+      var gaProps = Object.assign({}, payload);
+      if (event === 'view_item' || event === 'add_to_cart') {
+        gaProps.currency = 'IDR';
+        gaProps.value = Number(payload.value) || 0;
+      }
+      if (event === 'begin_checkout' || event === 'purchase') {
+        gaProps.currency = 'IDR';
+      }
+      global.gtag('event', event, gaProps);
+    }
+  }
+
+  function initGa4(measurementId) {
+    var id = String(measurementId || '').trim();
+    if (!id || !/^G-[A-Z0-9]+$/i.test(id) || global.__mertaniGa4) return;
+    global.__mertaniGa4 = true;
+    global.dataLayer = global.dataLayer || [];
+    global.gtag = function () { global.dataLayer.push(arguments); };
+    global.gtag('js', new Date());
+    global.gtag('config', id, { send_page_view: false });
+    var script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+    document.head.appendChild(script);
+  }
+
+  function initConfig() {
+    if (configPromise) return configPromise;
+    configPromise = api('/api/config', { method: 'GET' }).then(function (config) {
+      storeConfig = config || {};
+      initGa4(storeConfig.ga4MeasurementId);
+      return storeConfig;
+    }).catch(function () { return storeConfig || {}; });
+    return configPromise;
+  }
+
+  function getConfig() {
+    return storeConfig || {};
+  }
+
+  function saveShippingQuote(quote) {
+    if (!quote || !quote.id) return;
+    sessionStorage.setItem(SHIPPING_KEY, JSON.stringify(quote));
+  }
+
+  function getShippingQuote() {
+    try {
+      var quote = JSON.parse(sessionStorage.getItem(SHIPPING_KEY) || 'null');
+      return quote && quote.id && Number(quote.cost) >= 0 ? quote : null;
+    } catch (e) { return null; }
+  }
+
+  function clearShippingQuote() {
+    sessionStorage.removeItem(SHIPPING_KEY);
+  }
+
+  function cartWeightGrams() {
+    return getCart().reduce(function (sum, item) { return sum + Math.max(1, item.qty) * 1000; }, 0);
   }
 
   function getCart() {
@@ -220,6 +310,7 @@
     var cfg = config || {};
     var products = Array.isArray(cfg.products) ? cfg.products : [];
     var state = { q: '', category: 'Semua', sort: 'name-asc' };
+    var searchTimer = null;
 
     function el(id) { return document.getElementById(id); }
     function activeProducts() {
@@ -306,6 +397,12 @@
           (out ? 'Stok Habis' : 'Tambah ke Keranjang') + '</button>';
       modal.classList.remove('hide');
       icons();
+      track('view_item', {
+        product_id: product.id,
+        product_name: product.name,
+        category: product.category || 'Lainnya',
+        value: Number(product.price) || 0
+      });
     }
 
     function handleAdd(id) {
@@ -320,6 +417,12 @@
         return;
       }
       addToCart(product, 1);
+      track('add_to_cart', {
+        product_id: product.id,
+        product_name: product.name,
+        category: product.category || 'Lainnya',
+        value: Number(product.price) || 0
+      });
       toast(product.name + ' ditambahkan ke keranjang.');
     }
 
@@ -333,13 +436,29 @@
         state.category = chip.getAttribute('data-cat');
         renderCategories();
         renderProducts();
+        track('category_click', { category: state.category });
       }
     });
 
     var search = el(cfg.searchInput || 'searchInput');
-    if (search) search.addEventListener('input', function (e) { state.q = e.target.value; renderProducts(); });
+    if (search) search.addEventListener('input', function (e) {
+      state.q = e.target.value;
+      renderProducts();
+      clearTimeout(searchTimer);
+      var query = state.q.trim();
+      if (query.length >= 2) {
+        searchTimer = setTimeout(function () {
+          track('search', { query: query.slice(0, 120), results: filtered().length });
+        }, 500);
+      }
+    });
     var filter = el(cfg.categoryFilter || 'categoryFilter');
-    if (filter) filter.addEventListener('change', function (e) { state.category = e.target.value; renderCategories(); renderProducts(); });
+    if (filter) filter.addEventListener('change', function (e) {
+      state.category = e.target.value;
+      renderCategories();
+      renderProducts();
+      track('category_click', { category: state.category });
+    });
     var sort = el(cfg.sortSelect || 'sortSelect');
     if (sort) sort.addEventListener('change', function (e) { state.sort = e.target.value; renderProducts(); });
 
@@ -383,7 +502,8 @@
     var key = path === '/toko' || path === '/toko/'
       ? 'home'
       : path === '/toko/produk' ? 'produk'
-      : path === '/toko/tentang-kami' ? 'tentang' : '';
+      : path === '/toko/tentang-kami' ? 'tentang'
+      : path === '/toko/cek-ongkir' ? 'ongkir' : '';
     if (!key) return;
     document.querySelectorAll('[data-nav]').forEach(function (link) {
       link.classList.toggle('active', link.getAttribute('data-nav') === key);
@@ -453,6 +573,24 @@
     initWhatsapp();
     icons();
     global.addEventListener('mertani:cart', syncHeader);
+
+    document.addEventListener('click', function (event) {
+      var target = event.target && event.target.closest
+        ? event.target.closest('a[href^="https://wa.me/"]')
+        : null;
+      if (target) {
+        track('whatsapp_click', {
+          source: target.hasAttribute('data-whatsapp-float') ? 'floating' : 'link'
+        });
+      }
+    });
+
+    initConfig().then(function () {
+      if (!pageViewTracked) {
+        pageViewTracked = true;
+        track('page_view', {}, { pageView: true });
+      }
+    });
   }
 
   global.Mertani = {
@@ -468,6 +606,9 @@
     placeholder: placeholder, imageOf: imageOf,
     stockLabel: stockLabel, productCard: productCard, mountCatalog: mountCatalog,
     checkoutClientId: checkoutClientId, clearCheckoutClientId: clearCheckoutClientId,
+    track: track, initConfig: initConfig, getConfig: getConfig,
+    saveShippingQuote: saveShippingQuote, getShippingQuote: getShippingQuote,
+    clearShippingQuote: clearShippingQuote, cartWeightGrams: cartWeightGrams,
     toast: toast, icons: icons, syncHeader: syncHeader, initShared: initShared
   };
 })(window);

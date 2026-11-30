@@ -25,6 +25,7 @@
           <a href="/toko/" data-nav="home">Home</a>
           <a href="/toko/produk/" data-nav="produk">Produk</a>
           <a href="/toko/tentang-kami/" data-nav="tentang">Tentang Kami</a>
+          <a href="/toko/cek-ongkir/" data-nav="ongkir">Cek Ongkir</a>
         </nav>
         <div class="header-actions">
           <a class="icon-btn" href="/toko/akun/" title="Akun pelanggan" aria-label="Akun pelanggan"><i data-lucide="user-round" width="19" height="19"></i></a>
@@ -39,6 +40,7 @@
         <a href="/toko/" data-nav="home">Home</a>
         <a href="/toko/produk/" data-nav="produk">Produk</a>
         <a href="/toko/tentang-kami/" data-nav="tentang">Tentang Kami</a>
+        <a href="/toko/cek-ongkir/" data-nav="ongkir">Cek Ongkir</a>
         <a href="/toko/akun/">Akun Saya</a>
         <a href="/toko/keranjang/">Keranjang</a>
       </nav>
@@ -62,13 +64,22 @@
           </section>
 
           <section class="panel panel-pad">
-            <h2 style="margin:0 0 16px;font-size:17px;">2. Metode pembayaran</h2>
+            <h2 style="margin:0 0 12px;font-size:17px;">2. Pengiriman</h2>
+            <div id="shippingPanel" class="shipping-summary">Belum ada ongkir dipilih.</div>
+            <div class="shipping-actions">
+              <a class="btn btn-ghost" href="/toko/cek-ongkir/"><i data-lucide="truck" width="16" height="16"></i> Cek Ongkir</a>
+              <button class="link-danger" type="button" id="removeShipping">Hapus ongkir</button>
+            </div>
+          </section>
+
+          <section class="panel panel-pad">
+            <h2 style="margin:0 0 16px;font-size:17px;">3. Metode pembayaran</h2>
             <div id="paymentList">Memuat metode pembayaran...</div>
             <div class="alert alert-info">Metode diambil dari konfigurasi penjualan Toko Mertani. Tidak ada pembayaran online yang otomatis dinyatakan lunas oleh website ini.</div>
           </section>
 
           <section class="panel panel-pad">
-            <h2 style="margin:0 0 16px;font-size:17px;">3. Produk dipesan</h2>
+            <h2 style="margin:0 0 16px;font-size:17px;">4. Produk dipesan</h2>
             <div id="checkoutLines">Memuat keranjang...</div>
           </section>
         </div>
@@ -76,7 +87,9 @@
         <aside class="panel panel-pad" style="position:sticky;top:96px;">
           <h2 style="margin:0 0 14px;font-size:17px;">Ringkasan pembayaran</h2>
           <div class="summary-row"><span>Jumlah barang</span><strong id="checkoutItems">0</strong></div>
-          <div class="summary-row"><span>Total belanja</span><strong id="checkoutTotal">Rp 0</strong></div>
+          <div class="summary-row"><span>Subtotal produk</span><strong id="checkoutSubtotal">Rp 0</strong></div>
+          <div class="summary-row"><span>Ongkos kirim</span><strong id="checkoutShippingCost">Rp 0</strong></div>
+          <div class="summary-row total"><span>Total pembayaran</span><strong id="checkoutTotal">Rp 0</strong></div>
           <div id="checkoutAlert"></div>
           <button class="btn btn-primary btn-block" id="submitOrder" type="button"><i data-lucide="shield-check" width="16" height="16"></i> Kirim Pesanan</button>
           <a class="btn btn-ghost btn-block" style="margin-top:10px;" href="/toko/keranjang/">Kembali ke keranjang</a>
@@ -93,6 +106,7 @@
         <div style="margin:24px 0;padding:20px;border-radius:14px;background:var(--green-soft);text-align:left;">
           <div class="summary-row"><span>Nomor pesanan</span><strong id="successCode">-</strong></div>
           <div class="summary-row"><span>Total belanja</span><strong id="successTotal">-</strong></div>
+          <div class="summary-row"><span>Ongkos kirim</span><strong id="successShipping">-</strong></div>
           <div class="summary-row"><span>Metode pembayaran</span><strong id="successPayment">-</strong></div>
           <div class="summary-row"><span>Status pembayaran</span><strong id="successPaymentStatus">-</strong></div>
           <div class="summary-row"><span>Status pesanan</span><strong id="successStatus">-</strong></div>
@@ -111,11 +125,10 @@
         <div>
           <div class="footer-brand"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani"><strong>Toko Mertani</strong></div>
           <p>Toko pertanian di Wonosobo yang menyediakan benih, pupuk, obat pertanian, alat tani, pakan, dan hasil panen.</p>
-          <p><a href="https://wa.me/6285259415631" target="_blank" rel="noopener">Chat WhatsApp: 085259415631</a></p>
         </div>
         <div>
           <h4>Navigasi</h4>
-          <p><a href="/toko/">Home</a><br><a href="/toko/produk/">Produk</a><br><a href="/toko/tentang-kami/">Tentang Kami</a><br><a href="/toko/keranjang/">Keranjang</a></p>
+          <p><a href="/toko/">Home</a><br><a href="/toko/produk/">Produk</a><br><a href="/toko/tentang-kami/">Tentang Kami</a><br><a href="/toko/cek-ongkir/">Cek Ongkir</a><br><a href="/toko/keranjang/">Keranjang</a></p>
         </div>
         <div>
           <h4>Kontak &amp; Jam</h4>
@@ -143,6 +156,34 @@
     var lines = [];
     var user = null;
 
+    function currentShippingQuote() {
+      var quote = M.getShippingQuote();
+      return quote && quote.id ? quote : null;
+    }
+
+    function renderTotals() {
+      var totals = M.cartTotals(lines);
+      var quote = currentShippingQuote();
+      var shippingCost = quote ? Number(quote.cost) || 0 : 0;
+      document.getElementById('checkoutItems').textContent = String(totals.items);
+      document.getElementById('checkoutSubtotal').textContent = M.money(totals.total);
+      document.getElementById('checkoutShippingCost').textContent = M.money(shippingCost);
+      document.getElementById('checkoutTotal').textContent = M.money(totals.total + shippingCost);
+      return totals;
+    }
+
+    function renderShipping() {
+      var quote = currentShippingQuote();
+      var panel = document.getElementById('shippingPanel');
+      if (!quote) {
+        panel.textContent = 'Belum ada ongkir dipilih. Cek ongkir untuk pengiriman, atau kosongkan jika barang diambil di toko.';
+      } else {
+        panel.innerHTML = '<strong>' + M.esc(quote.courierName || quote.courier) + ' · ' + M.esc(quote.service) + '</strong><br>' +
+          M.esc(quote.destinationLabel || '') + '<br>Ongkir: <strong>' + M.money(quote.cost) + '</strong> · Estimasi ' + M.esc(quote.etd || '-');
+      }
+      renderTotals();
+    }
+
     var statusLabel = {
       baru: 'Baru', diproses: 'Diproses', dikirim: 'Dikirim', selesai: 'Selesai', batal: 'Dibatalkan',
       belum_dibayar: 'Belum dibayar', menunggu_verifikasi: 'Menunggu verifikasi staf', lunas: 'Lunas', gagal: 'Gagal'
@@ -164,9 +205,7 @@
         }).join('');
         M.icons();
       }
-      var totals = M.cartTotals(lines);
-      document.getElementById('checkoutItems').textContent = String(totals.items);
-      document.getElementById('checkoutTotal').textContent = M.money(totals.total);
+      var totals = renderTotals();
       var btn = document.getElementById('submitOrder');
       var box = document.getElementById('checkoutAlert');
       if (totals.blocked || !lines.length) {
@@ -196,6 +235,10 @@
       document.getElementById('successRoot').classList.remove('hide');
       document.getElementById('successCode').textContent = order.code;
       document.getElementById('successTotal').textContent = M.money(order.total);
+      var shipping = order.shipping || {};
+      document.getElementById('successShipping').textContent = Number(shipping.cost) > 0
+        ? M.money(shipping.cost) + (shipping.service ? ' · ' + shipping.service : '')
+        : 'Diambil di toko / belum ditentukan';
       document.getElementById('successPayment').textContent = order.payment === 'transfer' ? 'Transfer Bank' : 'Bayar di Tempat (Kasir)';
       document.getElementById('successPaymentStatus').textContent = statusLabel[order.paymentStatus] || order.paymentStatus;
       document.getElementById('successStatus').textContent = statusLabel[order.status] || order.status;
@@ -217,13 +260,21 @@
       btn.disabled = true;
       btn.textContent = 'Memproses...';
       try {
-        var order = await M.createOrder({
+        var quote = currentShippingQuote();
+        var result = await M.createOrder({
           clientId: M.checkoutClientId(),
           customer: { name: name, phone: phone, address: address },
           note: document.getElementById('customerNote').value.trim(),
           payment: picked.value,
+          shipping: { quoteId: quote ? quote.id : '' },
           items: available.map(function (l) { return { id: l.id, qty: l.qty }; })
         });
+        var order = result.order;
+        // Ongkir & purchase internal dicatat backend; GA4 hanya saat pesanan benar-benar baru.
+        if (!result.duplicate) {
+          M.track('purchase', { value: order.total, items_count: available.length }, { ga4Only: true });
+        }
+        M.clearShippingQuote();
         M.clearCart();
         showSuccess(order);
         M.syncHeader();
@@ -237,6 +288,13 @@
         M.icons();
       }
     });
+
+    document.getElementById('removeShipping').onclick = function () {
+      if (!currentShippingQuote()) return;
+      M.clearShippingQuote();
+      renderShipping();
+      M.toast('Ongkir dihapus. Total diperbarui.');
+    };
 
     document.addEventListener('DOMContentLoaded', async function () {
       M.initShared();
@@ -252,6 +310,11 @@
         products = catalog;
         renderPayments(methods);
         renderLines();
+        renderShipping();
+        var totals = M.cartTotals(lines);
+        if (totals.items) {
+          M.track('begin_checkout', { value: totals.total, items_count: totals.items });
+        }
       } catch (err) {
         M.toast(err.message || 'Checkout belum dapat dimuat.', 'error');
       }

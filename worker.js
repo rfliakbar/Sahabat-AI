@@ -54,6 +54,110 @@ const PAYMENT_STATUSES = ["belum_dibayar", "menunggu_verifikasi", "lunas", "gaga
 
 const MAX_PRODUCT_IMAGE_LENGTH = 1000000;
 
+/*
+ * Analitik & ongkir memakai database yang sama dengan katalog/pesanan.
+ * Identitas pengunjung berupa token acak di cookie HttpOnly (bukan nama,
+ * email, atau nomor telepon) supaya pelanggan tetap terukur tanpa data pribadi.
+ */
+const VISITOR_COOKIE = "sa_vid";
+const TRACK_SESSION_COOKIE = "sa_sid";
+const VISITOR_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 hari
+const TRACK_SESSION_IDLE_MS = 30 * 60 * 1000; // sesi berakhir setelah 30 menit idle
+const SHIPPING_QUOTE_TTL_MS = 24 * 60 * 60 * 1000;
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+const RAJAONGKIR_BASE = "https://rajaongkir.komerce.id/api/v1";
+const SHIPPING_ORIGIN_SEARCH = "56364"; // Kode pos Toko Mertani (Ngadisono, Kaliwiro)
+const SHIPPING_ORIGIN_LABEL =
+  "Toko Mertani, Jalan Raya Pasuruan, Ngadisono, Kaliwiro, Wonosobo, Jawa Tengah 56364";
+
+/** Kode ekspedisi resmi RajaOngkir V2 (tanpa tarif buatan). */
+const SHIPPING_COURIERS = [
+  { code: "jne", label: "JNE" },
+  { code: "jnt", label: "J&T Express" },
+  { code: "sicepat", label: "SiCepat" },
+  { code: "tiki", label: "TIKI" },
+  { code: "pos", label: "POS Indonesia" },
+  { code: "spx", label: "SPX Express" },
+  { code: "ide", label: "ID Express" },
+  { code: "ninja", label: "Ninja Xpress" },
+  { code: "lion", label: "Lion Parcel" },
+  { code: "sap", label: "SAP Express" },
+  { code: "wahana", label: "Wahana Express" },
+  { code: "sentral", label: "Sentral Cargo" },
+  { code: "rex", label: "Royal Express Asia" },
+];
+
+const TRACK_EVENTS = new Set([
+  "page_view",
+  "view_item",
+  "add_to_cart",
+  "begin_checkout",
+  "whatsapp_click",
+  "search",
+  "category_click",
+]);
+
+function wibDay(timestamp = Date.now()) {
+  return new Date(timestamp + WIB_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function wibDayStart(day) {
+  return Date.parse(`${day}T00:00:00.000Z`) - WIB_OFFSET_MS;
+}
+
+function clampInt(value, min, max, fallback) {
+  const number = Math.floor(Number(value));
+  return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
+}
+
+function visitorCookie(name, token, url, maxAge) {
+  const parts = [
+    `${name}=${encodeURIComponent(token)}`,
+    "Path=/",
+    `Max-Age=${maxAge}`,
+    "HttpOnly",
+    "SameSite=Lax",
+  ];
+  if (url.protocol === "https:") parts.push("Secure");
+  return parts.join("; ");
+}
+
+function appendCookies(response, cookies) {
+  for (const cookie of cookies || []) response.headers.append("Set-Cookie", cookie);
+  return response;
+}
+
+/** Hanya field analitik bukan pribadi yang boleh masuk database. */
+function publicEventProps(event, props) {
+  const source = props && typeof props === "object" && !Array.isArray(props) ? props : {};
+  const allowed = {
+    page_view: ["path", "title"],
+    view_item: ["product_id", "product_name", "category", "value"],
+    add_to_cart: ["product_id", "product_name", "category", "value"],
+    begin_checkout: ["value", "items_count"],
+    whatsapp_click: ["source"],
+    search: ["query", "results"],
+    category_click: ["category"],
+    shipping_check: ["courier", "service", "cost", "weight_grams"],
+    purchase: ["value", "items_count"],
+    order_created: ["value", "items_count"],
+  };
+  const output = {};
+  for (const key of allowed[event] || []) {
+    const value = source[key];
+    if (typeof value === "number" && Number.isFinite(value)) output[key] = value;
+    else if (typeof value === "string") output[key] = cleanText(value, 120);
+  }
+  return output;
+}
+
+function deviceFromUserAgent(header) {
+  const ua = String(header || "").toLowerCase();
+  if (/ipad|tablet|kindle/.test(ua)) return "tablet";
+  if (/mobile|iphone|ipod|android/.test(ua)) return "mobile";
+  return "desktop";
+}
+
 /**
  * Katalog awal. Dipakai HANYA bila Durable Object belum punya katalog
  * (mis. sebelum halaman Gudang pernah menyimpan produk).
@@ -257,6 +361,8 @@ const EXACT_ALIASES = {
   "/toko": "/toko/",
   "/toko/produk": "/toko/produk/",
   "/toko/tentang-kami": "/toko/tentang-kami/",
+  "/toko/cek-ongkir": "/toko/cek-ongkir/",
+  "/analytics": "/page/analytics/",
 };
 
 function resolveInternalPath(pathname) {
@@ -277,6 +383,7 @@ function allowedRolesFor(pathname) {
   if (isUnder("/page/kasir")) return ["owner", "cashier"];
   if (isUnder("/page/gudang")) return ["owner", "warehouse"];
   if (isUnder("/page/admin")) return ["owner"];
+  if (isUnder("/page/analytics")) return ["owner"];
   return null;
 }
 
@@ -381,6 +488,12 @@ export class AuthStore extends DurableObject {
         "ALTER TABLE shop_orders ADD COLUMN client_id TEXT",
         "ALTER TABLE customers ADD COLUMN customer_type TEXT NOT NULL DEFAULT 'online'",
         "ALTER TABLE customers ADD COLUMN address TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN shipping_cost INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE shop_orders ADD COLUMN shipping_courier TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN shipping_service TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN shipping_etd TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN shipping_quote_id TEXT",
+        "ALTER TABLE shop_orders ADD COLUMN shipping_destination TEXT NOT NULL DEFAULT ''",
       ]) {
         try { this.ctx.storage.sql.exec(sql); } catch { /* kolom sudah ada */ }
       }
@@ -415,6 +528,101 @@ export class AuthStore extends DurableObject {
       ]) {
         try { this.ctx.storage.sql.exec(sql); } catch { /* kolom sudah ada */ }
       }
+
+      // Analitik internal: hanya ID acak, perangkat kasar, dan event — tanpa data pribadi.
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS web_visitors (
+          token_hash TEXT PRIMARY KEY,
+          created_at INTEGER NOT NULL,
+          last_seen INTEGER NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS web_sessions (
+          id TEXT PRIMARY KEY,
+          visitor_hash TEXT NOT NULL,
+          user_id TEXT,
+          started_at INTEGER NOT NULL,
+          last_seen INTEGER NOT NULL,
+          device TEXT NOT NULL DEFAULT 'desktop',
+          referrer TEXT NOT NULL DEFAULT '',
+          landing_path TEXT NOT NULL DEFAULT '',
+          pageviews INTEGER NOT NULL DEFAULT 0
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE INDEX IF NOT EXISTS idx_web_sessions_visitor ON web_sessions(visitor_hash)
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS analytics_events (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          session_id TEXT NOT NULL DEFAULT '',
+          visitor_hash TEXT NOT NULL DEFAULT '',
+          user_id TEXT,
+          event TEXT NOT NULL,
+          path TEXT NOT NULL DEFAULT '',
+          props TEXT NOT NULL DEFAULT '{}',
+          order_id TEXT,
+          created_at INTEGER NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE INDEX IF NOT EXISTS idx_analytics_events_created ON analytics_events(created_at)
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE INDEX IF NOT EXISTS idx_analytics_events_event ON analytics_events(event)
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_analytics_purchase_order
+        ON analytics_events(order_id) WHERE event = 'purchase' AND order_id IS NOT NULL
+      `);
+
+      // Ongkir: kuota harian, kutipan tarif dari RajaOngkir, dan cache lokasi asal.
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS shipping_checks (
+          id TEXT PRIMARY KEY,
+          identity_key TEXT NOT NULL,
+          day TEXT NOT NULL,
+          courier TEXT NOT NULL,
+          destination TEXT NOT NULL DEFAULT '',
+          weight_grams INTEGER NOT NULL,
+          rate_count INTEGER NOT NULL DEFAULT 0,
+          created_at INTEGER NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE INDEX IF NOT EXISTS idx_shipping_checks_identity ON shipping_checks(identity_key, day)
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS shipping_quotes (
+          id TEXT PRIMARY KEY,
+          check_id TEXT NOT NULL,
+          identity_key TEXT NOT NULL,
+          origin_id TEXT NOT NULL,
+          origin_label TEXT NOT NULL,
+          destination_id TEXT NOT NULL,
+          destination_label TEXT NOT NULL,
+          courier TEXT NOT NULL,
+          courier_name TEXT NOT NULL,
+          service TEXT NOT NULL,
+          description TEXT NOT NULL DEFAULT '',
+          cost INTEGER NOT NULL,
+          etd TEXT NOT NULL DEFAULT '',
+          weight_grams INTEGER NOT NULL,
+          used_in_order TEXT,
+          created_at INTEGER NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE INDEX IF NOT EXISTS idx_shipping_quotes_identity ON shipping_quotes(identity_key, created_at)
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS shipping_settings (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      `);
       await this.seedOwner();
     });
   }
@@ -733,6 +941,14 @@ export class AuthStore extends DurableObject {
       clientId: row.client_id || "",
       total: row.total,
       status: row.status,
+      shipping: {
+        cost: Math.max(0, Number(row.shipping_cost) || 0),
+        courier: row.shipping_courier || "",
+        service: row.shipping_service || "",
+        etd: row.shipping_etd || "",
+        quoteId: row.shipping_quote_id || "",
+        destination: row.shipping_destination || "",
+      },
       items: safeJsonArray(row.items),
       history: safeJsonArray(row.history),
       createdAt: new Date(row.created_at).toISOString(),
@@ -760,7 +976,7 @@ export class AuthStore extends DurableObject {
       .toArray()[0] || null;
   }
 
-  async createOrder(customer, input) {
+  async createOrder(customer, input, context = {}) {
     const clientId = cleanText(input.clientId, 120);
     const duplicate = this.findOrderByClientId(clientId);
     if (duplicate) {
@@ -797,7 +1013,41 @@ export class AuthStore extends DurableObject {
       });
     }
 
-    const total = lines.reduce((sum, l) => sum + l.subtotal, 0);
+    // Ongkir tidak pernah dipercaya dari frontend: ambil kutipan tarif yang
+    // dibuat server dan masih berlaku untuk identitas pelanggan yang sama.
+    let shipping = {
+      cost: 0,
+      courier: "",
+      service: "",
+      etd: "",
+      quoteId: "",
+      destination: "",
+    };
+    const quoteId = cleanText(input.shipping && input.shipping.quoteId, 120);
+    if (quoteId) {
+      // Kutipan boleh berasal dari sesi tamu sebelum pelanggan login, jadi
+      // terima identitas akun ATAU cookie pengunjung yang sama.
+      const keys = [cleanText(context.identityKey, 160)];
+      if (context.visitorHash) keys.push(`visitor:${context.visitorHash}`);
+      const quote = keys.map((key) => this.findShippingQuote(quoteId, key)).find(Boolean);
+      if (!quote) {
+        return {
+          ok: false,
+          error: "Pilihan ongkir tidak valid atau sudah kedaluwarsa. Silakan cek ongkir ulang.",
+        };
+      }
+      shipping = {
+        cost: Math.max(0, Number(quote.cost) || 0),
+        courier: quote.courier,
+        service: quote.service,
+        etd: quote.etd,
+        quoteId: quote.id,
+        destination: quote.destination_label,
+      };
+    }
+
+    const subtotal = lines.reduce((sum, l) => sum + l.subtotal, 0);
+    const total = subtotal + shipping.cost;
     lines.forEach((l) => {
       const p = products.find((x) => x.id === l.id);
       if (p) p.stock = Math.max(0, p.stock - l.qty);
@@ -823,6 +1073,7 @@ export class AuthStore extends DurableObject {
       paymentStatus: method.initialStatus,
       channel: "toko",
       clientId,
+      shipping,
       items: lines,
       total,
       status: "baru",
@@ -834,8 +1085,10 @@ export class AuthStore extends DurableObject {
       this.ctx.storage.sql.exec(
         `INSERT INTO shop_orders
           (id, code, email, name, phone, address, note, payment, payment_status, channel, client_id,
+           shipping_cost, shipping_courier, shipping_service, shipping_etd, shipping_quote_id,
+           shipping_destination,
            total, status, items, history, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'baru', ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'baru', ?, ?, ?, ?)`,
         id,
         code,
         order.customer.email,
@@ -847,11 +1100,25 @@ export class AuthStore extends DurableObject {
         order.paymentStatus,
         order.channel,
         clientId || null,
+        shipping.cost,
+        shipping.courier,
+        shipping.service,
+        shipping.etd,
+        shipping.quoteId || null,
+        shipping.destination,
         total,
         JSON.stringify(lines),
         JSON.stringify(history),
         now,
         now,
+      );
+      if (shipping.quoteId) this.markShippingQuoteUsed(shipping.quoteId, id);
+      await this.recordEvent(
+        context,
+        "order_created",
+        { value: total, items_count: lines.length },
+        now,
+        id,
       );
     } catch (error) {
       const existing = this.findOrderByClientId(clientId);
@@ -1021,7 +1288,7 @@ export class AuthStore extends DurableObject {
     return { ok: true, customer: (await this.listPosCustomers()).find((c) => c.id === id) };
   }
 
-  async setPaymentStatus(id, status) {
+  async setPaymentStatus(id, status, context = {}) {
     if (!PAYMENT_STATUSES.includes(status)) return { ok: false, error: "Status pembayaran tidak valid." };
     const row = this.ctx.storage.sql
       .exec("SELECT * FROM shop_orders WHERE id = ? LIMIT 1", id)
@@ -1033,6 +1300,15 @@ export class AuthStore extends DurableObject {
       Date.now(),
       id,
     );
+    if (status === "lunas" && row.status !== "batal") {
+      await this.recordEvent(
+        context,
+        "purchase",
+        { value: Math.max(0, Number(row.total) || 0), items_count: safeJsonArray(row.items).length },
+        Date.now(),
+        id,
+      );
+    }
     return { ok: true, order: this.orderFromRow({ ...row, payment_status: status }) };
   }
 
@@ -1051,7 +1327,7 @@ export class AuthStore extends DurableObject {
     return rows.map((row) => this.orderFromRow(row));
   }
 
-  async updateOrderStatus(id, status) {
+  async updateOrderStatus(id, status, context = {}) {
     const valid = ["baru", "diproses", "dikirim", "selesai", "batal"];
     if (!valid.includes(status)) return { ok: false, error: "Status tidak valid." };
     const row = this.ctx.storage.sql
@@ -1077,7 +1353,410 @@ export class AuthStore extends DurableObject {
       Date.now(),
       id,
     );
+    if (status === "selesai") {
+      await this.recordEvent(
+        context,
+        "purchase",
+        { value: Math.max(0, Number(row.total) || 0), items_count: safeJsonArray(row.items).length },
+        Date.now(),
+        id,
+      );
+    }
     return { ok: true, order: this.orderFromRow({ ...row, status, history }) };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Analitik internal & ongkir (database yang sama dengan toko)        */
+  /* ------------------------------------------------------------------ */
+
+  async registerVisitor(hash, now) {
+    this.ctx.storage.sql.exec(
+      "INSERT OR IGNORE INTO web_visitors (token_hash, created_at, last_seen) VALUES (?, ?, ?)",
+      hash,
+      now,
+      now,
+    );
+    this.ctx.storage.sql.exec("UPDATE web_visitors SET last_seen = ? WHERE token_hash = ?", now, hash);
+  }
+
+  async ensureSession(visitorHash, sid, user, meta, isPageView, now) {
+    const current = sid
+      ? this.ctx.storage.sql.exec("SELECT * FROM web_sessions WHERE id = ? LIMIT 1", sid).toArray()[0]
+      : null;
+    if (
+      !current ||
+      current.visitor_hash !== visitorHash ||
+      now - current.last_seen > TRACK_SESSION_IDLE_MS
+    ) {
+      const id = "ws_" + bytesToBase64Url(crypto.getRandomValues(new Uint8Array(18)));
+      this.ctx.storage.sql.exec(
+        `INSERT INTO web_sessions
+          (id, visitor_hash, user_id, started_at, last_seen, device, referrer, landing_path, pageviews)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        id,
+        visitorHash,
+        user ? user.id : null,
+        now,
+        now,
+        cleanText(meta.device, 20) || "desktop",
+        cleanText(meta.referrer, 200),
+        cleanText(meta.path, 200),
+        isPageView ? 1 : 0,
+      );
+      return { id, created: true };
+    }
+    this.ctx.storage.sql.exec(
+      `UPDATE web_sessions
+          SET last_seen = ?, user_id = COALESCE(?, user_id), pageviews = pageviews + ?
+        WHERE id = ?`,
+      now,
+      user ? user.id : null,
+      isPageView ? 1 : 0,
+      sid,
+    );
+    return { id: sid, created: false };
+  }
+
+  async recordEvent(context, event, props, now = Date.now(), orderId = null) {
+    const values = [
+      cleanText(context.sessionId, 120),
+      cleanText(context.visitorHash, 120),
+      context.user && context.user.id ? context.user.id : null,
+      event,
+      cleanText(context.path, 200),
+      JSON.stringify(props || {}),
+      orderId,
+      now,
+    ];
+    const columns = `(session_id, visitor_hash, user_id, event, path, props, order_id, created_at)`;
+    // purchase hanya boleh tercatat sekali per pesanan yang dikonfirmasi backend.
+    const verb = event === "purchase" ? "INSERT OR IGNORE" : "INSERT";
+    this.ctx.storage.sql.exec(`${verb} INTO analytics_events ${columns} VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, ...values);
+  }
+
+  async getSetting(key) {
+    const row = this.ctx.storage.sql
+      .exec("SELECT value FROM shipping_settings WHERE key = ? LIMIT 1", key)
+      .toArray()[0];
+    return row ? row.value : null;
+  }
+
+  async setSetting(key, value) {
+    this.ctx.storage.sql.exec(
+      "INSERT OR REPLACE INTO shipping_settings (key, value, updated_at) VALUES (?, ?, ?)",
+      key,
+      String(value),
+      Date.now(),
+    );
+  }
+
+  shippingChecksToday(identityKey, day) {
+    const row = this.ctx.storage.sql
+      .exec(
+        "SELECT COUNT(*) AS n FROM shipping_checks WHERE identity_key = ? AND day = ?",
+        identityKey,
+        day,
+      )
+      .toArray()[0];
+    return Number(row && row.n) || 0;
+  }
+
+  async saveShippingCheck(check) {
+    this.ctx.storage.sql.exec(
+      `INSERT INTO shipping_checks
+        (id, identity_key, day, courier, destination, weight_grams, rate_count, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      check.id,
+      check.identityKey,
+      check.day,
+      check.courier,
+      check.destination,
+      check.weightGrams,
+      check.quotes.length,
+      check.createdAt,
+    );
+    for (const quote of check.quotes) {
+      this.ctx.storage.sql.exec(
+        `INSERT INTO shipping_quotes
+          (id, check_id, identity_key, origin_id, origin_label, destination_id, destination_label,
+           courier, courier_name, service, description, cost, etd, weight_grams, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        quote.id,
+        check.id,
+        check.identityKey,
+        check.originId,
+        check.originLabel,
+        check.destinationId,
+        check.destinationLabel,
+        check.courier,
+        check.courierName,
+        check.service,
+        check.description,
+        quote.cost,
+        quote.etd,
+        check.weightGrams,
+        check.createdAt,
+      );
+    }
+  }
+
+  findShippingQuote(id, identityKey) {
+    return (
+      this.ctx.storage.sql
+        .exec(
+          `SELECT * FROM shipping_quotes
+            WHERE id = ? AND identity_key = ? AND created_at >= ?
+              AND used_in_order IS NULL
+            LIMIT 1`,
+          id,
+          identityKey,
+          Date.now() - SHIPPING_QUOTE_TTL_MS,
+        )
+        .toArray()[0] || null
+    );
+  }
+
+  markShippingQuoteUsed(id, orderId) {
+    this.ctx.storage.sql.exec(
+      "UPDATE shipping_quotes SET used_in_order = ? WHERE id = ? AND used_in_order IS NULL",
+      orderId,
+      id,
+    );
+  }
+
+  async analyticsSummary(from, to) {
+    const events = this.ctx.storage.sql
+      .exec(
+        `SELECT session_id, visitor_hash, event, path, props, created_at
+           FROM analytics_events WHERE created_at >= ? AND created_at < ?`,
+        from,
+        to,
+      )
+      .toArray();
+    const sessions = this.ctx.storage.sql
+      .exec(
+        `SELECT id, visitor_hash, device, referrer, pageviews, started_at
+           FROM web_sessions WHERE last_seen >= ? AND started_at < ?`,
+        from,
+        to,
+      )
+      .toArray();
+    const orders = this.ctx.storage.sql
+      .exec(
+        `SELECT * FROM shop_orders
+          WHERE channel = 'toko' AND created_at >= ? AND created_at < ?`,
+        from,
+        to,
+      )
+      .toArray();
+    const checks = this.ctx.storage.sql
+      .exec(
+        "SELECT courier, created_at FROM shipping_checks WHERE created_at >= ? AND created_at < ?",
+        from,
+        to,
+      )
+      .toArray();
+    const quotes = this.ctx.storage.sql
+      .exec(
+        `SELECT check_id, cost, courier, used_in_order FROM shipping_quotes
+          WHERE created_at >= ? AND created_at < ?`,
+        from,
+        to,
+      )
+      .toArray();
+
+    const eventCount = (name) => events.reduce((n, e) => n + (e.event === name ? 1 : 0), 0);
+    const visitorIds = new Set([
+      ...events.map((e) => e.visitor_hash).filter(Boolean),
+      ...sessions.map((s) => s.visitor_hash).filter(Boolean),
+    ]);
+    const uniqueVisitors = visitorIds.size;
+
+    const pages = {};
+    const devices = {};
+    const sources = {};
+    const categories = new Map();
+    const viewed = new Map();
+    const added = new Map();
+    const bought = new Map();
+    const couriers = {};
+    const statusSummary = {};
+    const paymentSummary = {};
+    const ordersByDay = {};
+    const revenueByDay = {};
+    const visitorsByDay = new Map();
+
+    for (const event of events) {
+      const day = wibDay(event.created_at);
+      if (event.visitor_hash) {
+        if (!visitorsByDay.has(day)) visitorsByDay.set(day, new Set());
+        visitorsByDay.get(day).add(event.visitor_hash);
+      }
+      const props = safeJsonObject(event.props);
+      if (event.event === "page_view") increment(pages, event.path || "/", 1);
+      if (event.event === "category_click") bumpMap(categories, cleanText(props.category, 120) || "Lainnya", 1);
+      if (event.event === "view_item") {
+        bumpMap(viewed, cleanText(props.product_id, 80) || "-", 1, {
+          name: cleanText(props.product_name, 120),
+          category: cleanText(props.category, 120),
+        });
+        if (props.category) bumpMap(categories, cleanText(props.category, 120), 0);
+      }
+      if (event.event === "add_to_cart") {
+        bumpMap(added, cleanText(props.product_id, 80) || "-", 1, {
+          name: cleanText(props.product_name, 120),
+          category: cleanText(props.category, 120),
+        });
+      }
+    }
+    for (const session of sessions) {
+      increment(devices, session.device || "desktop", 1);
+      increment(sources, session.referrer || "Direct", 1);
+    }
+    for (const check of checks) increment(couriers, check.courier || "-", 1);
+
+    const successful = orders.filter(
+      (o) => o.status === "selesai" && o.payment_status !== "gagal",
+    );
+    const pending = orders.filter(
+      (o) =>
+        o.status !== "batal" &&
+        o.status !== "selesai" &&
+        ["belum_dibayar", "menunggu_verifikasi"].includes(o.payment_status),
+    );
+    const cancelled = orders.filter((o) => o.status === "batal");
+    const revenue = successful.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+    for (const order of orders) {
+      increment(statusSummary, order.status || "-", 1);
+      increment(paymentSummary, order.payment || "-", 1);
+      const day = wibDay(order.created_at);
+      increment(ordersByDay, day, 1);
+      increment(revenueByDay, day, Number(order.total) || 0);
+      if (order.status === "selesai" && order.payment_status !== "gagal") {
+        for (const line of safeJsonArray(order.items)) {
+          bumpMap(bought, cleanText(line.id, 80) || "-", Number(line.qty) || 0, {
+            name: cleanText(line.name, 120),
+            category: cleanText(line.category, 120),
+          });
+        }
+      }
+    }
+
+    const cheapestPerCheck = new Map();
+    for (const quote of quotes) {
+      const cost = Math.max(0, Number(quote.cost) || 0);
+      const previous = cheapestPerCheck.get(quote.check_id);
+      if (previous === undefined || cost < previous) cheapestPerCheck.set(quote.check_id, cost);
+    }
+    const recordedCosts = [...cheapestPerCheck.values()];
+    const averageShippingCost = recordedCosts.length
+      ? Math.round(recordedCosts.reduce((a, b) => a + b, 0) / recordedCosts.length)
+      : 0;
+    const checkoutSessions = new Set(
+      events.filter((e) => e.event === "begin_checkout" && e.session_id).map((e) => e.session_id),
+    );
+    for (const event of events) {
+      if (event.event === "order_created" && event.session_id) checkoutSessions.delete(event.session_id);
+    }
+    const pageviews = eventCount("page_view");
+    const trend = [];
+    for (let t = from; t < to && trend.length < 92; t += 24 * 60 * 60 * 1000) {
+      const day = wibDay(t);
+      trend.push({
+        day,
+        visitors: (visitorsByDay.get(day) || new Set()).size,
+        pageviews: 0,
+        orders: Number(ordersByDay[day]) || 0,
+        revenue: Number(revenueByDay[day]) || 0,
+      });
+    }
+    const pageviewByDay = {};
+    for (const event of events) {
+      if (event.event === "page_view") increment(pageviewByDay, wibDay(event.created_at), 1);
+    }
+    for (const row of trend) row.pageviews = Number(pageviewByDay[row.day]) || 0;
+
+    return {
+      range: { from: wibDay(from), to: wibDay(to - 1) },
+      traffic: {
+        totalVisitors: events.length,
+        uniqueVisitors,
+        sessions: sessions.length,
+        pageviews,
+        topPages: topEntries(pages, 8),
+        devices: topEntries(devices, 6),
+        sources: topEntries(sources, 6),
+        trend,
+      },
+      products: {
+        views: eventCount("view_item"),
+        topViewed: topEntries(viewed, 8),
+        topAdded: topEntries(added, 8),
+        topPurchased: topEntries(bought, 8),
+        topCategories: topEntries(categories, 8),
+      },
+      engagement: {
+        whatsappClicks: eventCount("whatsapp_click"),
+        searches: eventCount("search"),
+        categoryClicks: eventCount("category_click"),
+        addToCart: eventCount("add_to_cart"),
+        beginCheckout: eventCount("begin_checkout"),
+        abandonedCarts: checkoutSessions.size,
+      },
+      sales: {
+        onlineOrders: orders.length,
+        successful: successful.length,
+        pendingPayment: pending.length,
+        cancelled: cancelled.length,
+        revenue,
+        averageOrderValue: successful.length ? Math.round(revenue / successful.length) : 0,
+        conversionRate: uniqueVisitors
+          ? Math.round((successful.length / uniqueVisitors) * 10000) / 100
+          : 0,
+        statusSummary: topEntries(statusSummary, 8),
+        paymentSummary: topEntries(paymentSummary, 8),
+      },
+      shipping: {
+        checks: checks.length,
+        popularCourier: topEntries(couriers, 1)[0] || null,
+        averageCost: averageShippingCost,
+        checkoutsWithShipping: orders.filter((o) => (Number(o.shipping_cost) || 0) > 0).length,
+        courierBreakdown: topEntries(couriers, 8),
+      },
+    };
+  }
+}
+
+function increment(target, key, amount = 1) {
+  target[key] = (Number(target[key]) || 0) + (Number(amount) || 0);
+}
+
+function bumpMap(target, key, amount = 1, extra = {}) {
+  const existing = target.get(key) || { key, count: 0, ...extra };
+  existing.count += Number(amount) || 0;
+  if (extra.name) existing.name = extra.name;
+  if (extra.category) existing.category = extra.category;
+  target.set(key, existing);
+}
+
+function topEntries(source, limit = 8) {
+  const pairs = source instanceof Map ? [...source.entries()] : Object.entries(source);
+  return pairs
+    .map(([key, value]) =>
+      value && typeof value === "object" && "count" in value
+        ? { key, ...value }
+        : { key, count: Number(value) || 0 },
+    )
+    .sort((a, b) => b.count - a.count)
+    .slice(0, limit);
+}
+
+function safeJsonObject(value) {
+  try {
+    const parsed = JSON.parse(value || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
   }
 }
 
@@ -1111,6 +1790,140 @@ async function requireRole(request, env, roles) {
     return { user, response: json({ error: "Akses ditolak untuk peran ini." }, 403) };
   }
   return { user, response: null };
+}
+
+/** Satu-satunya tempat API key RajaOngkir dipakai: di server, tidak di browser. */
+async function rajaongkirRequest(env, path, options = {}) {
+  const key = cleanText(env.RAJAONGKIR_API_KEY, 200);
+  if (!key) return { configured: false, ok: false, data: null };
+  const target = new URL(`${RAJAONGKIR_BASE}/${path}`);
+  for (const [name, value] of Object.entries(options.query || {})) {
+    if (value !== undefined && value !== null && value !== "") {
+      target.searchParams.set(name, String(value));
+    }
+  }
+  const init = { method: options.method || "GET", headers: { key, Accept: "application/json" } };
+  if (options.body) {
+    init.headers["Content-Type"] = "application/x-www-form-urlencoded";
+    init.body = new URLSearchParams(options.body).toString();
+  }
+  try {
+    const response = await fetch(target.toString(), init);
+    let data = null;
+    try { data = await response.json(); } catch { /* respons bukan JSON */ }
+    return { configured: true, ok: response.ok, data };
+  } catch {
+    return { configured: true, ok: false, data: null };
+  }
+}
+
+function shippingIdentity(user, visitorHash) {
+  if (user && user.id) return `user:${user.id}`;
+  return visitorHash ? `visitor:${visitorHash}` : "";
+}
+
+/**
+ * Pengunjung dipetakan ke ID acak berbasis cookie HttpOnly. Pelanggan login
+ * memakai ID akunnya, sehingga kuota tidak bisa direset dengan menghapus cache.
+ */
+async function trackingContext(request, env, store, url, options = {}) {
+  const cookieHeader = request.headers.get("Cookie");
+  const user = await currentUser(request, env);
+  const cookies = [];
+  const now = Date.now();
+  let visitorHash = null;
+  const rawVisitor = readCookie(cookieHeader, VISITOR_COOKIE);
+  if (rawVisitor) visitorHash = await sha256Hex(rawVisitor);
+  if (!visitorHash && options.create !== false) {
+    const token = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+    visitorHash = await sha256Hex(token);
+    cookies.push(visitorCookie(VISITOR_COOKIE, token, url, Math.floor(VISITOR_TTL_MS / 1000)));
+  }
+  if (visitorHash) await store.registerVisitor(visitorHash, now);
+
+  let sessionId = null;
+  if (visitorHash) {
+    const session = await store.ensureSession(
+      visitorHash,
+      readCookie(cookieHeader, TRACK_SESSION_COOKIE),
+      user,
+      {
+        device: deviceFromUserAgent(request.headers.get("User-Agent")),
+        referrer: cleanText(options.referrer, 200),
+        path: cleanText(options.path, 200),
+      },
+      Boolean(options.pageView),
+      now,
+    );
+    sessionId = session.id;
+    if (session.created) {
+      cookies.push(
+        visitorCookie(TRACK_SESSION_COOKIE, session.id, url, Math.floor(VISITOR_TTL_MS / 1000)),
+      );
+    }
+  }
+
+  return {
+    user,
+    visitorHash: visitorHash || "",
+    sessionId: sessionId || "",
+    identityKey: shippingIdentity(user, visitorHash),
+    path: cleanText(options.path, 200),
+    cookies,
+  };
+}
+
+async function resolveShippingOrigin(store, env) {
+  const override = Number(env.SHIPPING_ORIGIN_ID);
+  if (Number.isInteger(override) && override > 0) {
+    return { id: String(override), label: SHIPPING_ORIGIN_LABEL };
+  }
+  const cached = await store.getSetting("shipping_origin_id");
+  if (cached) return { id: cached, label: SHIPPING_ORIGIN_LABEL };
+
+  const result = await rajaongkirRequest(env, "destination/domestic-destination", {
+    query: { search: SHIPPING_ORIGIN_SEARCH, limit: 20, offset: 0 },
+  });
+  const rows = Array.isArray(result.data && result.data.data) ? result.data.data : [];
+  const target =
+    rows.find(
+      (row) =>
+        String(row.zip_code) === SHIPPING_ORIGIN_SEARCH && /wonosobo/i.test(row.city_name || ""),
+    ) ||
+    rows.find((row) => String(row.zip_code) === SHIPPING_ORIGIN_SEARCH) ||
+    rows[0];
+  if (!target || !target.id) {
+    return { error: "Lokasi asal Toko Mertani belum dapat ditemukan oleh layanan ongkir." };
+  }
+  const id = String(target.id);
+  await store.setSetting("shipping_origin_id", id);
+  return { id, label: target.label || SHIPPING_ORIGIN_LABEL };
+}
+
+function analyticsRange(url) {
+  const period = cleanText(url.searchParams.get("period"), 20) || "30d";
+  const now = Date.now();
+  const today = wibDay(now);
+  const end = wibDayStart(today) + 24 * 60 * 60 * 1000; // awal hari besok (WIB), eksklusif
+  let from;
+  if (period === "today") from = wibDayStart(today);
+  else if (period === "7d") from = end - 7 * 24 * 60 * 60 * 1000;
+  else if (period === "30d") from = end - 30 * 24 * 60 * 60 * 1000;
+  else if (period === "month") from = wibDayStart(`${today.slice(0, 8)}01`);
+  else if (period === "custom") {
+    const startText = cleanText(url.searchParams.get("start"), 10);
+    const endText = cleanText(url.searchParams.get("end"), 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startText) || !/^\d{4}-\d{2}-\d{2}$/.test(endText)) {
+      return { error: "Rentang tanggal tidak valid." };
+    }
+    from = wibDayStart(startText);
+    const customEnd = wibDayStart(endText) + 24 * 60 * 60 * 1000;
+    if (from >= customEnd || customEnd - from > 92 * 24 * 60 * 60 * 1000) {
+      return { error: "Rentang tanggal tidak valid atau lebih dari 92 hari." };
+    }
+    return { period, from, to: customEnd };
+  } else return { error: "Periode tidak dikenal." };
+  return { period, from, to: end };
 }
 
 async function readJson(request) {
@@ -1220,6 +2033,229 @@ async function handleApi(request, env, url) {
     return json({ methods: STORE_PAYMENT_METHODS });
   }
 
+  /* ---------------- Konfigurasi publik & tracking pengunjung ---------------- */
+
+  if (path === "/api/config" && method === "GET") {
+    const user = await currentUser(request, env);
+    const rawVisitor = readCookie(request.headers.get("Cookie"), VISITOR_COOKIE);
+    const visitorHash = rawVisitor ? await sha256Hex(rawVisitor) : "";
+    const identityKey = shippingIdentity(user, visitorHash);
+    const limit = clampInt(env.SHIPPING_DAILY_LIMIT, 3, 5, 5);
+    const used = identityKey ? store.shippingChecksToday(identityKey, wibDay()) : 0;
+    return json({
+      ga4MeasurementId: cleanText(env.GA4_MEASUREMENT_ID, 80),
+      shipping: {
+        configured: Boolean(cleanText(env.RAJAONGKIR_API_KEY, 200)),
+        dailyLimit: limit,
+        remaining: Math.max(0, limit - used),
+        originLabel: SHIPPING_ORIGIN_LABEL,
+        couriers: SHIPPING_COURIERS,
+      },
+    });
+  }
+
+  if (path === "/api/track" && method === "POST") {
+    const body = await readJson(request);
+    const event = cleanText(body.event, 40);
+    if (!TRACK_EVENTS.has(event)) return json({ error: "Event tidak dikenal." }, 400);
+    const context = await trackingContext(request, env, store, url, {
+      create: true,
+      pageView: event === "page_view",
+      path: body.path,
+      referrer: body.referrer,
+    });
+    await store.recordEvent(context, event, publicEventProps(event, body.props));
+    return appendCookies(json({ ok: true }), context.cookies);
+  }
+
+  /* ---------------- Ongkir dari RajaOngkir (API key hanya di server) ---------------- */
+
+  if (path === "/api/shipping/destinations" && method === "GET") {
+    if (!cleanText(env.RAJAONGKIR_API_KEY, 200)) {
+      return json(
+        {
+          configured: false,
+          error: "Kunci API RajaOngkir belum dikonfigurasi pada server.",
+          destinations: [],
+        },
+        503,
+      );
+    }
+    const search = cleanText(url.searchParams.get("search"), 60);
+    if (search.length < 2) return json({ configured: true, destinations: [] });
+    const result = await rajaongkirRequest(env, "destination/domestic-destination", {
+      query: { search, limit: 10, offset: 0 },
+    });
+    if (!result.ok) {
+      return json(
+        { configured: true, error: "Pencarian wilayah sedang tidak tersedia.", destinations: [] },
+        502,
+      );
+    }
+    const rows = Array.isArray(result.data && result.data.data) ? result.data.data : [];
+    const destinations = rows.slice(0, 10).map((row) => ({
+      id: String(row.id),
+      label: cleanText(row.label, 180),
+      province: cleanText(row.province_name, 100),
+      city: cleanText(row.city_name, 100),
+      district: cleanText(row.district_name, 100),
+      subdistrict: cleanText(row.subdistrict_name, 100),
+      zipCode: cleanText(row.zip_code, 10),
+    }));
+    return json({ configured: true, destinations });
+  }
+
+  if (path === "/api/shipping/check" && method === "POST") {
+    const body = await readJson(request);
+    const context = await trackingContext(request, env, store, url, {
+      create: true,
+      path: "/toko/cek-ongkir/",
+    });
+    const limit = clampInt(env.SHIPPING_DAILY_LIMIT, 3, 5, 5);
+    const day = wibDay();
+    const used = store.shippingChecksToday(context.identityKey, day);
+
+    if (used >= limit) {
+      return appendCookies(
+        json(
+          {
+            configured: Boolean(cleanText(env.RAJAONGKIR_API_KEY, 200)),
+            error:
+              "Anda telah mencapai batas pengecekan ongkir hari ini. Silakan coba kembali besok.",
+            remaining: 0,
+            limit,
+          },
+          429,
+        ),
+        context.cookies,
+      );
+    }
+    if (!cleanText(env.RAJAONGKIR_API_KEY, 200)) {
+      return appendCookies(
+        json(
+          {
+            configured: false,
+            error:
+              "Cek ongkir belum tersedia: kunci API RajaOngkir belum dikonfigurasi pada server.",
+            remaining: limit - used,
+            limit,
+          },
+          503,
+        ),
+        context.cookies,
+      );
+    }
+
+    const destinationId = cleanText(body.destinationId, 40);
+    const destinationLabel = cleanText(body.destinationLabel, 180);
+    const courier = cleanText(body.courier, 20).toLowerCase();
+    const weight = Math.floor(Number(body.weightGrams));
+    if (!/^\d+$/.test(destinationId) || !destinationLabel) {
+      return appendCookies(
+        json({ configured: true, error: "Silakan pilih wilayah tujuan dari hasil pencarian." }, 400),
+        context.cookies,
+      );
+    }
+    if (!SHIPPING_COURIERS.some((item) => item.code === courier)) {
+      return appendCookies(
+        json({ configured: true, error: "Ekspedisi tersebut tidak didukung layanan ongkir." }, 400),
+        context.cookies,
+      );
+    }
+    if (!Number.isFinite(weight) || weight < 1 || weight > 30000) {
+      return appendCookies(
+        json({ configured: true, error: "Berat paket harus antara 1 dan 30000 gram." }, 400),
+        context.cookies,
+      );
+    }
+
+    const origin = await resolveShippingOrigin(store, env);
+    if (origin.error) {
+      return appendCookies(json({ configured: true, error: origin.error }, 502), context.cookies);
+    }
+    const result = await rajaongkirRequest(env, "calculate/domestic-cost", {
+      method: "POST",
+      body: { origin: origin.id, destination: destinationId, weight, courier },
+    });
+    const meta = result.data && result.data.meta ? result.data.meta : null;
+    if (!result.ok || !meta || meta.status !== "success" || !Array.isArray(result.data.data)) {
+      const message =
+        cleanText(meta && meta.message, 200) ||
+        "Layanan ongkir sedang tidak tersedia. Silakan coba lagi nanti.";
+      return appendCookies(
+        json({ configured: true, error: message, remaining: limit - used, limit }, 502),
+        context.cookies,
+      );
+    }
+
+    const courierInfo = SHIPPING_COURIERS.find((item) => item.code === courier);
+    const now = Date.now();
+    const rates = result.data.data
+      .filter((row) => Number(row.cost) > 0)
+      .map((row) => ({
+        id: "qot_" + crypto.randomUUID(),
+        courier,
+        courierName: cleanText(row.name, 100) || courierInfo.label,
+        service: cleanText(row.service, 80),
+        description: cleanText(row.description, 160),
+        cost: Math.max(0, Math.floor(Number(row.cost) || 0)),
+        etd: cleanText(row.etd, 60),
+      }));
+
+    if (!rates.length) {
+      return appendCookies(
+        json(
+          {
+            configured: true,
+            error: "Tidak ada layanan pengiriman yang tersedia untuk rute ini.",
+            rates: [],
+            remaining: limit - used,
+            limit,
+          },
+          200,
+        ),
+        context.cookies,
+      );
+    }
+
+    const checkId = "shp_" + crypto.randomUUID();
+    await store.saveShippingCheck({
+      id: checkId,
+      identityKey: context.identityKey,
+      day,
+      courier,
+      destination: destinationLabel,
+      weightGrams: weight,
+      createdAt: now,
+      quotes: rates,
+    });
+    await store.recordEvent(
+      context,
+      "shipping_check",
+      {
+        courier,
+        cost: Math.min(...rates.map((rate) => rate.cost)),
+        weight_grams: weight,
+      },
+      now,
+    );
+    return appendCookies(
+      json({
+        configured: true,
+        checkId,
+        origin: { id: origin.id, label: origin.label },
+        destination: { id: destinationId, label: destinationLabel },
+        courier,
+        courierName: courierInfo.label,
+        weightGrams: weight,
+        rates,
+        remaining: limit - used - 1,
+        limit,
+      }),
+      context.cookies,
+    );
+  }
+
   if (path === "/api/catalog" && method === "PUT") {
     const { user, response } = await requireRole(request, env, ["owner", "warehouse"]);
     if (response) return response;
@@ -1261,10 +2297,17 @@ async function handleApi(request, env, url) {
   if (path === "/api/orders" && method === "POST") {
     const { user, response } = await requireRole(request, env, ["customer"]);
     if (response) return response;
-    const result = await store.createOrder(user, await readJson(request));
-    if (!result.ok) return json({ error: result.error }, 400);
+    const context = await trackingContext(request, env, store, url, {
+      create: true,
+      path: "/toko/checkout/",
+    });
+    const result = await store.createOrder(user, await readJson(request), context);
+    if (!result.ok) return appendCookies(json({ error: result.error }, 400), context.cookies);
     await store.log(user, "ORDER_CREATE", `${result.order.code} (${result.order.total})`);
-    return json({ order: result.order }, 201);
+    return appendCookies(
+      json({ order: result.order, duplicate: Boolean(result.duplicate) }, 201),
+      context.cookies,
+    );
   }
 
   if (path === "/api/orders" && method === "GET") {
@@ -1279,7 +2322,12 @@ async function handleApi(request, env, url) {
     const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     const body = await readJson(request);
-    const result = await store.setPaymentStatus(decodeURIComponent(paymentMatch[1]), body.status);
+    const context = await trackingContext(request, env, store, url, { create: false });
+    const result = await store.setPaymentStatus(
+      decodeURIComponent(paymentMatch[1]),
+      body.status,
+      context,
+    );
     if (!result.ok) return json({ error: result.error }, 400);
     await store.log(user, "ORDER_PAYMENT", `${result.order.code} -> ${body.status}`);
     return json({ order: result.order });
@@ -1290,7 +2338,12 @@ async function handleApi(request, env, url) {
     const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
     const body = await readJson(request);
-    const result = await store.updateOrderStatus(decodeURIComponent(orderMatch[1]), body.status);
+    const context = await trackingContext(request, env, store, url, { create: false });
+    const result = await store.updateOrderStatus(
+      decodeURIComponent(orderMatch[1]),
+      body.status,
+      context,
+    );
     if (!result.ok) return json({ error: result.error }, 400);
     await store.log(user, "ORDER_STATUS", `${result.order.code} -> ${body.status}`);
     return json({ order: result.order });
@@ -1339,6 +2392,18 @@ async function handleApi(request, env, url) {
     const { response } = await requireRole(request, env, ["owner"]);
     if (response) return response;
     return json({ activity: await store.listActivity() });
+  }
+
+  /* ---------------- Analitik E-Commerce (owner/admin SahabatAI saja) ---------------- */
+
+  if (path === "/api/analytics/summary" && method === "GET") {
+    const { response } = await requireRole(request, env, ["owner"]);
+    if (response) return response;
+    const range = analyticsRange(url);
+    if (range.error) return json({ error: range.error }, 400);
+    const analytics = await store.analyticsSummary(range.from, range.to);
+    analytics.period = range.period;
+    return json({ analytics });
   }
 
   return json({ error: "Endpoint tidak ditemukan." }, 404);

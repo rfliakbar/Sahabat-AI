@@ -15,8 +15,11 @@
 /toko      /toko/      200
 /toko/produk       /toko/produk/      301
 /toko/tentang-kami /toko/tentang-kami/ 301
+/toko/cek-ongkir   /toko/cek-ongkir/   301
 /toko/*    /toko/:splat  200
 /admin    /page/admin/    301
 /admin/*  /page/admin/:splat  200
+/analytics /page/analytics/ 301
+/analytics/* /page/analytics/:splat 200
 /login    /page/login/    301
 /login/*  /page/login/:splat  200
