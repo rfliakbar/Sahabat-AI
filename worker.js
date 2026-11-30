@@ -1029,7 +1029,11 @@ export class AuthStore extends DurableObject {
       // terima identitas akun ATAU cookie pengunjung yang sama.
       const keys = [cleanText(context.identityKey, 160)];
       if (context.visitorHash) keys.push(`visitor:${context.visitorHash}`);
-      const quote = keys.map((key) => this.findShippingQuote(quoteId, key)).find(Boolean);
+      let quote = null;
+      for (const key of keys) {
+        quote = await this.findShippingQuote(quoteId, key);
+        if (quote) break;
+      }
       if (!quote) {
         return {
           ok: false,
@@ -1112,7 +1116,7 @@ export class AuthStore extends DurableObject {
         now,
         now,
       );
-      if (shipping.quoteId) this.markShippingQuoteUsed(shipping.quoteId, id);
+      if (shipping.quoteId) await this.markShippingQuoteUsed(shipping.quoteId, id);
       await this.recordEvent(
         context,
         "order_created",
@@ -1450,7 +1454,7 @@ export class AuthStore extends DurableObject {
     );
   }
 
-  shippingChecksToday(identityKey, day) {
+  async shippingChecksToday(identityKey, day) {
     const row = this.ctx.storage.sql
       .exec(
         "SELECT COUNT(*) AS n FROM shipping_checks WHERE identity_key = ? AND day = ?",
@@ -1500,7 +1504,7 @@ export class AuthStore extends DurableObject {
     }
   }
 
-  findShippingQuote(id, identityKey) {
+  async findShippingQuote(id, identityKey) {
     return (
       this.ctx.storage.sql
         .exec(
@@ -1516,7 +1520,7 @@ export class AuthStore extends DurableObject {
     );
   }
 
-  markShippingQuoteUsed(id, orderId) {
+  async markShippingQuoteUsed(id, orderId) {
     this.ctx.storage.sql.exec(
       "UPDATE shipping_quotes SET used_in_order = ? WHERE id = ? AND used_in_order IS NULL",
       orderId,
@@ -2041,7 +2045,7 @@ async function handleApi(request, env, url) {
     const visitorHash = rawVisitor ? await sha256Hex(rawVisitor) : "";
     const identityKey = shippingIdentity(user, visitorHash);
     const limit = clampInt(env.SHIPPING_DAILY_LIMIT, 3, 5, 5);
-    const used = identityKey ? store.shippingChecksToday(identityKey, wibDay()) : 0;
+    const used = identityKey ? await store.shippingChecksToday(identityKey, wibDay()) : 0;
     return json({
       ga4MeasurementId: cleanText(env.GA4_MEASUREMENT_ID, 80),
       shipping: {
@@ -2113,7 +2117,7 @@ async function handleApi(request, env, url) {
     });
     const limit = clampInt(env.SHIPPING_DAILY_LIMIT, 3, 5, 5);
     const day = wibDay();
-    const used = store.shippingChecksToday(context.identityKey, day);
+    const used = await store.shippingChecksToday(context.identityKey, day);
 
     if (used >= limit) {
       return appendCookies(
