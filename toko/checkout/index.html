@@ -17,15 +17,31 @@
   <header class="site-header">
     <div class="container">
       <div class="header-inner">
-        <a class="brand" href="/toko/"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani"><span class="brand-text"><strong>Toko Mertani</strong><span>Saprotan &amp; Hasil Tani</span></span></a>
-        <nav class="main-nav"><a href="/toko/">Home</a><a href="/toko/#produk">Produk</a><a href="/toko/#tentang">Tentang Kami</a></nav>
+        <a class="brand" href="/toko/" aria-label="Toko Mertani - Home">
+          <img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani">
+          <span class="brand-text"><strong>Toko Mertani</strong><span>Saprotan &amp; Hasil Tani</span></span>
+        </a>
+        <nav class="main-nav" aria-label="Navigasi utama">
+          <a href="/toko/" data-nav="home">Home</a>
+          <a href="/toko/produk/" data-nav="produk">Produk</a>
+          <a href="/toko/tentang-kami/" data-nav="tentang">Tentang Kami</a>
+        </nav>
         <div class="header-actions">
           <a class="icon-btn" href="/toko/akun/" title="Akun pelanggan" aria-label="Akun pelanggan"><i data-lucide="user-round" width="19" height="19"></i></a>
-          <a class="icon-btn" href="/toko/keranjang/" title="Keranjang belanja" aria-label="Keranjang belanja"><i data-lucide="shopping-cart" width="19" height="19"></i><span class="cart-badge hide" data-cart-count>0</span></a>
+          <a class="icon-btn" href="/toko/keranjang/" title="Keranjang belanja" aria-label="Keranjang belanja">
+            <i data-lucide="shopping-cart" width="19" height="19"></i>
+            <span class="cart-badge hide" data-cart-count>0</span>
+          </a>
           <button class="icon-btn menu-btn" type="button" data-menu-btn aria-label="Buka menu"><i data-lucide="menu" width="19" height="19"></i></button>
         </div>
       </div>
-      <nav class="mobile-nav hide" data-mobile-nav><a href="/toko/">Home</a><a href="/toko/#produk">Produk</a><a href="/toko/#tentang">Tentang Kami</a><a href="/toko/akun/">Akun Saya</a></nav>
+      <nav class="mobile-nav hide" data-mobile-nav aria-label="Navigasi mobile">
+        <a href="/toko/" data-nav="home">Home</a>
+        <a href="/toko/produk/" data-nav="produk">Produk</a>
+        <a href="/toko/tentang-kami/" data-nav="tentang">Tentang Kami</a>
+        <a href="/toko/akun/">Akun Saya</a>
+        <a href="/toko/keranjang/">Keranjang</a>
+      </nav>
     </div>
   </header>
 
@@ -83,7 +99,7 @@
         </div>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
           <a class="btn btn-primary" href="/toko/akun/">Lihat Riwayat Pesanan</a>
-          <a class="btn btn-ghost" href="/toko/#produk">Belanja Lagi</a>
+          <a class="btn btn-ghost" href="/toko/produk/">Belanja Lagi</a>
         </div>
       </section>
     </div>
@@ -92,11 +108,29 @@
   <footer class="site-footer">
     <div class="container">
       <div class="footer-grid">
-        <div><div class="footer-brand"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani"><strong>Toko Mertani</strong></div><p>Katalog digital dan toko online untuk kebutuhan pertanian.</p></div>
-        <div><h4>Navigasi</h4><p><a href="/toko/">Home</a><br><a href="/toko/#produk">Produk</a><br><a href="/toko/akun/">Akun Saya</a></p></div>
-        <div><h4>Alamat</h4><p>FRXF+V8P, Jalan Raya, Pasuruan, Ngadisono, Kec. Kaliwiro, Kabupaten Wonosobo, Jawa Tengah 56364.</p></div>
+        <div>
+          <div class="footer-brand"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani"><strong>Toko Mertani</strong></div>
+          <p>Toko pertanian di Wonosobo yang menyediakan benih, pupuk, obat pertanian, alat tani, pakan, dan hasil panen.</p>
+          <p><a href="https://wa.me/6285259415631" target="_blank" rel="noopener">Chat WhatsApp: 085259415631</a></p>
+        </div>
+        <div>
+          <h4>Navigasi</h4>
+          <p><a href="/toko/">Home</a><br><a href="/toko/produk/">Produk</a><br><a href="/toko/tentang-kami/">Tentang Kami</a><br><a href="/toko/keranjang/">Keranjang</a></p>
+        </div>
+        <div>
+          <h4>Kontak &amp; Jam</h4>
+          <p>WhatsApp<br>085259415631</p>
+          <p>Buka setiap hari<br>07.00–17.00 WIB</p>
+        </div>
+        <div>
+          <h4>Alamat Toko</h4>
+          <p>FRXF+V8P, Jalan Raya, Pasuruan, Ngadisono, Kec. Kaliwiro, Kabupaten Wonosobo, Jawa Tengah 56364.</p>
+          <p><a href="https://www.google.com/maps/search/?api=1&amp;query=FRXF%2BV8P%2C+Jalan+Raya%2C+Pasuruan%2C+Ngadisono%2C+Kaliwiro%2C+Wonosobo%2C+Jawa+Tengah+56364" target="_blank" rel="noopener">Lihat di Google Maps</a></p>
+        </div>
       </div>
-      <div class="footer-bottom"><span>© PT. MERTANI ID.</span><span>All Rights Reserved. <span data-year>2026</span></span></div>
+      <div class="footer-bottom">
+        <span>© PT. MERTANI ID. All Rights Reserved. <span data-year>2026</span></span>
+      </div>
     </div>
   </footer>
   <div class="toast-wrap"></div>
@@ -118,7 +152,7 @@
       lines = M.cartLines(products);
       var wrap = document.getElementById('checkoutLines');
       if (!lines.length) {
-        wrap.innerHTML = '<div class="empty-state">Keranjang kosong. <a href="/toko/#produk" style="color:var(--green);font-weight:800;">Lihat produk</a></div>';
+        wrap.innerHTML = '<div class="empty-state">Keranjang kosong. <a href="/toko/produk/" style="color:var(--green);font-weight:800;">Lihat produk</a></div>';
       } else {
         wrap.innerHTML = lines.map(function (l) {
           var alert = l.issue ? '<div class="alert ' + (l.available ? 'alert-warning' : 'alert-error') + '" style="margin-top:6px;">' + M.esc(l.issue) + '</div>' : '';

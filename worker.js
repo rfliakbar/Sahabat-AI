@@ -255,6 +255,8 @@ const EXACT_ALIASES = {
   "/gudang": "/page/gudang/",
   "/admin": "/page/admin/",
   "/toko": "/toko/",
+  "/toko/produk": "/toko/produk/",
+  "/toko/tentang-kami": "/toko/tentang-kami/",
 };
 
 function resolveInternalPath(pathname) {

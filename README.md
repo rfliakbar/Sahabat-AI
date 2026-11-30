@@ -6,7 +6,9 @@ Sistem terpadu **AgriSuite** untuk toko saprotan & hasil tani: dashboard ERP, te
 
 - **Beranda:** <https://sahabat-ai.ridwanfatiya.workers.dev/>
 - **Toko (Customer) — URL mandiri:** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/>
-- **Katalog produk:** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/#produk>
+- **Home:** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/>
+- **Produk:** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/produk/>
+- **Tentang Kami:** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/tentang-kami/>
 - **Keranjang (tanpa login):** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/keranjang/>
 - **Akun & riwayat pesanan:** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/akun/>
 - **Login Toko:** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/login/>
@@ -60,13 +62,14 @@ Semua pengguna masuk lewat **`/login/`**. Pilih **Jenis akun** terlebih dahulu:
 
 ### Toko (Customer) — `/toko/`
 
-- **Publik tanpa login:** Home, Produk, detail produk, pencarian nama, filter kategori, sorting A–Z/Z–A dan harga, harga jual, status stok, tambah ke keranjang, serta kelola keranjang di `/toko/keranjang/`.
+- **Tiga halaman utama:** Home di `/toko/`, katalog lengkap di `/toko/produk/`, dan profil toko di `/toko/tentang-kami/`. Header dan footer identik di seluruh halaman, termasuk halaman keranjang, checkout, akun, dan login. Link lama `/toko/#produk` dan `/toko/#tentang` tetap dialihkan ke halaman baru.
+- **Publik tanpa login:** Home, Produk, detail produk, pencarian nama, filter kategori dari data backend, sorting A–Z/Z–A dan harga, harga jual, status stok, tambah ke keranjang, serta kelola keranjang di `/toko/keranjang/`.
 - **Wajib login:** `/toko/checkout/`, `/toko/akun/`, dan `/toko/pesanan/` (mengalihkan ke akun). Jika belum login saat checkout, halaman login menerima `?next=/toko/checkout/` dan mengembalikan pelanggan ke checkout dengan keranjang tetap utuh.
 - **Keranjang persisten:** `localStorage` menyimpan produk, jumlah, dan snapshot harga/gambar. Saat keranjang/checkout dibuka, backend membandingkan harga dan stok terbaru; produk habis atau harga berubah diberi peringatan dan tidak bisa dipesan jika stok kurang.
 - **Checkout tervalidasi backend:** nama/HP/alamat diisi pelanggan, metode bayar diambil dari `/api/payment-methods`, total dihitung ulang server, stok dicek server, dan `clientId` mencegah pesanan dobel. Kode pesanan unik berbentuk `AGS-YYYYMMDD-NNN-XX`.
 - **Pembayaran jujur:** hanya `cod` (Bayar di Tempat/Kasir) dan `transfer` yang tersedia. Status awal masing-masing `belum_dibayar` dan `menunggu_verifikasi`; status tidak otomatis `lunas` karena tidak ada gateway pembayaran online yang terhubung. Staf dapat mengubah status melalui `PATCH /api/orders/:id/payment`.
 - **Riwayat pelanggan:** `/toko/akun/` menampilkan profil, nomor pesanan, status pesanan, status pembayaran, metode bayar, total, dan item pesanan.
-- Identitas toko memakai logo/foto asli, alamat lengkap, serta footer `© PT. MERTANI ID.` dan `All Rights Reserved.`.
+- Identitas toko memakai logo/foto asli, alamat lengkap yang terhubung Google Maps, jam operasional `07.00–17.00 WIB`, WhatsApp `085259415631`, dan footer `© PT. MERTANI ID. All Rights Reserved.` dengan tahun otomatis. Halaman Tentang Kami menampilkan visi/misi, peta interaktif, dan kutipan penutup.
 - Login/daftar di `/toko/login/`; tautan ke `/login/` tetap tersedia untuk staf. URL lama `/page/customer/` dan `/customer/` dialihkan permanen ke `/toko/`.
 
 ### Admin — `/page/admin/`
@@ -90,7 +93,7 @@ Data katalog, pesanan Toko, dan penjualan Kasir disimpan di Durable Object (`cat
 python -m http.server 8080
 ```
 
-Buka <http://localhost:8080/> untuk melihat tampilan statis. Halaman `/toko/`, `/toko/keranjang/`, dan `/toko/login/` dapat dirender, tetapi `/api/catalog`, `/api/orders`, dan endpoint lain mengembalikan 404 tanpa Worker. Route pendek (`/erp`, `/kasir`, `/gudang`, `/toko`, `/admin`), RBAC, dan seluruh alur checkout hanya aktif saat dijalankan sebagai Worker.
+Buka <http://localhost:8080/> untuk melihat tampilan statis. Halaman `/toko/`, `/toko/produk/`, `/toko/tentang-kami/`, `/toko/keranjang/`, dan `/toko/login/` dapat dirender, tetapi `/api/catalog`, `/api/orders`, dan endpoint lain mengembalikan 404 tanpa Worker. Route pendek (`/erp`, `/kasir`, `/gudang`, `/toko`, `/admin`), RBAC, dan seluruh alur checkout hanya aktif saat dijalankan sebagai Worker.
 
 > Untuk mencoba katalog, keranjang dengan data backend, login, checkout, dan RBAC secara lokal, jalankan `npx wrangler dev` (membutuhkan Node.js) atau langsung gunakan deployment Cloudflare.
 

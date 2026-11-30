@@ -7,6 +7,8 @@
 
   var CART_KEY = 'mertani_cart_v1';
   var CHECKOUT_KEY = 'mertani_checkout_client_id';
+  var WHATSAPP_URL = 'https://wa.me/6285259415631';
+  var MAPS_SEARCH_URL = 'https://www.google.com/maps/search/?api=1&query=FRXF%2BV8P%2C+Jalan+Raya%2C+Pasuruan%2C+Ngadisono%2C+Kaliwiro%2C+Wonosobo%2C+Jawa+Tengah+56364';
 
   function money(value) {
     return 'Rp ' + Math.round(Number(value) || 0).toLocaleString('id-ID');
@@ -176,6 +178,218 @@
     return (product && product.image) || placeholder(product && product.name);
   }
 
+  /** Status stok yang dipakai bersama oleh semua kartu produk dan modal detail. */
+  function stockLabel(product) {
+    var stock = Number(product && product.stock) || 0;
+    if (stock <= 0) {
+      return '<span class="stock out"><i data-lucide="x-circle" width="13" height="13"></i> Stok habis</span>';
+    }
+    if (stock <= 10) {
+      return '<span class="stock low"><i data-lucide="alert-triangle" width="13" height="13"></i> Sisa ' + stock + '</span>';
+    }
+    return '<span class="stock"><i data-lucide="check-circle-2" width="13" height="13"></i> Stok ' + stock + '</span>';
+  }
+
+  /** Satu definisi kartu produk untuk Home dan halaman Produk. */
+  function productCard(product) {
+    var out = Number(product.stock) <= 0 || product.active === false;
+    return '<article class="product-card">' +
+      '<div class="product-media">' +
+        '<img src="' + esc(imageOf(product)) + '" alt="' + esc(product.name) + '" loading="lazy">' +
+        (out ? '<div class="out-overlay">STOK HABIS</div>' : '') +
+      '</div>' +
+      '<div class="product-body">' +
+        '<span class="category-tag">' + esc(product.category || 'Lainnya') + '</span>' +
+        '<h3>' + esc(product.name) + '</h3>' +
+        '<div class="product-price">' + money(product.price) + '</div>' +
+        '<div class="product-unit">per ' + esc(product.unit || 'unit') + '</div>' +
+        '<div class="product-foot">' + stockLabel(product) +
+          '<button class="btn btn-primary btn-sm" type="button" data-add="' + esc(product.id) + '"' + (out ? ' disabled' : '') + '>' +
+            (out ? 'Habis' : 'Tambah') + '</button>' +
+        '</div>' +
+        '<button class="link-danger" type="button" data-detail="' + esc(product.id) + '">Lihat detail</button>' +
+      '</div>' +
+    '</article>';
+  }
+
+  /**
+   * Pasang katalog ke halaman. Dipakai oleh /toko/ dan /toko/produk/ supaya
+   * pencarian, filter, sorting, detail, dan keranjang berperilaku identik.
+   */
+  function mountCatalog(config) {
+    var cfg = config || {};
+    var products = Array.isArray(cfg.products) ? cfg.products : [];
+    var state = { q: '', category: 'Semua', sort: 'name-asc' };
+
+    function el(id) { return document.getElementById(id); }
+    function activeProducts() {
+      return products.filter(function (p) { return p.active !== false; });
+    }
+
+    function renderFeatured() {
+      var grid = el(cfg.featuredGrid || 'featuredGrid');
+      if (!grid) return;
+      var list = activeProducts().slice(0, Number(cfg.featuredCount) || 4);
+      grid.innerHTML = list.length
+        ? list.map(productCard).join('')
+        : '<div class="empty-state">Produk unggulan belum tersedia.</div>';
+      icons();
+    }
+
+    function categories() {
+      var cats = [];
+      activeProducts().forEach(function (p) {
+        var name = p.category || 'Lainnya';
+        if (cats.indexOf(name) === -1) cats.push(name);
+      });
+      return ['Semua'].concat(cats.sort(function (a, b) { return a.localeCompare(b, 'id'); }));
+    }
+
+    function renderCategories() {
+      var cats = categories();
+      var chips = el(cfg.categoryChips || 'categoryChips');
+      if (chips) {
+        chips.innerHTML = cats.map(function (c) {
+          return '<button class="chip' + (c === state.category ? ' active' : '') + '" type="button" data-cat="' + esc(c) + '">' + esc(c) + '</button>';
+        }).join('');
+      }
+      var select = el(cfg.categoryFilter || 'categoryFilter');
+      if (select) {
+        select.innerHTML = cats.map(function (c) {
+          return '<option value="' + esc(c) + '"' + (c === state.category ? ' selected' : '') + '>' +
+            esc(c === 'Semua' ? 'Semua kategori' : c) + '</option>';
+        }).join('');
+      }
+    }
+
+    function filtered() {
+      var q = state.q.trim().toLowerCase();
+      var list = activeProducts().filter(function (p) {
+        if (state.category !== 'Semua' && (p.category || 'Lainnya') !== state.category) return false;
+        return !q || String(p.name).toLowerCase().indexOf(q) !== -1;
+      });
+      list.sort(function (a, b) {
+        if (state.sort === 'name-desc') return String(b.name).localeCompare(String(a.name), 'id');
+        if (state.sort === 'price-asc') return Number(a.price) - Number(b.price);
+        if (state.sort === 'price-desc') return Number(b.price) - Number(a.price);
+        return String(a.name).localeCompare(String(b.name), 'id');
+      });
+      return list;
+    }
+
+    function renderProducts() {
+      var grid = el(cfg.productGrid || 'productGrid');
+      if (!grid) return;
+      var list = filtered();
+      grid.innerHTML = list.length
+        ? list.map(productCard).join('')
+        : '<div class="empty-state">Tidak ada produk yang cocok dengan pencarian atau filter ini.</div>';
+      var info = el(cfg.resultInfo || 'resultInfo');
+      if (info) info.textContent = list.length + ' produk ditemukan';
+      icons();
+    }
+
+    function openDetail(id) {
+      var product = products.find(function (p) { return p.id === id; });
+      var body = el(cfg.detailBody || 'detailBody');
+      var modal = el(cfg.detailModal || 'detailModal');
+      if (!product || !body || !modal) return;
+      var out = Number(product.stock) <= 0 || product.active === false;
+      body.innerHTML =
+        '<img class="detail-img" src="' + esc(imageOf(product)) + '" alt="' + esc(product.name) + '">' +
+        '<span class="category-tag">' + esc(product.category || 'Lainnya') + '</span>' +
+        '<h3 style="margin:6px 0 8px;font-size:21px;">' + esc(product.name) + '</h3>' +
+        '<div class="product-price">' + money(product.price) + ' <span class="product-unit">/ ' + esc(product.unit || 'unit') + '</span></div>' +
+        '<div style="margin:12px 0;">' + stockLabel(product) + '</div>' +
+        '<p style="font-size:13px;color:var(--muted);">Harga dan stok mengikuti data penjualan Toko Mertani. Produk habis tidak dapat dipesan.</p>' +
+        '<button class="btn btn-primary btn-block" type="button" data-add="' + esc(product.id) + '"' + (out ? ' disabled' : '') + '>' +
+          (out ? 'Stok Habis' : 'Tambah ke Keranjang') + '</button>';
+      modal.classList.remove('hide');
+      icons();
+    }
+
+    function handleAdd(id) {
+      var product = products.find(function (p) { return p.id === id; });
+      if (!product || Number(product.stock) <= 0 || product.active === false) {
+        toast('Maaf, stok produk habis.', 'error');
+        return;
+      }
+      var current = getCart().find(function (i) { return i.id === id; });
+      if (current && current.qty >= Number(product.stock)) {
+        toast('Jumlah di keranjang sudah mencapai stok tersedia.', 'error');
+        return;
+      }
+      addToCart(product, 1);
+      toast(product.name + ' ditambahkan ke keranjang.');
+    }
+
+    document.addEventListener('click', function (event) {
+      var add = event.target.closest('[data-add]');
+      if (add) { handleAdd(add.getAttribute('data-add')); return; }
+      var detail = event.target.closest('[data-detail]');
+      if (detail) { openDetail(detail.getAttribute('data-detail')); return; }
+      var chip = event.target.closest('[data-cat]');
+      if (chip) {
+        state.category = chip.getAttribute('data-cat');
+        renderCategories();
+        renderProducts();
+      }
+    });
+
+    var search = el(cfg.searchInput || 'searchInput');
+    if (search) search.addEventListener('input', function (e) { state.q = e.target.value; renderProducts(); });
+    var filter = el(cfg.categoryFilter || 'categoryFilter');
+    if (filter) filter.addEventListener('change', function (e) { state.category = e.target.value; renderCategories(); renderProducts(); });
+    var sort = el(cfg.sortSelect || 'sortSelect');
+    if (sort) sort.addEventListener('change', function (e) { state.sort = e.target.value; renderProducts(); });
+
+    var close = el(cfg.closeDetail || 'closeDetail');
+    if (close) close.addEventListener('click', function () {
+      var modal = el(cfg.detailModal || 'detailModal');
+      if (modal) modal.classList.add('hide');
+    });
+    var modal = el(cfg.detailModal || 'detailModal');
+    if (modal) modal.addEventListener('click', function (e) {
+      if (e.target === modal) modal.classList.add('hide');
+    });
+
+    function renderAll() { renderFeatured(); renderCategories(); renderProducts(); }
+    renderAll();
+
+    return {
+      setProducts: function (list) { products = Array.isArray(list) ? list : []; renderAll(); },
+      render: renderAll
+    };
+  }
+
+  function initWhatsapp() {
+    if (document.querySelector('[data-whatsapp-float]')) return;
+    var link = document.createElement('a');
+    link.className = 'wa-float';
+    link.setAttribute('data-whatsapp-float', '');
+    link.href = WHATSAPP_URL;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.setAttribute('aria-label', 'Chat WhatsApp Toko Mertani');
+    link.innerHTML =
+      '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor">' +
+      '<path d="M12.04 2C6.5 2 2.1 6.4 2.1 11.94c0 1.86.52 3.68 1.5 5.27L2 22l4.93-1.55a10.1 10.1 0 0 0 4.83 1.2h.01c5.53 0 10.03-4.5 10.03-10.04C21.8 6.4 17.3 2 12.04 2Zm0 18.35a8.3 8.3 0 0 1-4.22-1.15l-.3-.18-3.07.96.99-2.99-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.56 3.71-8.26 8.27-8.26 2.2 0 4.27.86 5.83 2.42a8.2 8.2 0 0 1 2.41 5.83c0 4.56-3.7 8.26-8.45 8.26Zm4.54-6.17c-.25-.13-1.46-.72-1.69-.8-.23-.08-.4-.13-.57.13-.17.25-.65.8-.8.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.45-1.25-1-1.39-1.25-.15-.25-.16-.49-.03-.67.12-.17.25-.42.38-.63.13-.21.17-.38.25-.59.08-.21.04-.38-.02-.55-.06-.17-.57-1.38-.78-1.89-.2-.5-.41-.43-.57-.44h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1s.9 2.44 1.03 2.61c.13.17 1.77 2.7 4.3 3.79.6.26 1.07.42 1.43.54.6.19 1.15.16 1.58.1.48-.07 1.46-.6 1.67-1.17.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29Z"/>' +
+      '</svg><span class="wa-float-label">Ingin bertanya? Chat kami saja!</span>';
+    document.body.appendChild(link);
+  }
+
+  function markActiveNav() {
+    var path = String(location.pathname || '').replace(/\/+$/, '') || '/toko';
+    var key = path === '/toko' || path === '/toko/'
+      ? 'home'
+      : path === '/toko/produk' ? 'produk'
+      : path === '/toko/tentang-kami' ? 'tentang' : '';
+    if (!key) return;
+    document.querySelectorAll('[data-nav]').forEach(function (link) {
+      link.classList.toggle('active', link.getAttribute('data-nav') === key);
+    });
+  }
+
   function checkoutClientId() {
     var id = sessionStorage.getItem(CHECKOUT_KEY);
     if (!id) {
@@ -235,12 +449,16 @@
     syncHeader();
     footerYear();
     initMobileNav();
+    markActiveNav();
+    initWhatsapp();
     icons();
     global.addEventListener('mertani:cart', syncHeader);
   }
 
   global.Mertani = {
     CART_KEY: CART_KEY,
+    WHATSAPP_URL: WHATSAPP_URL,
+    MAPS_SEARCH_URL: MAPS_SEARCH_URL,
     money: money, esc: esc, api: api,
     fetchCatalog: fetchCatalog, fetchMe: fetchMe,
     fetchPaymentMethods: fetchPaymentMethods, fetchOrders: fetchOrders, createOrder: createOrder,
@@ -248,6 +466,7 @@
     removeFromCart: removeFromCart, clearCart: clearCart, cartCount: cartCount,
     cartLines: cartLines, cartTotals: cartTotals,
     placeholder: placeholder, imageOf: imageOf,
+    stockLabel: stockLabel, productCard: productCard, mountCatalog: mountCatalog,
     checkoutClientId: checkoutClientId, clearCheckoutClientId: clearCheckoutClientId,
     toast: toast, icons: icons, syncHeader: syncHeader, initShared: initShared
   };

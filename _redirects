@@ -13,6 +13,8 @@
 
 # Modul Toko mandiri
 /toko      /toko/      200
+/toko/produk       /toko/produk/      301
+/toko/tentang-kami /toko/tentang-kami/ 301
 /toko/*    /toko/:splat  200
 /admin    /page/admin/    301
 /admin/*  /page/admin/:splat  200
