@@ -25,7 +25,14 @@
     ai: null,
     user: null,
     employees: [],
-    editingEmployee: null
+    editingEmployee: null,
+    transactionPage: 1,
+    transactionPages: 0,
+    transactionTotal: 0,
+    transactions: [],
+    transactionRequestId: 0,
+    transactionAbort: null,
+    transactionSearchTimer: null
   };
 
   const $ = (id) => document.getElementById(id);
@@ -572,24 +579,169 @@
         <td class="text-right font-mono text-slate-500">${money(c.revenue / c.tx)}</td>
       </tr>`).join('') || `<tr><td colspan="4" class="text-center text-slate-400 py-6">Tidak ada data</td></tr>`;
 
-    renderSalesTable();
+    if (state.view === 'penjualan') renderSalesTable();
+    else if (state.transactionAbort) state.transactionAbort.abort();
   }
 
-  function renderSalesTable() {
-    const q = ($('sales-search')?.value || '').toLowerCase().trim();
-    const range = state.range;
-    let rows = filterSales(D.salesIn(range));
-    if (q) rows = rows.filter((s) => s.invoice.toLowerCase().includes(q) || s.cashier.toLowerCase().includes(q) || s.paymentLabel.toLowerCase().includes(q));
-    rows = rows.sort((a, b) => new Date(b.ts) - new Date(a.ts)).slice(0, 250);
-    $('table-sales').innerHTML = rows.map((s) => `
-      <tr>
-        <td class="font-mono text-[11px] text-agri-800 font-semibold">${s.invoice}</td>
-        <td class="text-[11px] text-slate-500 whitespace-nowrap">${fmtDate(s.ts, true)}</td>
-        <td>${s.cashier}</td>
-        <td class="font-mono">${s.items.reduce((a, i) => a + i.qty, 0)}</td>
-        <td><span class="badge bg-slate-100 text-slate-600">${s.paymentLabel}</span></td>
-        <td class="text-right font-mono font-semibold">${money(s.total)}</td>
-      </tr>`).join('') || `<tr><td colspan="6" class="text-center text-slate-400 py-8">Tidak ada transaksi yang cocok</td></tr>`;
+  function transactionStatus(status) {
+    const map = {
+      baru: ['Pending', 'bg-amber-50 text-amber-700 border-amber-200'],
+      diproses: ['Diproses', 'bg-blue-50 text-blue-700 border-blue-200'],
+      dikirim: ['Dikirim', 'bg-violet-50 text-violet-700 border-violet-200'],
+      selesai: ['Selesai', 'bg-emerald-50 text-emerald-700 border-emerald-200'],
+      batal: ['Dibatalkan', 'bg-rose-50 text-rose-700 border-rose-200'],
+      refund: ['Refund', 'bg-purple-50 text-purple-700 border-purple-200']
+    };
+    return map[status] || [status || '—', 'bg-slate-100 text-slate-600 border-slate-200'];
+  }
+
+  function paymentStatusLabel(status) {
+    return ({ lunas: 'Lunas', belum_dibayar: 'Belum dibayar', menunggu_verifikasi: 'Menunggu verifikasi', gagal: 'Gagal' })[status] || status || '—';
+  }
+
+  function localDateInputMs(value, end = false) {
+    if (!value) return null;
+    const date = new Date(`${value}T00:00:00`);
+    if (!Number.isFinite(date.getTime())) return null;
+    if (end) date.setDate(date.getDate() + 1);
+    return date.getTime();
+  }
+
+  async function renderSalesTable(page = state.transactionPage || 1) {
+    const body = $('table-sales');
+    if (!body) return;
+    if (state.transactionAbort) state.transactionAbort.abort();
+    const controller = new AbortController();
+    state.transactionAbort = controller;
+    const requestId = ++state.transactionRequestId;
+    const q = ($('sales-search')?.value || '').trim();
+    const range = state.range || computeRange();
+    const params = new URLSearchParams({ page: String(page), limit: '25' });
+    if (q) params.set('q', q);
+
+    const fromValue = $('transaction-date-from')?.value;
+    const toValue = $('transaction-date-to')?.value;
+    const useAllDatabaseRange = state.preset === 'all' && !state.rangeOverride;
+    const rangeStart = useAllDatabaseRange ? null : range.start.getTime();
+    const rangeEnd = useAllDatabaseRange ? null : range.end.getTime() + 1;
+    let fromMs = fromValue ? localDateInputMs(fromValue) : rangeStart;
+    let toMs = toValue ? localDateInputMs(toValue, true) : rangeEnd;
+    if (!useAllDatabaseRange && fromValue && fromMs !== null) fromMs = Math.max(fromMs, range.start.getTime());
+    if (!useAllDatabaseRange && toValue && toMs !== null) toMs = Math.min(toMs, range.end.getTime() + 1);
+    if (fromMs !== null) params.set('from', String(fromMs));
+    if (toMs !== null) params.set('to', String(toMs));
+
+    const status = $('transaction-status')?.value;
+    const payment = $('transaction-payment')?.value;
+    const min = $('transaction-min')?.value.trim();
+    const max = $('transaction-max')?.value.trim();
+    if (status) params.set('status', status);
+    if (payment) params.set('payment', payment);
+    if (state.drill?.type === 'category') params.set('category', state.drill.value);
+    if (state.drill?.type === 'product') params.set('sku', state.drill.value);
+    if (state.drill?.type === 'payment') params.set('dashboardPayment', state.drill.value);
+    if (min) params.set('min', min);
+    if (max) params.set('max', max);
+
+    const errorBox = $('transaction-filter-error');
+    if ((fromValue && localDateInputMs(fromValue) === null) || (toValue && localDateInputMs(toValue, true) === null) || (min && (!Number.isFinite(Number(min)) || Number(min) < 0)) || (max && (!Number.isFinite(Number(max)) || Number(max) < 0)) || (min && max && Number(min) > Number(max))) {
+      errorBox.textContent = 'Periksa kembali rentang tanggal dan nominal transaksi.';
+      errorBox.classList.remove('hidden');
+      $('transaction-loading').classList.add('hidden');
+      $('transaction-table-wrap').setAttribute('aria-busy', 'false');
+      $('transaction-result-count').textContent = 'Filter tidak valid';
+      $('transaction-page-info').textContent = '—';
+      $('transaction-prev').disabled = true;
+      $('transaction-next').disabled = true;
+      body.innerHTML = '<tr><td colspan="8" class="text-center text-rose-600 py-8">Filter belum valid.</td></tr>';
+      return;
+    }
+    errorBox.classList.add('hidden');
+    if (min) params.set('min', String(Math.floor(Number(min))));
+    if (max) params.set('max', String(Math.floor(Number(max))));
+    state.transactionPage = page;
+    $('transaction-table-wrap').setAttribute('aria-busy', 'true');
+    $('transaction-loading').classList.remove('hidden');
+    $('sales-search-clear').classList.toggle('hidden', !q);
+    $('transaction-result-count').textContent = 'Mencari transaksi…';
+    body.innerHTML = '<tr><td colspan="8" class="text-center text-slate-500 py-8"><span class="inline-flex items-center gap-2"><i data-lucide="loader-circle" class="w-4 h-4 animate-spin"></i>Memuat transaksi…</span></td></tr>';
+    if (window.lucide) window.lucide.createIcons();
+
+    try {
+      const response = await fetch('/api/transactions?' + params.toString(), { credentials: 'same-origin', signal: controller.signal });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Transaksi gagal dimuat.');
+      if (requestId !== state.transactionRequestId) return;
+      state.transactions = Array.isArray(result.transactions) ? result.transactions : [];
+      state.transactionTotal = Number(result.total) || 0;
+      state.transactionPages = Number(result.pages) || 0;
+      const total = state.transactionTotal;
+      $('transaction-result-count').textContent = `${total.toLocaleString('id-ID')} transaksi`;
+      $('transaction-page-info').textContent = total ? `Halaman ${result.page} dari ${result.pages} · ${total.toLocaleString('id-ID')} transaksi` : '0 transaksi';
+      $('transaction-prev').disabled = page <= 1;
+      $('transaction-next').disabled = !result.pages || page >= result.pages;
+      body.innerHTML = state.transactions.map((transaction) => {
+        const [statusLabel, statusClass] = transactionStatus(transaction.status);
+        const itemCount = (transaction.items || []).reduce((sum, item) => sum + (Number(item.qty) || 0), 0);
+        const itemSummary = (transaction.items || []).slice(0, 2).map((item) => `${esc(item.name || 'Produk')} ×${Number(item.qty) || 0}`).join(', ');
+        const extra = Math.max(0, (transaction.items || []).length - 2);
+        return `<tr>
+          <td><span class="font-mono text-[11px] font-bold text-agri-800">${esc(transaction.code || transaction.id)}</span><span class="block mt-1 text-[10px] text-slate-400">${transaction.channel === 'offline' ? 'Kasir offline' : 'Pesanan online'}</span></td>
+          <td class="text-[11px] text-slate-500 whitespace-nowrap">${esc(fmtDate(transaction.createdAt, true))}</td>
+          <td><span class="font-semibold text-slate-700">${esc(transaction.customer?.name || 'Pelanggan Umum')}</span><span class="block mt-1 text-[10px] font-mono text-slate-400">${esc(transaction.customer?.phone || '—')}</span></td>
+          <td class="max-w-[240px]"><span class="block truncate text-[11px] text-slate-700" title="${esc(itemSummary)}">${itemSummary || '—'}${extra ? ` <span class="text-agri-700">+${extra} lainnya</span>` : ''}</span><span class="block mt-1 text-[10px] text-slate-400">${itemCount.toLocaleString('id-ID')} item</span></td>
+          <td class="text-right whitespace-nowrap font-mono font-bold">${money(transaction.total)}</td>
+          <td><span class="badge bg-slate-100 text-slate-600">${esc(transaction.paymentLabel || transaction.payment || '—')}</span></td>
+          <td><span class="badge border ${statusClass}">${esc(statusLabel)}</span></td>
+          <td><button type="button" data-transaction-detail="${esc(transaction.id)}" class="whitespace-nowrap rounded-lg border border-agri-200 bg-agri-50 px-2.5 py-1.5 text-[11px] font-bold text-agri-700 hover:bg-agri-100">Detail</button></td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="8" class="text-center text-slate-500 py-8">Transaksi tidak ditemukan</td></tr>';
+      if (window.lucide) window.lucide.createIcons();
+    } catch (error) {
+      if (error.name === 'AbortError' || requestId !== state.transactionRequestId) return;
+      errorBox.textContent = error.message || 'Terjadi kesalahan saat memuat transaksi.';
+      errorBox.classList.remove('hidden');
+      $('transaction-result-count').textContent = 'Pencarian gagal';
+      $('transaction-page-info').textContent = '—';
+      $('transaction-prev').disabled = true;
+      $('transaction-next').disabled = true;
+      body.innerHTML = '<tr><td colspan="8" class="text-center text-rose-600 py-8">Riwayat transaksi gagal dimuat.</td></tr>';
+    } finally {
+      if (requestId === state.transactionRequestId) {
+        $('transaction-loading').classList.add('hidden');
+        $('transaction-table-wrap').setAttribute('aria-busy', 'false');
+      }
+    }
+  }
+
+  function showTransactionDetail(id) {
+    const transaction = state.transactions.find((item) => item.id === id);
+    if (!transaction) return;
+    const [statusLabel, statusClass] = transactionStatus(transaction.status);
+    const items = transaction.items || [];
+    $('transaction-detail-code').textContent = transaction.code || transaction.id;
+    $('transaction-detail-content').innerHTML = `
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="rounded-xl border border-slate-100 p-3"><p class="text-slate-400">Tanggal transaksi</p><p class="mt-1 font-semibold text-slate-800">${esc(fmtDate(transaction.createdAt, true))}</p></div>
+        <div class="rounded-xl border border-slate-100 p-3"><p class="text-slate-400">Pelanggan</p><p class="mt-1 font-semibold text-slate-800">${esc(transaction.customer?.name || 'Pelanggan Umum')}</p><p class="mt-1 text-slate-500">${esc(transaction.customer?.phone || '—')} · ${esc(transaction.customer?.email || '—')}</p>${transaction.customer?.address ? `<p class="mt-1 text-slate-500">${esc(transaction.customer.address)}</p>` : ''}</div>
+      </div>
+      <div class="overflow-x-auto rounded-xl border border-slate-100"><table class="data min-w-[540px]"><thead><tr><th>Produk</th><th class="text-right">Qty</th><th class="text-right">Harga satuan</th><th class="text-right">Subtotal</th></tr></thead><tbody>${items.map((item) => {
+        const qty = Number(item.qty) || 0;
+        const price = Number(item.price) || 0;
+        return `<tr><td><span class="font-semibold text-slate-700">${esc(item.name || item.sku || 'Produk')}</span><span class="block text-[10px] text-slate-400">${esc(item.sku || item.id || '')}</span></td><td class="text-right font-mono">${qty.toLocaleString('id-ID')}</td><td class="text-right font-mono">${money(price)}</td><td class="text-right font-mono font-semibold">${money(Number(item.subtotal) || price * qty)}</td></tr>`;
+      }).join('')}</tbody></table></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="space-y-2 text-xs"><p><span class="text-slate-400">Status transaksi:</span> <span class="badge border ${statusClass}">${esc(statusLabel)}</span></p><p><span class="text-slate-400">Metode pembayaran:</span> <b>${esc(transaction.paymentLabel || transaction.payment || '—')}</b></p><p><span class="text-slate-400">Status pembayaran:</span> <b>${esc(paymentStatusLabel(transaction.paymentStatus))}</b></p><p><span class="text-slate-400">Kasir:</span> <b>${esc(transaction.cashier || '—')}</b></p></div>
+        <div class="space-y-1.5 text-xs sm:text-right"><p><span class="text-slate-500">Subtotal</span><b class="ml-3">${money(transaction.subtotal)}</b></p><p><span class="text-slate-500">Diskon</span><b class="ml-3">${money(transaction.discount)}</b></p><p><span class="text-slate-500">Pajak</span><b class="ml-3">${money(transaction.tax)}</b></p><p><span class="text-slate-500">Ongkos kirim</span><b class="ml-3">${transaction.shipping === null ? 'Tidak dicatat sistem' : money(transaction.shipping)}</b></p><p class="border-t border-slate-100 pt-2 text-sm"><span class="font-bold text-slate-700">Total pembayaran</span><b class="ml-3 text-agri-800">${money(transaction.total)}</b></p></div>
+      </div>
+      <div class="rounded-xl bg-slate-50 p-3 text-xs"><p class="font-bold text-slate-600">Catatan transaksi</p><p class="mt-1 whitespace-pre-wrap text-slate-500">${esc(transaction.note || 'Tidak ada catatan.')}</p></div>`;
+    $('transaction-detail-dialog').showModal();
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  function closeTransactionDetail() {
+    const dialog = $('transaction-detail-dialog');
+    if (dialog?.open) dialog.close();
   }
 
   /* ---------------- Stok ---------------- */
@@ -1284,6 +1436,40 @@
 
     $('ai-question').addEventListener('keydown', (e) => { if (e.key === 'Enter') askAI(); });
 
+    $('sales-search').addEventListener('input', () => {
+      $('sales-search-clear').classList.toggle('hidden', !$('sales-search').value.trim());
+      clearTimeout(state.transactionSearchTimer);
+      state.transactionSearchTimer = setTimeout(() => renderSalesTable(1), 250);
+    });
+    $('sales-search').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { clearTimeout(state.transactionSearchTimer); renderSalesTable(1); }
+    });
+    $('sales-search-clear').addEventListener('click', () => {
+      $('sales-search').value = '';
+      $('sales-search').focus();
+      $('sales-search-clear').classList.add('hidden');
+      renderSalesTable(1);
+    });
+    ['transaction-date-from', 'transaction-date-to', 'transaction-status', 'transaction-payment', 'transaction-min', 'transaction-max']
+      .forEach((id) => $(id).addEventListener('change', () => renderSalesTable(1)));
+    ['transaction-min', 'transaction-max'].forEach((id) => $(id).addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') renderSalesTable(1);
+    }));
+    $('transaction-filter-clear').addEventListener('click', () => {
+      $('sales-search').value = '';
+      ['transaction-date-from', 'transaction-date-to', 'transaction-status', 'transaction-payment', 'transaction-min', 'transaction-max']
+        .forEach((id) => { $(id).value = ''; });
+      $('sales-search-clear').classList.add('hidden');
+      renderSalesTable(1);
+    });
+    $('transaction-prev').addEventListener('click', () => renderSalesTable(Math.max(1, state.transactionPage - 1)));
+    $('transaction-next').addEventListener('click', () => renderSalesTable(Math.min(state.transactionPages, state.transactionPage + 1)));
+    document.body.addEventListener('click', (e) => {
+      const button = e.target.closest('[data-transaction-detail]');
+      if (button) showTransactionDetail(button.dataset.transactionDetail);
+      if (e.target === $('transaction-detail-dialog')) closeTransactionDetail();
+    });
+
     bindEmployeeControls();
 
     window.addEventListener('erp:update', () => {
@@ -1317,8 +1503,9 @@
     if (window.lucide) window.lucide.createIcons();
   }
 
-  window.App = { go, render, refresh, runAI, askAI, saveSettings, resetData, exportCSV, renderSalesTable, renderInventory, state };
+  window.App = { go, render, refresh, runAI, askAI, saveSettings, resetData, exportCSV, renderSalesTable, renderInventory, closeTransactionDetail, state };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+
