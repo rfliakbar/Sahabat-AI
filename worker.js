@@ -664,6 +664,8 @@ export class AuthStore extends DurableObject {
           customer_phone TEXT NOT NULL DEFAULT ''
         )
       `);
+      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_shop_orders_created_at ON shop_orders(created_at DESC)");
+      this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS idx_pos_sales_created_at ON pos_sales(created_at DESC)");
       for (const sql of [
         "ALTER TABLE pos_sales ADD COLUMN customer_id TEXT",
         "ALTER TABLE pos_sales ADD COLUMN customer_name TEXT NOT NULL DEFAULT ''",
@@ -1154,9 +1156,13 @@ export class AuthStore extends DurableObject {
     if (!Array.isArray(inputProducts)) {
       return { ok: false, error: "Data katalog tidak valid." };
     }
+    const existing = new Map((await this.getCatalog()).products.map((product) => [String(product.id), product]));
     const products = inputProducts
       .filter((p) => p && p.id && p.name)
-      .map((p) => ({
+      .map((p) => {
+        const old = existing.get(String(p.id));
+        const rawMin = p.rackMinStock === undefined ? old?.rackMinStock : p.rackMinStock;
+        return {
         id: String(p.id),
         sku: cleanText(p.sku, 60),
         name: cleanText(p.name, 160),
@@ -1167,8 +1173,11 @@ export class AuthStore extends DurableObject {
         weightGrams: Math.max(100, Math.floor(Number(p.weightGrams) || 1000)),
         image: typeof p.image === "string" ? p.image.slice(0, MAX_PRODUCT_IMAGE_LENGTH) : "",
         active: p.active !== false,
+          rackCategory: cleanText(p.rackCategory === undefined ? old?.rackCategory : p.rackCategory, 100),
+          rackMinStock: Number.isFinite(Number(rawMin)) ? Math.max(0, Math.min(1000000, Math.floor(Number(rawMin)))) : 0,
         updatedAt: Date.now(),
-      }));
+        };
+      });
     this.ctx.storage.sql.exec(
       "INSERT OR REPLACE INTO catalog (id, data, updated_at) VALUES (1, ?, ?)",
       JSON.stringify(products),
@@ -2939,6 +2948,61 @@ async function handleApi(request, env, url) {
 
   /* ---------------- Katalog bersama ---------------- */
 
+  if (path === "/api/catalog/rack-settings" && method === "GET") {
+    const { response } = await requireRole(request, env, ["owner"]);
+    if (response) return response;
+    const catalog = await store.getCatalog();
+    return json({
+      updatedAt: catalog.updatedAt,
+      products: catalog.products.map((product) => ({
+        id: product.id,
+        sku: product.sku || "",
+        name: product.name,
+        stock: Math.max(0, Number(product.stock) || 0),
+        rackCategory: product.rackCategory || "",
+        rackMinStock: Math.max(0, Number(product.rackMinStock) || 0),
+      })),
+    });
+  }
+
+  if (path === "/api/catalog/rack-settings" && method === "PUT") {
+    const { user, response } = await requireRole(request, env, ["owner"]);
+    if (response) return response;
+    const body = await readJson(request);
+    if (!Array.isArray(body.assignments) || body.assignments.length > 1000) {
+      return json({ error: "Daftar kategori rak tidak valid." }, 400);
+    }
+    const catalog = await store.getCatalog();
+    const currentIds = new Set(catalog.products.map((product) => String(product.id)));
+    const seenIds = new Set();
+    const assignments = [];
+    for (const item of body.assignments) {
+      const id = String(item?.productId || "");
+      const rackCategory = cleanText(item?.rackCategory, 100);
+      const rackMinStock = Number(item?.rackMinStock);
+      if (!id || !currentIds.has(id)) return json({ error: "Produk kategori rak tidak ditemukan." }, 400);
+      if (seenIds.has(id)) return json({ error: "Produk tercantum lebih dari satu kali." }, 400);
+      if (!Number.isSafeInteger(rackMinStock) || rackMinStock < 0 || rackMinStock > 1000000) {
+        return json({ error: "Minimum stok harus berupa bilangan bulat 0–1.000.000." }, 400);
+      }
+      if (!rackCategory && rackMinStock > 0) return json({ error: "Produk dengan minimum stok harus memiliki kategori rak." }, 400);
+      seenIds.add(id);
+      assignments.push({ id, rackCategory, rackMinStock });
+    }
+    const changes = new Map(assignments.map((item) => [item.id, item]));
+    const result = await store.setCatalog(catalog.products.map((product) => {
+      const assignment = changes.get(String(product.id));
+      return assignment ? { ...product, rackCategory: assignment.rackCategory, rackMinStock: assignment.rackMinStock } : product;
+    }));
+    if (!result.ok) return json({ error: result.error }, 400);
+    await store.log(user, "RACK_SETTINGS_UPDATE", `${assignments.length} produk diperbarui`);
+    return json({ ok: true, products: result.products.map((product) => ({
+      id: product.id,
+      rackCategory: product.rackCategory || "",
+      rackMinStock: Number(product.rackMinStock) || 0,
+    })) });
+  }
+
   if (path === "/api/catalog" && method === "GET") {
     const catalog = await store.getCatalog();
     return json({
@@ -3267,10 +3331,18 @@ async function handleApi(request, env, url) {
     const { user, response } = await requireRole(request, env, ["owner", "warehouse"]);
     if (response) return response;
     const body = await readJson(request);
-    const result = await store.setCatalog(body.products);
+    let products = body.products;
+    if (user.role !== "owner" && Array.isArray(products)) {
+      const current = new Map((await store.getCatalog()).products.map((product) => [String(product.id), product]));
+      products = products.map((product) => {
+        const old = current.get(String(product?.id));
+        return { ...product, rackCategory: old?.rackCategory || "", rackMinStock: Number(old?.rackMinStock) || 0 };
+      });
+    }
+    const result = await store.setCatalog(products);
     if (!result.ok) return json({ error: result.error }, 400);
     await store.log(user, "CATALOG_UPDATE", `${result.products.length} produk`);
-    return json({ ok: true, products: result.products });
+    return json({ ok: true, products: result.products.map((product) => publicProduct(product)) });
   }
 
   /* ---------------- Penjualan Kasir (satu database dengan katalog) ---------------- */
@@ -3282,6 +3354,12 @@ async function handleApi(request, env, url) {
     if (!result.ok) return json({ error: result.error }, 400);
     await store.log(user, "POS_SALE", `${result.sale.invoice || result.sale.id} (${result.sale.total})`);
     return json({ sale: result.sale, duplicate: Boolean(result.duplicate) }, result.duplicate ? 200 : 201);
+  }
+
+  if (path === "/api/transactions" && method === "GET") {
+    const { response } = await requireRole(request, env, ["owner", "cashier"]);
+    if (response) return response;
+    return json(store.listTransactions(url.searchParams));
   }
 
   if (path === "/api/customers" && method === "GET") {
@@ -3514,3 +3592,4 @@ export default {
     return env.ASSETS.fetch(assetRequest);
   },
 };
+

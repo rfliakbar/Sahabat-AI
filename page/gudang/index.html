@@ -226,8 +226,8 @@
                     </p>
                 </div>
             </div>
-            <button onclick="switchTab('replenishment')" class="w-full sm:w-auto px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition whitespace-nowrap flex items-center justify-center gap-1.5">
-                <span>Lihat & Isi Ulang Rak</span>
+            <button onclick="handleUrgentStockNavigation()" class="w-full sm:w-auto px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition whitespace-nowrap flex items-center justify-center gap-1.5">
+                <span id="urgent-shelf-cta-label">Lihat & Isi Ulang Rak</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
         </div>
@@ -379,7 +379,7 @@
         </section>
 
         <!-- =====================================================================
-             TAB 3: DOKUMENTASI INTEGRASI KE SISTEM KASIR (POS)
+             TAB 4: DOKUMENTASI INTEGRASI KE SISTEM KASIR (POS)
         ====================================================================== -->
         <section id="tab-integration" class="hidden space-y-6">
             <div>
@@ -734,6 +734,22 @@ posChannel.postMessage({
         </div>
     </div>
 
+    <!-- MODAL MANAJEMEN KATEGORI RAK -->
+    <div id="rack-category-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="rack-modal-title">
+        <form id="rack-category-form" class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden" onsubmit="saveRackAssignment(event)">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-start justify-between gap-4"><div><h2 id="rack-modal-title" class="font-extrabold text-slate-900">Tambahkan Kategori Rak</h2><p id="rack-modal-description" class="text-xs text-slate-500 mt-1">Pilih jenis rak, produk katalog, dan jumlah minimum stok.</p></div><button type="button" onclick="closeRackAssignmentModal()" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500" aria-label="Tutup"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+            <div class="p-5 space-y-4">
+                <div id="rack-modal-category-wrap"><label for="rack-modal-category" class="block mb-1.5 text-xs font-bold text-slate-700">Jenis Rak</label><input id="rack-modal-category" type="text" maxlength="100" list="rack-category-options" required placeholder="Contoh: Rak Pupuk" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-agri-500"><datalist id="rack-category-options"></datalist></div>
+                <div id="rack-modal-product-fields" class="space-y-4">
+                    <div><label for="rack-product-search" class="block mb-1.5 text-xs font-bold text-slate-700">Cari Produk</label><input id="rack-product-search" type="search" placeholder="Ketik nama produk atau SKU…" class="w-full px-3 py-2.5 mb-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-agri-500"><label for="rack-product-select" class="sr-only">Pilih produk dari katalog</label><select id="rack-product-select" required size="5" class="w-full border border-slate-200 rounded-xl p-2 text-xs focus:outline-none focus:ring-2 focus:ring-agri-500"></select><p class="text-[10px] text-slate-400 mt-1">Produk dipilih dari katalog bersama halaman Gudang, Kasir, dan Toko.</p></div>
+                    <div><label for="rack-modal-minimum" class="block mb-1.5 text-xs font-bold text-slate-700">Jumlah Minimal Stok</label><input id="rack-modal-minimum" type="number" min="0" max="1000000" step="1" required value="5" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-agri-500"></div>
+                </div>
+                <div id="rack-modal-error" class="hidden rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700" role="alert"></div>
+            </div>
+            <div class="px-5 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2"><button type="button" onclick="closeRackAssignmentModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-white">Batal</button><button id="rack-modal-submit" type="submit" class="px-4 py-2 rounded-xl bg-agri-600 hover:bg-agri-700 text-xs font-bold text-white">Simpan</button></div>
+        </form>
+    </div>
+
     <!-- TOAST NOTIFICATION CONTAINER -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
@@ -757,6 +773,8 @@ posChannel.postMessage({
                 shelfMax: 20,
                 shelfMin: 5,
                 shelfCurrent: 14,
+                rackCategory: '',
+                rackMinStock: 0,
                 updatedAt: new Date().toISOString()
             },
             {
@@ -769,6 +787,8 @@ posChannel.postMessage({
                 shelfMax: 25,
                 shelfMin: 6,
                 shelfCurrent: 5, // Sudah menyentuh batas minimal untuk demonstrasi alert
+                rackCategory: '',
+                rackMinStock: 0,
                 updatedAt: new Date().toISOString()
             },
             {
@@ -781,6 +801,8 @@ posChannel.postMessage({
                 shelfMax: 15,
                 shelfMin: 4,
                 shelfCurrent: 11,
+                rackCategory: '',
+                rackMinStock: 0,
                 updatedAt: new Date().toISOString()
             },
             {
@@ -793,6 +815,8 @@ posChannel.postMessage({
                 shelfMax: 6,
                 shelfMin: 2,
                 shelfCurrent: 2, // Sudah menyentuh batas minimal
+                rackCategory: '',
+                rackMinStock: 0,
                 updatedAt: new Date().toISOString()
             }
         ];
@@ -829,6 +853,7 @@ posChannel.postMessage({
 
         let capturedPhotoDataUrl = '';
         let activeMediaStream = null;
+        let isRackAdmin = false;
 
         /**
          * 2. JEMBATAN KONEKSI REAL-TIME KE SISTEM KASIR (POS BRIDGE)
@@ -906,6 +931,8 @@ posChannel.postMessage({
                         shelfMax: old ? old.shelfMax : 20,
                         shelfMin: old ? old.shelfMin : 5,
                         shelfCurrent: old ? Math.min(Number(old.shelfCurrent) || 0, stock) : Math.min(stock, 10),
+                        rackCategory: old ? (old.rackCategory || '') : '',
+                        rackMinStock: old ? (Number(old.rackMinStock) || 0) : 0,
                         updatedAt: old ? old.updatedAt : new Date().toISOString()
                     };
                 });
@@ -1360,14 +1387,234 @@ posChannel.postMessage({
             updateMetricsAndAlerts();
             renderInventory();
             renderReplenishmentTab();
+            renderRackCategories();
             renderLogs();
         }
+
+        let rackModalMode = 'add';
+        let rackOriginalCategory = '';
+
+        function escapeRackHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+        }
+
+        function rackCategories() {
+            return [...new Set(products.map(product => String(product.rackCategory || '').trim()).filter(Boolean))]
+                .sort((a, b) => a.localeCompare(b, 'id-ID'));
+        }
+
+        async function loadRackSettings() {
+            try {
+                const response = await fetch('/api/catalog/rack-settings', { credentials: 'same-origin' });
+                if (response.status === 403 || response.status === 401) return false;
+                if (!response.ok) throw new Error('Gagal memuat kategori rak.');
+                const data = await response.json();
+                const settings = new Map((data.products || []).map(item => [String(item.id), item]));
+                products = products.map(product => {
+                    const setting = settings.get(String(product.id));
+                    return setting ? { ...product, rackCategory: setting.rackCategory || '', rackMinStock: Number(setting.rackMinStock) || 0 } : product;
+                });
+                persistProducts();
+                refreshAllViews();
+                return true;
+            } catch (error) {
+                console.warn('Pengaturan kategori rak belum dapat dimuat:', error);
+                return false;
+            }
+        }
+
+        function renderRackProductOptions(selectedId = '') {
+            const select = document.getElementById('rack-product-select');
+            const query = document.getElementById('rack-product-search').value.toLocaleLowerCase('id-ID').trim();
+            const matching = products.filter(product => `${product.name} ${product.sku}`.toLocaleLowerCase('id-ID').includes(query));
+            select.innerHTML = matching.map(product => `<option value="${escapeRackHtml(product.id)}">${escapeRackHtml(product.name)} · ${escapeRackHtml(product.sku)} · stok ${Number(product.warehouseStock) || 0}${product.rackCategory ? ` · ${escapeRackHtml(product.rackCategory)}` : ''}</option>`).join('');
+            if (selectedId && matching.some(product => String(product.id) === String(selectedId))) select.value = selectedId;
+            if (!matching.length) select.innerHTML = '<option value="">Produk tidak ditemukan</option>';
+        }
+
+        function openRackAssignmentModal(mode = 'add', productId = '', category = '') {
+            const modal = document.getElementById('rack-category-modal');
+            const form = document.getElementById('rack-category-form');
+            form.reset();
+            rackModalMode = mode;
+            rackOriginalCategory = category;
+            const productFields = document.getElementById('rack-modal-product-fields');
+            const categoryWrap = document.getElementById('rack-modal-category-wrap');
+            const productSelect = document.getElementById('rack-product-select');
+            const minimumInput = document.getElementById('rack-modal-minimum');
+            productSelect.disabled = false;
+            productSelect.required = true;
+            minimumInput.required = true;
+            document.getElementById('rack-modal-error').classList.add('hidden');
+            document.getElementById('rack-modal-category').value = category || '';
+            document.getElementById('rack-product-search').value = '';
+            document.getElementById('rack-modal-minimum').value = '5';
+            document.getElementById('rack-modal-submit').textContent = 'Simpan Pengaturan';
+            categoryWrap.classList.remove('hidden');
+            productFields.classList.remove('hidden');
+
+            if (mode === 'rename') {
+                document.getElementById('rack-modal-title').textContent = 'Ubah Nama Kategori Rak';
+                document.getElementById('rack-modal-description').textContent = 'Nama baru diterapkan pada seluruh produk dalam kategori ini.';
+                productFields.classList.add('hidden');
+                productSelect.required = false;
+                minimumInput.required = false;
+                document.getElementById('rack-modal-submit').textContent = 'Simpan Nama';
+            } else if (mode === 'edit-product') {
+                const product = products.find(item => String(item.id) === String(productId));
+                if (!product) return;
+                document.getElementById('rack-modal-title').textContent = 'Ubah Pengaturan Produk';
+                document.getElementById('rack-modal-description').textContent = `Atur kategori rak dan minimum stok untuk ${product.name}.`;
+                document.getElementById('rack-modal-category').value = product.rackCategory || '';
+                document.getElementById('rack-modal-minimum').value = String(Number(product.rackMinStock) || 0);
+                productSelect.disabled = true;
+                renderRackProductOptions(product.id);
+            } else {
+                document.getElementById('rack-modal-title').textContent = 'Tambahkan Produk ke Kategori Rak';
+                document.getElementById('rack-modal-description').textContent = 'Pilih kategori, produk dari katalog, dan jumlah minimum stok.';
+                document.getElementById('rack-modal-submit').textContent = 'Simpan Produk';
+                renderRackProductOptions(productId);
+            }
+            const categories = rackCategories();
+            document.getElementById('rack-category-options').innerHTML = categories.map(name => `<option value="${escapeRackHtml(name)}"></option>`).join('');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeRackAssignmentModal() {
+            const modal = document.getElementById('rack-category-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function saveRackAssignments(assignments, successMessage) {
+            const response = await fetch('/api/catalog/rack-settings', {
+                method: 'PUT',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ assignments })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || 'Kategori rak gagal disimpan.');
+            const settings = new Map((result.products || []).map(item => [String(item.id), item]));
+            products = products.map(product => {
+                const setting = settings.get(String(product.id));
+                return setting ? { ...product, rackCategory: setting.rackCategory || '', rackMinStock: Number(setting.rackMinStock) || 0 } : product;
+            });
+            persistProducts();
+            refreshAllViews();
+            closeRackAssignmentModal();
+            showToast(successMessage, 'success');
+        }
+
+        async function saveRackAssignment(event) {
+            event.preventDefault();
+            const errorBox = document.getElementById('rack-modal-error');
+            errorBox.classList.add('hidden');
+            const category = document.getElementById('rack-modal-category').value.trim();
+            const productId = document.getElementById('rack-product-select').value;
+            const minimum = Number(document.getElementById('rack-modal-minimum').value);
+            try {
+                if (!category) throw new Error('Nama atau jenis rak wajib diisi.');
+                if (rackModalMode === 'rename') {
+                    const assignments = products.filter(product => product.rackCategory === rackOriginalCategory).map(product => ({ productId: product.id, rackCategory: category, rackMinStock: Number(product.rackMinStock) || 0 }));
+                    if (!assignments.length) throw new Error('Kategori rak tidak lagi berisi produk.');
+                    await saveRackAssignments(assignments, `Nama kategori rak diperbarui menjadi ${category}.`);
+                    return;
+                }
+                if (!productId) throw new Error('Pilih produk dari katalog.');
+                if (!Number.isSafeInteger(minimum) || minimum < 0 || minimum > 1000000) throw new Error('Minimum stok harus berupa bilangan bulat 0–1.000.000.');
+                const selectedProduct = products.find(product => String(product.id) === String(productId));
+                if (rackModalMode === 'add' && selectedProduct?.rackCategory && selectedProduct.rackCategory !== category && !confirm(`${selectedProduct.name} saat ini berada di ${selectedProduct.rackCategory}. Pindahkan ke ${category}?`)) return;
+                await saveRackAssignments([{ productId, rackCategory: category, rackMinStock: minimum }], 'Pengaturan kategori rak berhasil disimpan.');
+            } catch (error) {
+                errorBox.textContent = error.message || 'Kategori rak gagal disimpan.';
+                errorBox.classList.remove('hidden');
+            }
+        }
+
+        async function deleteRackCategory(category) {
+            const assigned = products.filter(product => product.rackCategory === category);
+            if (!assigned.length || !confirm(`Hapus kategori “${category}” dari ${assigned.length} produk? Produk tetap ada di katalog.`)) return;
+            try {
+                await saveRackAssignments(assigned.map(product => ({ productId: product.id, rackCategory: '', rackMinStock: 0 })), `Kategori ${category} dihapus dari produk.`);
+            } catch (error) {
+                showToast(error.message || 'Kategori rak gagal dihapus.', 'error');
+            }
+        }
+
+        function renderRackCategories() {
+            const table = document.getElementById('rack-table-body');
+            if (!table) return;
+            if (!isRackAdmin) {
+                table.innerHTML = '';
+                document.getElementById('rack-category-cards').innerHTML = '';
+                document.getElementById('rack-table-empty').classList.add('hidden');
+                document.getElementById('rack-category-empty').classList.add('hidden');
+                return;
+            }
+            const categories = rackCategories();
+            const assigned = products.filter(product => String(product.rackCategory || '').trim());
+            const low = assigned.filter(product => Number(product.warehouseStock) <= Number(product.rackMinStock));
+            document.getElementById('rack-assigned-count').textContent = assigned.length.toLocaleString('id-ID');
+            document.getElementById('rack-category-count').textContent = categories.length.toLocaleString('id-ID');
+            document.getElementById('rack-low-count').textContent = low.length.toLocaleString('id-ID');
+            const lowAlert = document.getElementById('rack-low-alert');
+            const lowBadge = document.getElementById('badge-rack-low');
+            lowBadge.textContent = String(low.length);
+            lowBadge.classList.toggle('hidden', low.length === 0);
+            lowAlert.classList.toggle('hidden', low.length === 0);
+            document.getElementById('rack-low-alert-title').textContent = `${low.length} produk mencapai batas minimum stok`;
+            document.getElementById('rack-low-alert-desc').textContent = low.slice(0, 5).map(product => `${product.name} (${product.warehouseStock}/${product.rackMinStock})`).join(' · ') + (low.length > 5 ? ` · +${low.length - 5} produk lain` : '');
+
+            const selectedCategory = document.getElementById('rack-category-filter').value;
+            document.getElementById('rack-category-filter').innerHTML = '<option value="">Semua jenis rak</option>' + categories.map(name => `<option value="${escapeRackHtml(name)}">${escapeRackHtml(name)}</option>`).join('');
+            if (categories.includes(selectedCategory)) document.getElementById('rack-category-filter').value = selectedCategory;
+            document.getElementById('rack-category-options').innerHTML = categories.map(name => `<option value="${escapeRackHtml(name)}"></option>`).join('');
+
+            const cards = document.getElementById('rack-category-cards');
+            cards.innerHTML = categories.map(category => {
+                const members = assigned.filter(product => product.rackCategory === category);
+                const lowMembers = members.filter(product => Number(product.warehouseStock) <= Number(product.rackMinStock)).length;
+                return `<article class="rounded-xl border border-slate-200 bg-slate-50/70 p-4"><div class="flex items-start justify-between gap-3"><div class="min-w-0"><h4 class="font-bold text-sm text-slate-800 truncate">${escapeRackHtml(category)}</h4><p class="mt-1 text-[11px] text-slate-500">${members.length} produk · ${lowMembers ? `<span class="text-rose-600 font-semibold">${lowMembers} menipis</span>` : '<span class="text-emerald-700 font-semibold">stok aman</span>'}</p></div><span class="rounded-lg bg-agri-100 text-agri-700 p-2"><i data-lucide="warehouse" class="w-4 h-4"></i></span></div><div class="mt-3 flex flex-wrap gap-2"><button type="button" data-rack-action="add" data-rack-category="${escapeRackHtml(category)}" class="text-[10px] font-bold rounded-lg px-2.5 py-1.5 bg-agri-50 text-agri-700 border border-agri-200 hover:bg-agri-100">Tambah produk</button><button type="button" data-rack-action="rename" data-rack-category="${escapeRackHtml(category)}" class="text-[10px] font-bold rounded-lg px-2.5 py-1.5 border border-slate-200 text-slate-600 hover:bg-white">Ubah nama</button><button type="button" data-rack-action="delete" data-rack-category="${escapeRackHtml(category)}" class="text-[10px] font-bold rounded-lg px-2.5 py-1.5 border border-rose-200 text-rose-600 hover:bg-rose-50">Hapus</button></div></article>`;
+            }).join('');
+            document.getElementById('rack-category-empty').classList.toggle('hidden', categories.length > 0);
+
+            const query = document.getElementById('rack-search').value.toLocaleLowerCase('id-ID').trim();
+            const filter = document.getElementById('rack-category-filter').value;
+            let rows = assigned.filter(product => (!filter || product.rackCategory === filter) && `${product.name} ${product.sku} ${product.rackCategory}`.toLocaleLowerCase('id-ID').includes(query));
+            const sort = document.getElementById('rack-sort').value;
+            rows.sort((a, b) => sort === 'stock-asc' ? a.warehouseStock - b.warehouseStock : sort === 'stock-desc' ? b.warehouseStock - a.warehouseStock : sort === 'minimum-desc' ? b.rackMinStock - a.rackMinStock : sort === 'name' ? a.name.localeCompare(b.name, 'id-ID') : a.rackCategory.localeCompare(b.rackCategory, 'id-ID') || a.name.localeCompare(b.name, 'id-ID'));
+            table.innerHTML = rows.map(product => {
+                const isLow = Number(product.warehouseStock) <= Number(product.rackMinStock);
+                return `<tr class="hover:bg-slate-50"><td class="px-5 py-3 font-semibold text-slate-700">${escapeRackHtml(product.rackCategory)}</td><td class="px-5 py-3"><span class="font-semibold text-slate-800">${escapeRackHtml(product.name)}</span><span class="block mt-0.5 text-[10px] text-slate-400 font-mono">${escapeRackHtml(product.sku)}</span></td><td class="px-5 py-3 text-right font-mono font-bold ${isLow ? 'text-rose-600' : 'text-slate-700'}">${Number(product.warehouseStock).toLocaleString('id-ID')}</td><td class="px-5 py-3 text-right font-mono text-slate-600">${Number(product.rackMinStock).toLocaleString('id-ID')}</td><td class="px-5 py-3"><span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold ${isLow ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}"><span class="w-1.5 h-1.5 rounded-full ${isLow ? 'bg-rose-500' : 'bg-emerald-500'}"></span>${isLow ? 'Stok Menipis' : 'Stok Aman'}</span></td><td class="px-5 py-3 text-right"><button type="button" data-rack-action="edit-product" data-product-id="${escapeRackHtml(product.id)}" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px] font-bold text-agri-700 hover:bg-agri-50">Edit</button></td></tr>`;
+            }).join('');
+            document.getElementById('rack-table-empty').classList.toggle('hidden', rows.length > 0);
+            if (window.lucide) lucide.createIcons();
+        }
+
+        document.getElementById('rack-category-cards').addEventListener('click', event => {
+            const button = event.target.closest('[data-rack-action]');
+            if (!button) return;
+            const action = button.dataset.rackAction;
+            if (action === 'add') openRackAssignmentModal('add', '', button.dataset.rackCategory || '');
+            if (action === 'rename') openRackAssignmentModal('rename', '', button.dataset.rackCategory || '');
+            if (action === 'delete') deleteRackCategory(button.dataset.rackCategory || '');
+        });
+        document.getElementById('rack-table-body').addEventListener('click', event => {
+            const button = event.target.closest('[data-rack-action="edit-product"]');
+            if (button) openRackAssignmentModal('edit-product', button.dataset.productId || '');
+        });
+        document.getElementById('rack-product-search').addEventListener('input', () => renderRackProductOptions(document.getElementById('rack-product-select').value));
 
         function updateMetricsAndAlerts() {
             const totalSku = products.length;
             const totalWarehouse = products.reduce((sum, p) => sum + p.warehouseStock, 0);
             const totalShelf = products.reduce((sum, p) => sum + p.shelfCurrent, 0);
             const lowShelfItems = products.filter(p => p.shelfCurrent <= p.shelfMin);
+            const lowRackItems = isRackAdmin ? products.filter(p => String(p.rackCategory || '').trim() && Number(p.warehouseStock) <= Number(p.rackMinStock)) : [];
+            const alertItems = [...new Map(lowShelfItems.concat(lowRackItems).map(product => [product.id, product])).values()];
 
             document.getElementById('stat-total-sku').textContent = totalSku;
             document.getElementById('badge-total-items').textContent = totalSku;
@@ -1379,18 +1626,28 @@ posChannel.postMessage({
             const alertBadge = document.getElementById('badge-alert-count');
             const banner = document.getElementById('urgent-shelf-banner');
 
-            if (lowShelfItems.length > 0) {
-                alertBadge.textContent = lowShelfItems.length;
+            if (alertItems.length > 0) {
+                alertBadge.textContent = alertItems.length;
                 alertBadge.classList.remove('hidden');
 
                 banner.classList.remove('hidden');
-                document.getElementById('banner-alert-badge').textContent = `${lowShelfItems.length} Produk`;
-                const names = lowShelfItems.map(i => i.name).join(', ');
-                document.getElementById('banner-alert-desc').textContent = `Display rak menipis untuk: ${names}. Segera ambil dari gudang untuk mengisi rak.`;
+                document.getElementById('banner-alert-badge').textContent = `${alertItems.length} Produk`;
+                const shelfNames = lowShelfItems.map(item => item.name);
+                const rackNames = lowRackItems.map(item => `${item.name} (${item.warehouseStock}/${item.rackMinStock})`);
+                const reasons = [];
+                if (shelfNames.length) reasons.push(`Display rak menipis: ${shelfNames.slice(0, 4).join(', ')}`);
+                if (rackNames.length) reasons.push(`Stok kategori rak mencapai minimum: ${rackNames.slice(0, 4).join(', ')}`);
+                document.getElementById('banner-alert-desc').textContent = reasons.join('. ') + (alertItems.length > 4 ? ` (+${alertItems.length - 4} produk lain)` : '.');
+                document.getElementById('urgent-shelf-cta-label').textContent = lowRackItems.length ? 'Lihat Kategori Rak' : 'Lihat & Isi Ulang Rak';
             } else {
                 alertBadge.classList.add('hidden');
                 banner.classList.add('hidden');
             }
+        }
+
+        function handleUrgentStockNavigation() {
+            const lowRack = products.some(product => String(product.rackCategory || '').trim() && Number(product.warehouseStock) <= Number(product.rackMinStock));
+            switchTab(lowRack ? 'rack-categories' : 'replenishment');
         }
 
         function renderInventory() {
@@ -1883,18 +2140,31 @@ posChannel.postMessage({
         window.onload = async function() {
             restoreProducts();
             await syncFromBackendCatalog();
+            if (isRackAdmin) await loadRackSettings();
             lucide.createIcons();
             refreshAllViews();
             loadWarehousePrep();
             broadcastCatalogToPOS('WAREHOUSE_BOOT_SYNC');
+            window.setInterval(() => {
+                if (!document.hidden) {
+                    syncFromBackendCatalog().then(() => { if (isRackAdmin) loadRackSettings(); });
+                }
+            }, 30000);
+            window.addEventListener('focus', syncFromBackendCatalog);
         };
     </script>
     <script>
     (function () {
         fetch('/api/auth/me', { credentials: 'same-origin' })
             .then(function (r) { if (!r.ok) throw new Error('unauthorized'); return r.json(); })
-            .then(function (data) {
+            .then(async function (data) {
                 var user = data.user;
+                isRackAdmin = user.role === 'owner';
+                if (isRackAdmin) {
+                    document.getElementById('nav-rack-categories').style.display = '';
+                    await loadRackSettings();
+                    refreshAllViews();
+                }
                 var box = document.createElement('div');
                 box.className = 'fixed top-3 right-3 z-[9999] flex items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 shadow-sm';
                 box.innerHTML = '<div class="text-right leading-tight"><p class="text-[11px] font-bold text-slate-700"></p><p class="text-[10px] text-slate-500"></p></div><button class="ml-1 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-50">Keluar</button>';
@@ -1912,3 +2182,4 @@ posChannel.postMessage({
     </script>
 </body>
 </html>
+
