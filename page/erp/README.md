@@ -36,8 +36,15 @@ Deploy ulang dari root repo: `npx wrangler deploy --name sahabat-ai`.
 
 ## Filter Periode
 
-Preset: **Hari ini, 7 Hari, 30 Hari, Bulan ini, Tahun ini, Semua**.
-Agregasi: **Otomatis / Per Hari / Per Bulan / Per Tahun**.
+Lima filter interaktif:
+
+1. **Hari Ini** — dropdown tanggal; default hari ini, bisa memilih tanggal lampau (label "Kemarin" otomatis untuk H-1).
+2. **7 Hari** — tombol rentang 7 hari terakhir.
+3. **Bulan Ini** — dropdown bulan (November 2026, Oktober 2026, dst.).
+4. **Tahun Ini** — dropdown tahun yang tersedia.
+5. **Tanggal Spesifik** — rentang tanggal mulai–selesai (date range picker).
+
+Agregasi: **Otomatis / Per Hari / Per Bulan / Per Tahun**. Indikator "Periode aktif" dan seluruh KPI/grafik ikut berubah mengikuti filter.
 
 ## Akses & Peran (RBAC)
 

@@ -304,56 +304,76 @@
   /* ------------------------------------------------------------------ */
   /* Filter periode                                                      */
   /* ------------------------------------------------------------------ */
-  function periodRange(preset, granularity) {
+  function parseLocalDate(str) {
+    const [y, m, d] = String(str || '').split('-').map(Number);
+    if (!y || !m || !d) return null;
+    return new Date(y, m - 1, d);
+  }
+
+  function periodRange(preset, granularity, opts = {}) {
     const now = new Date();
-    const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+    const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+    const fmtFull = (d) => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
     let start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let end = todayEnd;
     let label = 'Hari ini';
     let gran = granularity || 'day';
 
     switch (preset) {
-      case 'today':
-        start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        label = 'Hari ini'; gran = 'day';
-        break;
-      case 'yesterday': {
-        start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-        label = 'Kemarin'; gran = 'day';
+      case 'day':
+      case 'today': {
+        const d = parseLocalDate(opts.date) || new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0);
+        end = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59);
+        const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+        if (dateKey(d) === dateKey(now)) label = `Hari ini (${fmtFull(d)})`;
+        else if (dateKey(d) === dateKey(yesterday)) label = `Kemarin (${fmtFull(d)})`;
+        else label = fmtFull(d);
+        gran = 'day';
         break;
       }
       case '7d':
         start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
-        label = '7 hari terakhir'; gran = 'day';
+        end = todayEnd;
+        label = `7 hari terakhir (${fmtFull(start)} – ${fmtFull(end)})`;
+        gran = 'day';
         break;
-      case '30d':
-        start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
-        label = '30 hari terakhir'; gran = 'day';
-        break;
-      case 'month':
-        start = new Date(now.getFullYear(), now.getMonth(), 1);
-        label = 'Bulan ini'; gran = 'day';
-        break;
-      case 'lastmonth': {
-        const d = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-        start = d;
-        label = 'Bulan lalu';
+      case 'month': {
+        const [y, m] = (opts.month || monthKey(now)).split('-').map(Number);
+        const isCurrent = y === now.getFullYear() && (m - 1) === now.getMonth();
+        start = new Date(y, m - 1, 1, 0, 0, 0);
+        end = isCurrent ? todayEnd : new Date(y, m, 0, 23, 59, 59);
+        const monthName = start.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+        label = isCurrent ? `Bulan ini (${monthName})` : monthName;
         gran = 'day';
         break;
       }
-      case 'year':
-        start = new Date(now.getFullYear(), 0, 1);
-        label = 'Tahun ini'; gran = 'month';
-        break;
-      case 'all': {
-        const d = get();
-        const first = d.sales.reduce((m, s) => (!m || s.ts < m ? s.ts : m), null);
-        start = first ? new Date(first) : new Date(now.getFullYear(), 0, 1);
-        label = 'Semua periode'; gran = 'month';
+      case 'year': {
+        const y = Number(opts.year) || now.getFullYear();
+        const isCurrent = y === now.getFullYear();
+        start = new Date(y, 0, 1, 0, 0, 0);
+        end = isCurrent ? todayEnd : new Date(y, 11, 31, 23, 59, 59);
+        label = isCurrent ? `Tahun ini (${y})` : `Tahun ${y}`;
+        gran = 'month';
         break;
       }
-      default:
+      case 'custom': {
+        let s = parseLocalDate(opts.startDate) || new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+        let e = parseLocalDate(opts.endDate) || new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (s > e) { const tmp = s; s = e; e = tmp; }
+        start = new Date(s.getFullYear(), s.getMonth(), s.getDate(), 0, 0, 0);
+        end = new Date(e.getFullYear(), e.getMonth(), e.getDate(), 23, 59, 59);
+        const spanDays = Math.round((end - start) / 86400000);
+        gran = spanDays > 90 ? 'month' : 'day';
+        label = dateKey(start) === dateKey(end) ? fmtFull(start) : `${fmtFull(start)} – ${fmtFull(end)}`;
+        break;
+      }
+      default: {
         start = new Date(now.getFullYear(), now.getMonth(), 1);
-        label = 'Bulan ini';
+        end = todayEnd;
+        label = `Bulan ini (${start.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })})`;
+        gran = 'day';
+      }
     }
     return { start, end, label, gran, preset };
   }

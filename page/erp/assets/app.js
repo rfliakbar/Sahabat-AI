@@ -8,9 +8,15 @@
   const AI = window.AgriERPai;
   const EMP = window.AgriERPEmployees;
 
+  const nowInit = new Date();
   const state = {
     view: 'dashboard',
-    preset: '30d',
+    preset: 'month',
+    selectedDate: D.dateKey(nowInit),
+    selectedMonth: D.monthKey(nowInit),
+    selectedYear: String(nowInit.getFullYear()),
+    customStart: D.dateKey(new Date(nowInit.getFullYear(), nowInit.getMonth(), nowInit.getDate() - 6)),
+    customEnd: D.dateKey(nowInit),
     granularity: 'auto',
     range: null,
     rangeOverride: null,
@@ -225,7 +231,13 @@
       const end = parseLocalDate(state.rangeOverride.to, true);
       if (start && end) return { start, end, from: state.rangeOverride.from, to: state.rangeOverride.to, label: start.toDateString() === end.toDateString() ? start.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : `${start.toLocaleDateString('id-ID')} – ${end.toLocaleDateString('id-ID')}`, gran: state.granularity === 'auto' ? (state.rangeOverride.from.slice(0, 7) === state.rangeOverride.to.slice(0, 7) ? 'day' : 'month') : state.granularity, preset: 'custom' };
     }
-    const r = D.periodRange(state.preset, null);
+    const r = D.periodRange(state.preset, null, {
+      date: state.selectedDate,
+      month: state.selectedMonth,
+      year: state.selectedYear,
+      startDate: state.customStart,
+      endDate: state.customEnd
+    });
     if (state.granularity !== 'auto') r.gran = state.granularity;
     return r;
   }
@@ -1096,17 +1108,168 @@
   }
 
   /* ---------------- Event ---------------- */
-  function bindControls() {
-    document.querySelectorAll('#preset-group [data-preset]').forEach((b) => {
-      b.addEventListener('click', () => {
-        state.preset = b.dataset.preset;
-        state.rangeOverride = null;
-        state.drill = null;
-        document.querySelectorAll('#preset-group [data-preset]').forEach((x) => x.classList.toggle('active', x === b));
-        syncRoute();
-        render();
+  /* ---------------- Filter periode ---------------- */
+  function optionsForDays(earliest) {
+    const out = [];
+    const today = new Date();
+    const todayKey = D.dateKey(today);
+    const yesterdayKey = D.dateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1));
+    const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const stop = new Date(earliest.getFullYear(), earliest.getMonth(), earliest.getDate());
+    while (cursor >= stop) {
+      const key = D.dateKey(cursor);
+      const human = cursor.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+      out.push({ value: key, label: key === todayKey ? 'Hari ini · ' + human : key === yesterdayKey ? 'Kemarin · ' + human : human });
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return out;
+  }
+
+  function optionsForMonths(earliest) {
+    const out = [];
+    const now = new Date();
+    let y = now.getFullYear();
+    let m = now.getMonth();
+    const stopY = earliest.getFullYear();
+    const stopM = earliest.getMonth();
+    while (y > stopY || (y === stopY && m >= stopM)) {
+      out.push({
+        value: `${y}-${String(m + 1).padStart(2, '0')}`,
+        label: new Date(y, m, 1).toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })
       });
+      m -= 1;
+      if (m < 0) { m = 11; y -= 1; }
+    }
+    return out;
+  }
+
+  function optionsForYears(earliest) {
+    const out = [];
+    for (let y = new Date().getFullYear(); y >= earliest.getFullYear(); y--) {
+      out.push({ value: String(y), label: String(y) });
+    }
+    return out;
+  }
+
+  function fillOptions(sel, options, value) {
+    if (!sel) return;
+    sel.innerHTML = options.map((o) => `<option value="${o.value}">${o.label}</option>`).join('');
+    if (value && options.some((o) => o.value === value)) sel.value = value;
+  }
+
+  function setFilterActive(activeEl) {
+    document.querySelectorAll('#preset-group [data-preset]').forEach((el) => {
+      el.classList.toggle('active', el === activeEl);
     });
+  }
+
+  function showCustomBar(show) {
+    const bar = $('custom-range-bar');
+    if (bar) bar.style.display = show ? 'flex' : 'none';
+  }
+
+  function buildFilterBar() {
+    const db = D.get();
+    let earliest = null;
+    db.sales.forEach((s) => {
+      const d = new Date(s.ts);
+      if (!earliest || d < earliest) earliest = d;
+    });
+    if (!earliest) earliest = new Date();
+
+    const earliestKey = D.dateKey(earliest);
+    const todayKey = D.dateKey(new Date());
+
+    fillOptions($('filter-day'), optionsForDays(earliest), state.selectedDate);
+    fillOptions($('filter-month'), optionsForMonths(earliest), state.selectedMonth);
+    fillOptions($('filter-year'), optionsForYears(earliest), state.selectedYear);
+
+    const start = $('custom-start');
+    const end = $('custom-end');
+    if (start) {
+      start.value = state.customStart;
+      start.min = earliestKey;
+      start.max = todayKey;
+    }
+    if (end) {
+      end.value = state.customEnd;
+      end.min = earliestKey;
+      end.max = todayKey;
+    }
+  }
+
+  function bindControls() {
+    buildFilterBar();
+
+    const daySel = $('filter-day');
+    const monthSel = $('filter-month');
+    const yearSel = $('filter-year');
+    const btn7 = document.querySelector('#preset-group [data-preset="7d"]');
+    const btnCustom = $('filter-custom-btn');
+
+    const applyFilter = (preset, activeEl) => {
+      state.preset = preset;
+      state.rangeOverride = null;
+      state.drill = null;
+      setFilterActive(activeEl);
+      syncRoute(true);
+      render();
+    };
+
+    daySel.addEventListener('change', (e) => {
+      state.selectedDate = e.target.value;
+      showCustomBar(false);
+      applyFilter('day', daySel);
+    });
+
+    monthSel.addEventListener('change', (e) => {
+      state.selectedMonth = e.target.value;
+      showCustomBar(false);
+      applyFilter('month', monthSel);
+    });
+
+    yearSel.addEventListener('change', (e) => {
+      state.selectedYear = e.target.value;
+      showCustomBar(false);
+      applyFilter('year', yearSel);
+    });
+
+    btn7.addEventListener('click', () => {
+      showCustomBar(false);
+      applyFilter('7d', btn7);
+    });
+
+    function openCustom() {
+      state.preset = 'custom';
+      state.rangeOverride = null;
+      state.drill = null;
+      setFilterActive(btnCustom);
+      showCustomBar(true);
+      syncRoute(true);
+      render();
+    }
+
+    btnCustom.addEventListener('click', openCustom);
+
+    const syncCustom = () => {
+      const s = $('custom-start').value;
+      const e = $('custom-end').value;
+      if (s) state.customStart = s;
+      if (e) state.customEnd = e;
+      if (state.customStart > state.customEnd) {
+        const tmp = state.customStart;
+        state.customStart = state.customEnd;
+        state.customEnd = tmp;
+        $('custom-start').value = state.customStart;
+        $('custom-end').value = state.customEnd;
+      }
+      openCustom();
+    };
+    $('custom-start').addEventListener('change', syncCustom);
+    $('custom-end').addEventListener('change', syncCustom);
+
+    setFilterActive(monthSel);
+    showCustomBar(false);
 
     $('granularity').addEventListener('change', (e) => {
       state.granularity = e.target.value;
