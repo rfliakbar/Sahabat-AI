@@ -1264,31 +1264,20 @@
 
   /* ---------------- Event ---------------- */
   /* ---------------- Filter periode ---------------- */
-  function optionsForMonths(year) {
-    return Array.from({ length: 12 }, (_, index) => {
-      const month = index + 1;
-      return {
-        value: `${year}-${String(month).padStart(2, '0')}`,
-        label: new Date(Number(year), index, 1).toLocaleDateString('id-ID', { month: 'long' })
-      };
-    });
-  }
-
-  function fillOptions(sel, options, value) {
-    if (!sel) return;
-    sel.innerHTML = options.map((o) => `<option value="${o.value}">${o.label}</option>`).join('');
-    if (value && options.some((o) => o.value === value)) sel.value = value;
-  }
-
   function setFilterActive(activeEl) {
     document.querySelectorAll('#preset-group [data-preset]').forEach((el) => {
-      el.classList.toggle('active', el === activeEl);
+      const active = el === activeEl;
+      el.classList.toggle('active', active);
+      el.setAttribute('aria-pressed', String(active));
     });
   }
 
   function showCustomBar(show) {
     const bar = $('custom-range-bar');
-    if (bar) bar.style.display = show ? 'flex' : 'none';
+    if (bar) {
+      bar.classList.toggle('hidden', !show);
+      bar.style.display = show ? 'flex' : 'none';
+    }
   }
 
   function buildFilterBar() {
@@ -1302,21 +1291,6 @@
 
     const earliestKey = D.dateKey(earliest);
     const todayKey = D.dateKey(new Date());
-
-    const dayInput = $('filter-day');
-    if (dayInput) {
-      dayInput.value = state.selectedDate;
-      dayInput.min = earliestKey;
-      dayInput.max = todayKey;
-    }
-
-    fillOptions($('filter-month'), optionsForMonths(state.selectedYear), state.selectedMonth);
-    const yearLabel = $('period-year-label');
-    if (yearLabel) yearLabel.textContent = state.selectedYear;
-    const previousYear = $('period-year-prev');
-    const nextYear = $('period-year-next');
-    if (previousYear) previousYear.disabled = Number(state.selectedYear) <= earliest.getFullYear();
-    if (nextYear) nextYear.disabled = Number(state.selectedYear) >= new Date().getFullYear();
 
     const start = $('custom-start');
     const end = $('custom-end');
@@ -1335,13 +1309,7 @@
   function bindControls() {
     buildFilterBar();
 
-    const daySel = $('filter-day');
-    const monthSel = $('filter-month');
-    const yearButton = $('filter-year-btn');
-    const previousYear = $('period-year-prev');
-    const nextYear = $('period-year-next');
-    const btn7 = document.querySelector('#preset-group [data-preset="7d"]');
-    const btnCustom = $('filter-custom-btn');
+    const presetButtons = [...document.querySelectorAll('#preset-group [data-preset]')];
 
     const applyFilter = (preset, activeEl) => {
       state.preset = preset;
@@ -1351,41 +1319,6 @@
       syncRoute(true);
       render();
     };
-
-    daySel.addEventListener('change', (e) => {
-      state.selectedDate = e.target.value;
-      showCustomBar(false);
-      applyFilter('day', daySel);
-    });
-
-    monthSel.addEventListener('change', (e) => {
-      state.selectedMonth = e.target.value;
-      state.selectedYear = e.target.value.slice(0, 4);
-      showCustomBar(false);
-      applyFilter('month', monthSel);
-    });
-
-    yearButton.addEventListener('click', () => {
-      showCustomBar(false);
-      applyFilter('year', yearButton);
-    });
-
-    const shiftYear = (offset) => {
-      const selectedMonthNumber = Number(state.selectedMonth.slice(5, 7)) || new Date().getMonth() + 1;
-      state.selectedYear = String(Number(state.selectedYear) + offset);
-      state.selectedMonth = `${state.selectedYear}-${String(selectedMonthNumber).padStart(2, '0')}`;
-      showCustomBar(false);
-      buildFilterBar();
-      const preset = state.preset === 'year' ? 'year' : 'month';
-      applyFilter(preset, preset === 'year' ? yearButton : monthSel);
-    };
-    previousYear.addEventListener('click', () => shiftYear(-1));
-    nextYear.addEventListener('click', () => shiftYear(1));
-
-    btn7.addEventListener('click', () => {
-      showCustomBar(false);
-      applyFilter('7d', btn7);
-    });
 
     function openCustom() {
       state.preset = 'custom';
@@ -1397,7 +1330,17 @@
       render();
     }
 
-    btnCustom.addEventListener('click', openCustom);
+    presetButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const preset = button.dataset.preset;
+        if (preset === 'custom') {
+          openCustom();
+          return;
+        }
+        showCustomBar(false);
+        applyFilter(preset, button);
+      });
+    });
 
     const syncCustom = () => {
       const s = $('custom-start').value;
@@ -1416,7 +1359,7 @@
     $('custom-start').addEventListener('change', syncCustom);
     $('custom-end').addEventListener('change', syncCustom);
 
-    setFilterActive(monthSel);
+    setFilterActive(document.querySelector(`#preset-group [data-preset="${state.preset}"]`) || document.querySelector('#preset-group [data-preset="month"]'));
     showCustomBar(false);
 
     $('granularity').addEventListener('change', (e) => {
@@ -1504,4 +1447,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+
 

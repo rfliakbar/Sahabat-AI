@@ -109,42 +109,38 @@ table tbody tr:hover { background-color: #f4faf5; }
 .overflow-x-auto > table,
 .table-wrap > table.data { min-width: 38rem; }
 
-#preset-group {
-  gap: 0.35rem;
-  padding: 0.35rem;
+.period-segmented {
+  display: inline-grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.2rem;
+  padding: 0.3rem;
   border: 1px solid var(--mertani-line);
-  background: #fff !important;
+  border-radius: 0.9rem;
+  background: #fff;
 }
-#preset-group .chip {
+.period-segmented .chip {
   min-height: 2.35rem;
   border-color: transparent;
   color: #3d5e4b;
   background-color: #f5f9f6;
+  white-space: nowrap;
 }
-#preset-group .chip:hover { background-color: #eaf5ed; }
-#preset-group .chip.active {
+.period-segmented .chip:hover { background-color: #eaf5ed; }
+.period-segmented .chip.active {
   color: #fff;
   background-color: var(--mertani-green) !important;
   border-color: var(--mertani-green) !important;
 }
-.period-date { width: 9.3rem; min-width: 9.3rem; }
-.period-month-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-#filter-month { min-width: 8.4rem; }
-.period-year-step { width: 2.35rem; padding-inline: 0.35rem; font-size: 1.1rem; }
-.period-year-step:disabled { cursor: not-allowed; opacity: 0.4; }
-.period-year-label { gap: 0.35rem; white-space: nowrap; }
+#header-actions { min-width: 0; }
 
 @media (max-width: 680px) {
-  #preset-group { display: grid !important; width: 100%; grid-template-columns: minmax(0, 1fr) auto; }
-  #preset-group > .period-month-control { grid-column: 1 / -1; justify-content: center; }
-  #preset-group > #filter-custom-btn { grid-column: 1 / -1; justify-content: center; }
-  .period-month-control { width: 100%; }
-  .period-month-control #filter-month { flex: 1; min-width: 0; }
-  .period-date { width: 100%; min-width: 0; }
+  #header-actions { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .period-segmented { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .period-segmented [data-preset="custom"] { grid-column: 1 / -1; }
+  .period-segmented .chip { width: 100%; padding-inline: 0.45rem; font-size: 0.75rem; }
+  #granularity { width: 100%; }
+  #header-actions > div:last-child { border-left: 0; padding-left: 0; }
+  #header-actions > div:last-child > button { margin-left: auto; }
   #custom-range-bar { flex-wrap: wrap; }
   #custom-range-bar input { min-width: min(100%, 9rem); flex: 1; }
   .table-wrap,
@@ -156,3 +152,4 @@ table tbody tr:hover { background-color: #f4faf5; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+

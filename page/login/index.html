@@ -29,6 +29,13 @@
   .hide{display:none !important}
   .agri-grad{background:radial-gradient(circle at 20% 15%, #278b4d 0%, #1a482d 45%, #0d2718 100%)}
   .ring{position:absolute;border-radius:9999px;border:1px solid rgba(150,222,175,.25)}
+  body.wms-login > .min-h-screen{display:block!important;min-height:100vh}
+  body.wms-login #brandPanel,body.wms-login #mobileBrand{display:none!important}
+  body.wms-login main{min-height:100vh}
+  body.wms-login #authCard{margin-top:0}
+  body.wms-login #loginForm>button{background:#009345}
+  body.wms-login #loginForm>button:hover{background:#007f3d}
+  body.wms-login .field:focus{border-color:#009345;box-shadow:0 0 0 3px #00934526}
 </style>
 </head>
 <body class="font-sans text-slate-800 antialiased min-h-screen bg-slate-50">
@@ -36,7 +43,7 @@
 <div class="min-h-screen grid lg:grid-cols-2">
 
   <!-- BRAND PANEL -->
-  <aside class="agri-grad text-white relative overflow-hidden p-8 sm:p-12 flex flex-col justify-between hidden lg:flex">
+  <aside id="brandPanel" class="agri-grad text-white relative overflow-hidden p-8 sm:p-12 flex flex-col justify-between hidden lg:flex">
     <div class="ring w-[420px] h-[420px] -right-24 -top-24"></div>
     <div class="ring w-[280px] h-[280px] right-16 bottom-10"></div>
     <div class="ring w-[180px] h-[180px] left-10 bottom-40"></div>
@@ -73,11 +80,17 @@
   <main class="flex items-center justify-center p-5 sm:p-8">
     <div class="w-full max-w-md">
       <!-- mobile brand -->
-      <div class="lg:hidden text-center mb-6">
+      <div id="mobileBrand" class="lg:hidden text-center mb-6">
         <div class="w-13 h-13 inline-flex w-12 h-12 rounded-xl bg-agri-950 items-center justify-center">
           <i data-lucide="sprout" class="w-6 h-6 text-agri-300"></i>
         </div>
         <p class="mt-3 font-extrabold text-lg text-agri-950">Agri<span class="text-agri-600">Suite</span></p>
+      </div>
+
+      <div id="wmsEntryHeading" class="hide mb-5">
+        <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700"><i data-lucide="warehouse" class="w-4 h-4"></i> Akses WMS</span>
+        <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold leading-tight text-slate-900">Manajemen Gudang &amp; Kapasitas Rak Toko Mertani</h1>
+        <p class="mt-2 text-sm leading-relaxed text-slate-600">Masuk dengan akun staf yang memiliki akses ke modul gudang.</p>
       </div>
 
       <!-- sudah login -->
@@ -100,8 +113,8 @@
       </div>
 
       <!-- auth card -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 mt-4">
-        <div class="flex items-center justify-between gap-2">
+      <div id="authCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 mt-4">
+        <div id="authHeading" class="flex items-center justify-between gap-2">
           <div>
             <h2 class="font-extrabold text-agri-950 text-lg">Masuk ke AgriSuite</h2>
             <p class="text-[12px] text-slate-500 mt-0.5">Satu akun untuk belanja atau mengelola toko.</p>
@@ -111,14 +124,14 @@
           </span>
         </div>
 
-        <div class="mt-4 flex gap-1 bg-slate-100 rounded-xl p-1">
+        <div id="authTabs" class="mt-4 flex gap-1 bg-slate-100 rounded-xl p-1">
           <button id="tabLogin" class="tabbtn on">Masuk</button>
           <button id="tabRegister" class="tabbtn">Daftar</button>
         </div>
 
         <!-- LOGIN -->
         <form id="loginForm" class="mt-4 space-y-3">
-          <label class="block">
+          <label id="accountTypeField" class="block">
             <span class="text-[11.5px] font-bold text-slate-600">Jenis akun</span>
             <select id="loginMode" class="field mt-1">
               <option value="staff">Pemilik / Karyawan (ERP)</option>
@@ -174,9 +187,12 @@
           </button>
         </form>
 
-        <div class="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-[11px] text-amber-900 leading-relaxed">
+        <div id="loginHelp" class="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-[11px] text-amber-900 leading-relaxed">
           <b>Akun pemilik:</b> email <span class="font-mono font-bold">admin@tokotani.id</span> · password <span class="font-mono font-bold">admin123</span>.
           Akun kasir/gudang dibuat pemilik lewat <b>Manajemen Karyawan</b>. Customer: daftar akun baru dengan email apa pun.
+        </div>
+        <div id="wmsLoginHelp" class="hide mt-4 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-3 text-xs leading-relaxed text-emerald-900">
+          Gunakan email dan kata sandi akun staf gudang atau pemilik toko. Akses gudang tetap mengikuti hak akses akun Anda.
         </div>
 
         <a href="/" class="mt-3 block text-center text-[11.5px] font-bold text-slate-500 hover:text-agri-700">← Kembali ke beranda</a>
@@ -193,6 +209,19 @@
   const icons = () => window.lucide && window.lucide.createIcons();
   const params = new URLSearchParams(location.search);
   const next = params.get('next') || '';
+  const isWarehouseEntry = /^\/(?:page\/)?gudang(?:\/|$)/.test(next);
+
+  if (isWarehouseEntry) {
+    document.body.classList.add('wms-login');
+    document.title = 'Masuk WMS — Toko Mertani';
+    $('wmsEntryHeading').classList.remove('hide');
+    $('authHeading').classList.add('hide');
+    $('authTabs').classList.add('hide');
+    $('accountTypeField').classList.add('hide');
+    $('loginMode').value = 'staff';
+    $('loginHelp').classList.add('hide');
+    $('wmsLoginHelp').classList.remove('hide');
+  }
 
   function show(el, on) { el.classList.toggle('hide', !on); }
 
@@ -300,8 +329,10 @@
   }
 
   refreshRole();
+  if (isWarehouseEntry) $('loginBtnText').textContent = 'Masuk ke WMS';
   icons();
 })();
 </script>
 </body>
 </html>
+
