@@ -15,8 +15,7 @@
     selectedDate: D.dateKey(nowInit),
     selectedMonth: D.monthKey(nowInit),
     selectedYear: String(nowInit.getFullYear()),
-    customStart: D.dateKey(new Date(nowInit.getFullYear(), nowInit.getMonth(), nowInit.getDate() - 6)),
-    customEnd: D.dateKey(nowInit),
+    specificDate: null,
     granularity: 'auto',
     range: null,
     rangeOverride: null,
@@ -74,6 +73,7 @@
     keuangan: ['Laporan Keuangan', 'Laba rugi, arus biaya, dan rekap bulanan'],
     ai: ['AI Business Insight', 'Insight otomatis dan rekomendasi strategi bisnis'],
     karyawan: ['Manajemen Karyawan', 'Kelola akun kasir & gudang beserta hak aksesnya'],
+    'analitik-ecommerce': ['Analitik E-Commerce', 'Performa dan aktivitas toko online'],
     pengaturan: ['Pengaturan & Integrasi', 'Konfigurasi toko, mesin AI, dan status modul']
   };
 
@@ -84,6 +84,8 @@
     if (state.rangeOverride) {
       url.searchParams.set('from', state.rangeOverride.from);
       url.searchParams.set('to', state.rangeOverride.to);
+    } else if (state.specificDate) {
+      url.searchParams.set('date', state.specificDate);
     }
     if (state.drill) {
       url.searchParams.set('filter', state.drill.type);
@@ -94,6 +96,7 @@
 
   function go(view, options = {}) {
     if (view === 'karyawan' && state.user && state.user.role !== 'owner') view = 'dashboard';
+    if (view === 'analitik-ecommerce' && state.user && state.user.role !== 'owner') view = 'dashboard';
     state.view = view;
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     const target = $('view-' + view);
@@ -110,6 +113,7 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (!options.skipRoute) syncRoute();
     render();
+    if (view === 'analitik-ecommerce' && window.AgriERPAnalytics) window.AgriERPAnalytics.load();
   }
 
   function parseLocalDate(value, end = false) {
@@ -140,6 +144,7 @@
     state.drill = type ? { type, value: String(value), label: label || String(value) } : null;
     const contextRange = range || (type && ['penjualan', 'keuangan', 'stok'].includes(view) ? state.range : null);
     state.rangeOverride = contextRange ? { from: contextRange.from || D.dateKey(contextRange.start), to: contextRange.to || D.dateKey(contextRange.end) } : null;
+    state.specificDate = null;
     go(view);
   }
 
@@ -147,12 +152,18 @@
     const params = new URLSearchParams(window.location.search);
     state.view = 'dashboard';
     state.rangeOverride = null;
+    state.specificDate = null;
     state.drill = null;
     const view = params.get('view');
     if (view && VIEW_META[view]) state.view = view;
     const from = parseLocalDate(params.get('from'));
     const to = parseLocalDate(params.get('to'), true);
     if (from && to && from <= to) state.rangeOverride = { from: params.get('from'), to: params.get('to') };
+    const specificDate = params.get('date');
+    if (!state.rangeOverride && parseLocalDate(specificDate)) {
+      state.specificDate = specificDate;
+      state.preset = 'custom';
+    }
     const filter = params.get('filter');
     const value = params.get('value');
     if (filter && value && ['date', 'category', 'product', 'payment', 'low-stock', 'inventory', 'revenue', 'transactions', 'profit'].includes(filter)) {
@@ -241,12 +252,15 @@
       const end = parseLocalDate(state.rangeOverride.to, true);
       if (start && end) return { start, end, from: state.rangeOverride.from, to: state.rangeOverride.to, label: start.toDateString() === end.toDateString() ? start.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : `${start.toLocaleDateString('id-ID')} – ${end.toLocaleDateString('id-ID')}`, gran: state.granularity === 'auto' ? (state.rangeOverride.from.slice(0, 7) === state.rangeOverride.to.slice(0, 7) ? 'day' : 'month') : state.granularity, preset: 'custom' };
     }
+    if (state.specificDate) {
+      const selected = D.periodRange('day', null, { date: state.specificDate });
+      const date = D.dateKey(selected.start);
+      return { ...selected, from: date, to: date, preset: 'custom' };
+    }
     const r = D.periodRange(state.preset, null, {
       date: state.selectedDate,
       month: state.selectedMonth,
-      year: state.selectedYear,
-      startDate: state.customStart,
-      endDate: state.customEnd
+      year: state.selectedYear
     });
     if (state.granularity !== 'auto') r.gran = state.granularity;
     return r;
@@ -1083,6 +1097,8 @@
       $('user-avatar').textContent = (res.user.name || '?').trim().charAt(0).toUpperCase();
       const nav = $('nav-karyawan');
       if (nav) nav.classList.toggle('hidden', res.user.role !== 'owner');
+      const analyticsNav = $('nav-analitik-ecommerce');
+      if (analyticsNav) analyticsNav.classList.toggle('hidden', res.user.role !== 'owner');
       $('logoutBtn').onclick = async () => {
         try { await EMP.logout(); } catch (e) { /* tetap keluar secara lokal */ }
         location.replace('/login/');
@@ -1272,47 +1288,90 @@
     });
   }
 
-  function showCustomBar(show) {
-    const bar = $('custom-range-bar');
-    if (bar) {
-      bar.classList.toggle('hidden', !show);
-      bar.style.display = show ? 'flex' : 'none';
-    }
+  const calendarMonths = Array.from({ length: 12 }, (_, month) =>
+    new Date(2020, month, 1).toLocaleDateString('id-ID', { month: 'long' })
+  );
+  let calendarCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+  function renderPeriodCalendar() {
+    const monthSelect = $('period-calendar-month');
+    const yearSelect = $('period-calendar-year');
+    const grid = $('period-calendar-grid');
+    if (!monthSelect || !yearSelect || !grid) return;
+
+    const now = new Date();
+    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    if (calendarCursor > thisMonth) calendarCursor = thisMonth;
+    monthSelect.innerHTML = calendarMonths.map((name, index) => `<option value="${index}">${name}</option>`).join('');
+    const yearStart = Math.max(2015, now.getFullYear() - 20);
+    yearSelect.innerHTML = Array.from({ length: now.getFullYear() - yearStart + 1 }, (_, i) => {
+      const year = yearStart + i;
+      return `<option value="${year}">${year}</option>`;
+    }).join('');
+    monthSelect.value = String(calendarCursor.getMonth());
+    yearSelect.value = String(calendarCursor.getFullYear());
+
+    const first = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth(), 1);
+    const gridStart = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay());
+    const selectedKey = state.specificDate || '';
+    const todayKey = D.dateKey(now);
+    grid.innerHTML = Array.from({ length: 42 }, (_, index) => {
+      const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + index);
+      const dateKey = D.dateKey(date);
+      const inMonth = date.getMonth() === calendarCursor.getMonth();
+      const disabled = dateKey > todayKey;
+      const classes = ['period-calendar-day', inMonth ? '' : 'outside-month', dateKey === selectedKey ? 'selected' : '', dateKey === todayKey ? 'today' : '', disabled ? 'future' : ''].filter(Boolean).join(' ');
+      return `<button type="button" class="${classes}" data-calendar-date="${dateKey}" ${disabled ? 'disabled' : ''} aria-pressed="${dateKey === selectedKey}">${date.getDate()}</button>`;
+    }).join('');
+
+    const previous = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1);
+    $('period-calendar-prev').disabled = previous < new Date(yearStart, 0, 1);
+    $('period-calendar-next').disabled = calendarCursor >= thisMonth;
   }
 
-  function buildFilterBar() {
-    const db = D.get();
-    let earliest = null;
-    db.sales.forEach((s) => {
-      const d = new Date(s.ts);
-      if (!earliest || d < earliest) earliest = d;
-    });
-    if (!earliest) earliest = new Date();
+  function closePeriodCalendar() {
+    const popover = $('period-calendar');
+    const button = document.querySelector('#preset-group [data-preset="custom"]');
+    if (!popover || !button) return;
+    popover.classList.add('hidden');
+    button.setAttribute('aria-expanded', 'false');
+    button.classList.remove('calendar-open');
+  }
 
-    const earliestKey = D.dateKey(earliest);
-    const todayKey = D.dateKey(new Date());
+  function togglePeriodCalendar() {
+    const popover = $('period-calendar');
+    const button = document.querySelector('#preset-group [data-preset="custom"]');
+    if (!popover || !button) return;
+    const opening = popover.classList.contains('hidden');
+    if (opening) {
+      const selected = state.specificDate ? parseLocalDate(state.specificDate) : new Date();
+      calendarCursor = new Date(selected.getFullYear(), selected.getMonth(), 1);
+      renderPeriodCalendar();
+      popover.classList.remove('hidden');
+      button.setAttribute('aria-expanded', 'true');
+      button.classList.add('calendar-open');
+    } else closePeriodCalendar();
+  }
 
-    const start = $('custom-start');
-    const end = $('custom-end');
-    if (start) {
-      start.value = state.customStart;
-      start.min = earliestKey;
-      start.max = todayKey;
-    }
-    if (end) {
-      end.value = state.customEnd;
-      end.min = earliestKey;
-      end.max = todayKey;
-    }
+  function chooseSpecificDate(value) {
+    if (!parseLocalDate(value) || value > D.dateKey(new Date())) return;
+    state.specificDate = value;
+    state.preset = 'custom';
+    state.rangeOverride = null;
+    state.drill = null;
+    setFilterActive(document.querySelector('#preset-group [data-preset="custom"]'));
+    closePeriodCalendar();
+    syncRoute(true);
+    render();
   }
 
   function bindControls() {
-    buildFilterBar();
-
     const presetButtons = [...document.querySelectorAll('#preset-group [data-preset]')];
+    const customButton = document.querySelector('#preset-group [data-preset="custom"]');
 
     const applyFilter = (preset, activeEl) => {
       state.preset = preset;
+      state.specificDate = null;
       state.rangeOverride = null;
       state.drill = null;
       setFilterActive(activeEl);
@@ -1320,47 +1379,50 @@
       render();
     };
 
-    function openCustom() {
-      state.preset = 'custom';
-      state.rangeOverride = null;
-      state.drill = null;
-      setFilterActive(btnCustom);
-      showCustomBar(true);
-      syncRoute(true);
-      render();
-    }
-
     presetButtons.forEach((button) => {
       button.addEventListener('click', () => {
         const preset = button.dataset.preset;
         if (preset === 'custom') {
-          openCustom();
+          togglePeriodCalendar();
           return;
         }
-        showCustomBar(false);
+        closePeriodCalendar();
         applyFilter(preset, button);
       });
     });
 
-    const syncCustom = () => {
-      const s = $('custom-start').value;
-      const e = $('custom-end').value;
-      if (s) state.customStart = s;
-      if (e) state.customEnd = e;
-      if (state.customStart > state.customEnd) {
-        const tmp = state.customStart;
-        state.customStart = state.customEnd;
-        state.customEnd = tmp;
-        $('custom-start').value = state.customStart;
-        $('custom-end').value = state.customEnd;
+    $('period-calendar-prev').addEventListener('click', () => {
+      calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1);
+      renderPeriodCalendar();
+    });
+    $('period-calendar-next').addEventListener('click', () => {
+      calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + 1, 1);
+      renderPeriodCalendar();
+    });
+    $('period-calendar-month').addEventListener('change', (event) => {
+      calendarCursor = new Date(calendarCursor.getFullYear(), Number(event.target.value), 1);
+      renderPeriodCalendar();
+    });
+    $('period-calendar-year').addEventListener('change', (event) => {
+      calendarCursor = new Date(Number(event.target.value), calendarCursor.getMonth(), 1);
+      renderPeriodCalendar();
+    });
+    $('period-calendar-grid').addEventListener('click', (event) => {
+      const day = event.target.closest('[data-calendar-date]');
+      if (day && !day.disabled) chooseSpecificDate(day.dataset.calendarDate);
+    });
+    document.addEventListener('click', (event) => {
+      if (!$('period-calendar-wrap').contains(event.target)) closePeriodCalendar();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !$('period-calendar').classList.contains('hidden')) {
+        closePeriodCalendar();
+        customButton.focus();
       }
-      openCustom();
-    };
-    $('custom-start').addEventListener('change', syncCustom);
-    $('custom-end').addEventListener('change', syncCustom);
+    });
 
     setFilterActive(document.querySelector(`#preset-group [data-preset="${state.preset}"]`) || document.querySelector('#preset-group [data-preset="month"]'));
-    showCustomBar(false);
+    renderPeriodCalendar();
 
     $('granularity').addEventListener('change', (e) => {
       state.granularity = e.target.value;
@@ -1410,6 +1472,7 @@
     });
 
     bindEmployeeControls();
+    if (window.AgriERPAnalytics) window.AgriERPAnalytics.init();
 
     window.addEventListener('erp:update', () => {
       $('sidebar-sync-time').textContent = 'Event masuk ' + new Date().toLocaleTimeString('id-ID');

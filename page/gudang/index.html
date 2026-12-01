@@ -117,11 +117,11 @@
         <div>
             <!-- Brand Logo -->
             <div class="p-6 border-b border-agri-800/70 flex items-center justify-between">
-                <div class="flex items-center gap-3">
+                <div class="flex min-w-0 items-center gap-3">
                     <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-sidebar">
-                    <div>
-                        <span class="font-extrabold text-lg tracking-tight block leading-none">Toko Mertani</span>
-                        <span class="text-xs text-agri-300 font-medium">ERP · Kasir · Gudang</span>
+                    <div class="min-w-0">
+                        <span class="block truncate font-extrabold text-lg leading-none tracking-tight">Toko Mertani</span>
+                        <span class="block truncate text-xs font-medium text-agri-300">ERP · Kasir · Gudang</span>
                     </div>
                 </div>
                 <button onclick="toggleMobileMenu()" class="lg:hidden text-agri-300 hover:text-white">
@@ -175,19 +175,8 @@
             </nav>
         </div>
 
-        <!-- Bottom Action: POS Simulator for Testing -->
+        <!-- Bottom account information -->
         <div class="p-4 border-t border-agri-800/70 space-y-3">
-            <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-400/30">
-                <div class="flex items-center gap-2 text-amber-300 text-xs font-semibold mb-2.5">
-                    <i data-lucide="flask-conical" class="w-4 h-4"></i>
-                    <span>Simulasi Transaksi Kasir</span>
-                </div>
-                <button onclick="openPosSimulatorModal()" class="w-full py-2 px-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-lg shadow transition flex items-center justify-center gap-1.5">
-                    <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
-                    Mulai Simulasi
-                </button>
-            </div>
-
             <div class="flex items-center gap-3 px-2 py-1">
                 <div class="w-8 h-8 rounded-full bg-agri-700 flex items-center justify-center font-bold text-xs text-agri-100">SG</div>
                 <div class="text-xs">
@@ -245,51 +234,51 @@
             </div>
 
             <!-- KPI Metrics Cards -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div class="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Jenis Produk</span>
-                        <div class="w-9 h-9 rounded-xl bg-agri-50 text-agri-600 flex items-center justify-center">
+                        <span class="min-w-0 break-words pr-2 text-xs font-semibold uppercase leading-relaxed tracking-wider text-slate-500">Total Jenis Produk</span>
+                        <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-agri-50 text-agri-600">
                             <i data-lucide="boxes" class="w-5 h-5"></i>
                         </div>
                     </div>
-                    <p id="stat-total-sku" class="text-2xl font-extrabold text-slate-900 mt-3 font-mono">0</p>
-                    <p class="text-xs text-agri-600 font-medium mt-1 flex items-center gap-1">
+                    <p id="stat-total-sku" class="mt-3 break-words text-2xl font-extrabold text-slate-900 font-mono">0</p>
+                    <p class="mt-1 flex items-start gap-1 text-xs font-medium leading-relaxed text-agri-600">
                         <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Tampil di Katalog Kasir
                     </p>
                 </div>
 
-                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <div class="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Stok Gudang</span>
-                        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <span class="min-w-0 break-words pr-2 text-xs font-semibold uppercase leading-relaxed tracking-wider text-slate-500">Total Stok Gudang</span>
+                        <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                             <i data-lucide="warehouse" class="w-5 h-5"></i>
                         </div>
                     </div>
-                    <p id="stat-warehouse-stock" class="text-2xl font-extrabold text-slate-900 mt-3 font-mono">0 <span class="text-xs font-sans font-normal text-slate-500">unit</span></p>
-                    <p class="text-xs text-slate-500 mt-1">Cadangan penyimpanan utama</p>
+                    <p id="stat-warehouse-stock" class="mt-3 break-words text-2xl font-extrabold text-slate-900 font-mono">0 <span class="font-sans text-xs font-normal text-slate-500">unit</span></p>
+                    <p class="mt-1 text-xs leading-relaxed text-slate-500">Cadangan penyimpanan utama</p>
                 </div>
 
-                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <div class="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Stok Display Rak</span>
-                        <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                        <span class="min-w-0 break-words pr-2 text-xs font-semibold uppercase leading-relaxed tracking-wider text-slate-500">Stok Display Rak</span>
+                        <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
                             <i data-lucide="layout-grid" class="w-5 h-5"></i>
                         </div>
                     </div>
-                    <p id="stat-shelf-stock" class="text-2xl font-extrabold text-slate-900 mt-3 font-mono">0 <span class="text-xs font-sans font-normal text-slate-500">unit</span></p>
-                    <p class="text-xs text-slate-500 mt-1">Tersedia di rak pajangan toko</p>
+                    <p id="stat-shelf-stock" class="mt-3 break-words text-2xl font-extrabold text-slate-900 font-mono">0 <span class="font-sans text-xs font-normal text-slate-500">unit</span></p>
+                    <p class="mt-1 text-xs leading-relaxed text-slate-500">Tersedia di rak pajangan toko</p>
                 </div>
 
-                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+                <div class="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Perlu Isi Ulang Rak</span>
-                        <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                        <span class="min-w-0 break-words pr-2 text-xs font-semibold uppercase leading-relaxed tracking-wider text-slate-500">Perlu Isi Ulang Rak</span>
+                        <div class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
                             <i data-lucide="bell-ring" class="w-5 h-5"></i>
                         </div>
                     </div>
-                    <p id="stat-low-shelf" class="text-2xl font-extrabold text-amber-600 mt-3 font-mono">0 <span class="text-xs font-sans font-normal text-slate-500">rak</span></p>
-                    <p class="text-xs text-slate-500 mt-1">Display &le; batas minimal rak</p>
+                    <p id="stat-low-shelf" class="mt-3 break-words text-2xl font-extrabold text-amber-600 font-mono">0 <span class="font-sans text-xs font-normal text-slate-500">rak</span></p>
+                    <p class="mt-1 text-xs leading-relaxed text-slate-500">Display &le; batas minimal rak</p>
                 </div>
             </div>
 

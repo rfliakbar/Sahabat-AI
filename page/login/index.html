@@ -36,6 +36,7 @@
   body.wms-login #loginForm>button{background:#009345}
   body.wms-login #loginForm>button:hover{background:#007f3d}
   body.wms-login .field:focus{border-color:#009345;box-shadow:0 0 0 3px #00934526}
+  body.checking-sso #authCard,body.checking-sso #resumeCard{visibility:hidden}
 </style>
 </head>
 <body class="font-sans text-slate-800 antialiased min-h-screen bg-slate-50">
@@ -210,6 +211,37 @@
   const params = new URLSearchParams(location.search);
   const next = params.get('next') || '';
   const isWarehouseEntry = /^\/(?:page\/)?gudang(?:\/|$)/.test(next);
+
+  // Semua modul pada origin ini memakai cookie sesi HttpOnly Path=/ yang sama.
+  // Jika Worker mengarahkan sesi aktif ke halaman login, lanjutkan ke tujuan aman tanpa meminta kredensial lagi.
+  const moduleTarget = (() => {
+    if (!next.startsWith('/') || next.startsWith('//')) return null;
+    try {
+      const target = new URL(next, location.origin);
+      if (target.origin !== location.origin) return null;
+      const rules = [
+        [/^\/page\/erp(?:\/|$)|^\/erp(?:\/|$)|^\/page\/admin(?:\/|$)|^\/admin(?:\/|$)|^\/page\/analytics(?:\/|$)/, ['owner']],
+        [/^\/page\/kasir(?:\/|$)|^\/kasir(?:\/|$)/, ['owner', 'cashier']],
+        [/^\/page\/gudang(?:\/|$)|^\/gudang(?:\/|$)/, ['owner', 'warehouse']]
+      ];
+      const rule = rules.find(([pattern]) => pattern.test(target.pathname));
+      return rule ? { url: target, roles: rule[1] } : null;
+    } catch (error) { return null; }
+  })();
+
+  if (moduleTarget) {
+    document.body.classList.add('checking-sso');
+    fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => {
+        const user = result && result.user;
+        if (user && moduleTarget.roles.includes(user.role)) {
+          location.replace(moduleTarget.url.pathname + moduleTarget.url.search + moduleTarget.url.hash);
+        }
+      })
+      .catch(() => {})
+      .finally(() => document.body.classList.remove('checking-sso'));
+  }
 
   if (isWarehouseEntry) {
     document.body.classList.add('wms-login');

@@ -74,6 +74,7 @@
         <a href="#" data-view="keuangan" class="nav-link"><i data-lucide="landmark" class="w-4 h-4"></i> Laporan Keuangan</a>
         <a href="#" data-view="ai" class="nav-link"><i data-lucide="sparkles" class="w-4 h-4"></i> AI Business Insight</a>
         <a href="#" data-view="karyawan" id="nav-karyawan" class="nav-link hidden"><i data-lucide="users" class="w-4 h-4"></i> Manajemen Karyawan</a>
+        <a href="#" data-view="analitik-ecommerce" id="nav-analitik-ecommerce" class="nav-link hidden"><i data-lucide="chart-no-axes-combined" class="w-4 h-4"></i> Analitik E-Commerce</a>
       </nav>
 
       <p class="text-[10px] uppercase tracking-widest text-agri-400 font-bold px-2 mt-6 mb-2">Integrasi</p>
@@ -118,7 +119,23 @@
           <button type="button" data-preset="7d" class="chip" aria-pressed="false">7 Hari</button>
           <button type="button" data-preset="month" class="chip active" aria-pressed="true">Bulan Ini</button>
           <button type="button" data-preset="year" class="chip" aria-pressed="false">Tahun Ini</button>
-          <button type="button" data-preset="custom" class="chip" aria-pressed="false">Tanggal Spesifik</button>
+          <div id="period-calendar-wrap" class="period-calendar-wrap">
+            <button type="button" data-preset="custom" class="chip calendar-trigger" aria-pressed="false" aria-expanded="false" aria-haspopup="dialog" aria-controls="period-calendar">
+              <i data-lucide="calendar-days" class="h-3.5 w-3.5" aria-hidden="true"></i> Tanggal Spesifik
+            </button>
+            <div id="period-calendar" class="period-calendar-popover hidden" role="dialog" aria-label="Pilih tanggal spesifik">
+              <div class="period-calendar-header">
+                <button id="period-calendar-prev" type="button" class="period-calendar-nav" aria-label="Bulan sebelumnya">‹</button>
+                <label class="sr-only" for="period-calendar-month">Bulan</label>
+                <select id="period-calendar-month" aria-label="Pilih bulan"></select>
+                <label class="sr-only" for="period-calendar-year">Tahun</label>
+                <select id="period-calendar-year" aria-label="Pilih tahun"></select>
+                <button id="period-calendar-next" type="button" class="period-calendar-nav" aria-label="Bulan berikutnya">›</button>
+              </div>
+              <div class="period-calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+              <div id="period-calendar-grid" class="period-calendar-grid" role="grid" aria-label="Tanggal"></div>
+            </div>
+          </div>
         </div>
 
         <select id="granularity" aria-label="Agregasi grafik" class="text-xs font-semibold bg-white border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-agri-500">
@@ -150,20 +167,6 @@
           </button>
         </div>
       </div>
-    </div>
-    <div id="custom-range-bar" class="max-w-[1600px] mx-auto px-4 sm:px-6 pb-2.5 flex-wrap items-center gap-2 text-xs" style="display:none">
-      <span class="font-semibold text-slate-600 flex items-center gap-1">
-        <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-agri-700"></i> Rentang Tanggal:
-      </span>
-      <label class="inline-flex items-center gap-1.5 bg-slate-100 rounded-xl px-2.5 py-1 border border-slate-200">
-        <span class="text-[11px] font-semibold text-slate-500">Dari</span>
-        <input type="date" id="custom-start" class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none">
-      </label>
-      <span class="text-slate-400">–</span>
-      <label class="inline-flex items-center gap-1.5 bg-slate-100 rounded-xl px-2.5 py-1 border border-slate-200">
-        <span class="text-[11px] font-semibold text-slate-500">Sampai</span>
-        <input type="date" id="custom-end" class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none">
-      </label>
     </div>
     <div class="max-w-[1600px] mx-auto px-4 sm:px-6 pb-2 -mt-1">
       <p class="text-[11px] text-slate-500 flex items-center gap-1.5">
@@ -567,6 +570,41 @@
     <!-- ================================================================
          VIEW: MANAJEMEN KARYAWAN (OWNER)
     ================================================================= -->
+    <section id="view-analitik-ecommerce" class="view space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-extrabold text-agri-950">Analitik E-Commerce</h1>
+          <p class="mt-1 text-[12.5px] text-slate-500">Data toko online dari backend SahabatAI, terpisah dari transaksi kasir dan menggunakan data pengunjung aktual.</p>
+          <p id="ecom-analytics-range" class="mt-1 text-[11px] text-slate-400"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="sr-only" for="ecom-analytics-period">Rentang analitik</label>
+          <select id="ecom-analytics-period" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12.5px] font-semibold focus:outline-none focus:ring-2 focus:ring-agri-300">
+            <option value="today">Hari ini</option><option value="7d">7 hari terakhir</option><option value="30d" selected>30 hari terakhir</option><option value="month">Bulan ini</option>
+          </select>
+          <button id="ecom-analytics-refresh" type="button" class="flex items-center gap-1.5 rounded-xl bg-agri-700 px-3 py-2 text-[12.5px] font-extrabold text-white transition hover:bg-agri-800"><i data-lucide="refresh-cw" class="h-3.5 w-3.5"></i> Muat ulang</button>
+        </div>
+      </div>
+      <div id="ecom-analytics-notice" class="hidden" role="status" aria-live="polite"></div>
+      <div id="ecom-analytics-kpi" class="grid grid-cols-2 gap-3 xl:grid-cols-4"></div>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="card min-w-0 p-4"><div class="flex flex-wrap items-center justify-between gap-2"><h2 class="text-[13px] font-extrabold text-agri-950">Tren kunjungan &amp; pesanan</h2><span class="badge bg-slate-100 text-slate-600">Harian · WIB</span></div><div id="ecom-analytics-trend" class="mt-4 flex h-44 items-end gap-2 overflow-x-auto"></div></div>
+        <div class="card min-w-0 p-4"><h2 class="text-[13px] font-extrabold text-agri-950">Sumber kunjungan &amp; perangkat</h2><div id="ecom-analytics-sources" class="mt-3 space-y-2"></div></div>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="card min-w-0 p-4"><h2 class="text-[13px] font-extrabold text-agri-950">Produk paling dilihat</h2><div id="ecom-analytics-top-viewed" class="mt-3 space-y-2"></div></div>
+        <div class="card min-w-0 p-4"><h2 class="text-[13px] font-extrabold text-agri-950">Produk masuk keranjang</h2><div id="ecom-analytics-top-added" class="mt-3 space-y-2"></div></div>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="card min-w-0 p-4"><h2 class="text-[13px] font-extrabold text-agri-950">Engagement pengunjung</h2><div id="ecom-analytics-engagement" class="mt-3 grid grid-cols-2 gap-2"></div></div>
+        <div class="card min-w-0 p-4"><h2 class="text-[13px] font-extrabold text-agri-950">Pengiriman (RajaOngkir)</h2><div id="ecom-analytics-shipping" class="mt-3 space-y-2"></div></div>
+      </div>
+      <div class="grid gap-4 md:grid-cols-2">
+        <div class="card min-w-0 p-4"><h2 class="text-[13px] font-extrabold text-agri-950">Halaman paling dikunjungi</h2><div id="ecom-analytics-pages" class="mt-3 space-y-2"></div></div>
+        <div class="card min-w-0 p-4"><h2 class="text-[13px] font-extrabold text-agri-950">Status &amp; pembayaran online</h2><div id="ecom-analytics-status" class="mt-3 grid grid-cols-2 gap-2"></div></div>
+      </div>
+    </section>
+
     <section id="view-karyawan" class="view space-y-6">
       <div class="card p-5">
         <div class="flex flex-wrap items-start justify-between gap-2">
@@ -725,6 +763,7 @@
 <script src="assets/data.js"></script>
 <script src="assets/ai.js"></script>
 <script src="assets/employees.js"></script>
+<script src="assets/ecommerce-analytics.js"></script>
 <script src="assets/app.js"></script>
 </body>
 </html>
