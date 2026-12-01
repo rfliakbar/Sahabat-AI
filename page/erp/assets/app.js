@@ -68,7 +68,7 @@
   /* Navigasi                                                            */
   /* ------------------------------------------------------------------ */
   const VIEW_META = {
-    dashboard: ['Dashboard', 'Ringkasan terpadu aktivitas kasir, gudang, dan keuangan'],
+    dashboard: ['Dashboard', ''],
     penjualan: ['Penjualan & Kasir', 'Analisis transaksi, kategori, dan kinerja kasir'],
     stok: ['Stok & Gudang', 'Inventori, pergerakan barang, dan rekomendasi restock'],
     keuangan: ['Laporan Keuangan', 'Laba rugi, arus biaya, dan rekap bulanan'],
@@ -101,7 +101,10 @@
     document.querySelectorAll('.nav-link[data-view]').forEach((a) => a.classList.toggle('active', a.dataset.view === view));
     const meta = VIEW_META[view] || VIEW_META.dashboard;
     $('page-title').textContent = meta[0];
-    $('page-subtitle').textContent = meta[1];
+    const subtitle = meta[1] || '';
+    $('page-subtitle').textContent = subtitle;
+    if (subtitle) $('page-subtitle').removeAttribute('hidden');
+    else $('page-subtitle').setAttribute('hidden', '');
     $('breadcrumb-current').textContent = meta[0];
     if (window.innerWidth < 1024) $('sidebar').classList.add('-translate-x-full');
     window.scrollTo({ top: 0, behavior: 'smooth' });
