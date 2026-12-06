@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kasir Toko Mertani — Penjualan & Operasional</title>
+    <title>Kasir Toko Mertani - Penjualan & Operasional</title>
+    <meta name="description" content="Kasir Toko Mertani: proses penjualan, keranjang, pembayaran, dan sinkronisasi stok gudang secara real-time.">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -57,33 +58,86 @@
             height: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: #f3f8f4;
+            background: #f5f8f6;
         }
         ::-webkit-scrollbar-thumb {
-            background: #91cba7;
+            background: #c4edd2;
             border-radius: 9999px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #009345;
+            background: #38ab63;
         }
 
-        .agri-bg {
-            background-color: #f6faf7;
-            background-image: radial-gradient(#00934510 1px, transparent 1px);
-            background-size: 20px 20px;
+        :focus-visible {
+            outline: 2px solid #15803d;
+            outline-offset: 2px;
         }
 
-        @keyframes pulse-ring {
-            0% { transform: scale(0.8); opacity: 0.8; }
-            100% { transform: scale(2.1); opacity: 0; }
+        button:not(:disabled),
+        [role="button"],
+        a[href],
+        select,
+        label[for] {
+            cursor: pointer;
         }
-        .pulse-dot::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            border-radius: 9999px;
-            background-color: #22c55e;
-            animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+
+        button:disabled,
+        select:disabled {
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 1023px) {
+            button,
+            a[href],
+            select,
+            input[type="text"],
+            input[type="number"],
+            input[type="search"],
+            textarea {
+                min-height: 44px;
+            }
+            button,
+            a[href],
+            select {
+                min-width: 44px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+
+        .sidebar-link {
+            display: flex;
+            width: 100%;
+            align-items: center;
+            gap: .65rem;
+            border-radius: .6rem;
+            padding: .6rem .75rem;
+            font-size: .8125rem;
+            font-weight: 600;
+            color: #cfe9db;
+            text-align: left;
+            transition: background-color .15s ease, color .15s ease;
+        }
+        .sidebar-link:hover {
+            background: rgba(255, 255, 255, .08);
+            color: #ffffff;
+        }
+        .sidebar-link.is-active {
+            background: #ffffff;
+            color: #1e5835;
+            font-weight: 700;
+        }
+        .sidebar-link.is-active svg {
+            color: #216e3f;
         }
 
         @media print {
@@ -102,275 +156,396 @@
                 border: none !important;
             }
         }
-</style>
+    </style>
     <link rel="stylesheet" href="/page/erp/assets/mertani-brand.css">
+    <style>
+        /* Hijau aksi yang lebih gelap khusus halaman kasir agar teks putih tetap lolos kontras AA. */
+        .bg-agri-600,
+        .bg-agri-700 {
+            background-color: #007a3a !important;
+        }
+        #btn-checkout:disabled {
+            background-color: #e2e8f0 !important;
+            color: #475569 !important;
+        }
+    </style>
 </head>
-<body class="agri-bg text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+<body class="bg-[#f5f8f6] text-slate-800 font-sans antialiased min-h-screen">
 
-    <!-- =========================================================================
-         TOP NAVIGATION BAR (SAAS HEADER)
-    ========================================================================== -->
-    <header class="bg-agri-950 text-white px-4 sm:px-6 py-3 sticky top-0 z-30 shadow-md border-b border-agri-800">
-        <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
-            <!-- Brand & Module Title -->
-            <div class="flex items-center gap-3">
-                <a href="/" class="flex items-center"><img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-mobile"></a>
+    <!-- Overlay sidebar (mobile) -->
+    <div id="sidebar-overlay" class="fixed inset-0 z-40 hidden bg-slate-900/40 lg:hidden" onclick="closeSidebar()"></div>
+
+    <div class="flex min-h-screen">
+
+        <!-- =====================================================================
+             SIDEBAR: NAVIGASI FITUR KASIR
+        ====================================================================== -->
+        <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-agri-900 text-white flex flex-col -translate-x-full lg:translate-x-0 lg:static lg:z-auto transition-transform duration-200 ease-out">
+            <div class="px-5 py-5 flex items-center gap-3 border-b border-white/10">
+                <a href="/" class="flex items-center" aria-label="Kembali ke beranda Toko Mertani">
+                    <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" width="44" height="44" class="mertani-logo mertani-logo-sidebar">
+                </a>
                 <div>
-                    <h1 class="font-extrabold text-lg tracking-tight leading-none">Toko Mertani</h1>
-                    <p class="text-[10.5px] text-agri-300 mt-1">ERP · Kasir · Gudang</p>
+                    <p class="font-extrabold text-base leading-none tracking-tight">Toko <span class="text-agri-300">Mertani</span></p>
+                    <p class="text-[10.5px] text-agri-300 mt-1">ERP &middot; Kasir &middot; Gudang</p>
                 </div>
-            </div>
-
-            <!-- Live Warehouse Sync Status & History Button -->
-            <div class="flex items-center gap-2.5 sm:gap-4">
-                <!-- Sync Indicator -->
-                <div class="flex items-center gap-2 bg-agri-900/90 border border-agri-700/70 px-3 py-1.5 rounded-xl">
-                    <span class="relative flex h-2.5 w-2.5">
-                        <span class="pulse-dot relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
-                    </span>
-                    <div class="text-xs">
-                        <span id="sync-status-label" class="font-semibold text-emerald-300 block leading-none">Gudang Terhubung</span>
-                        <span id="sync-last-time" class="text-[10px] text-agri-300 font-mono">Sinkron Real-Time</span>
-                    </div>
-                    <button onclick="requestWarehouseCatalog()" title="Minta Ulang Data Terbaru dari Gudang" class="ml-1 p-1 rounded-lg hover:bg-agri-800 text-agri-200 hover:text-white transition">
-                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                    </button>
-                </div>
-
-                <!-- Transaction History Button -->
-                <button onclick="openHistoryModal()" class="px-3 py-2 bg-agri-800 hover:bg-agri-700 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5 border border-agri-700">
-                    <i data-lucide="receipt" class="w-4 h-4 text-agri-300"></i>
-                    <span class="hidden sm:inline">Riwayat Transaksi</span>
-                    <span id="tx-history-count" class="bg-agri-600 text-white font-mono text-[11px] px-1.5 py-0.2 rounded-full">0</span>
+                <button onclick="closeSidebar()" class="lg:hidden ml-auto p-1.5 rounded-lg hover:bg-white/10" aria-label="Tutup menu">
+                    <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
-        </div>
-    </header>
 
-    <nav class="bg-white border-b border-slate-200 px-4 sm:px-6 py-2 sticky top-[68px] z-20">
-        <div class="max-w-[1600px] mx-auto flex gap-2 overflow-x-auto">
-            <button onclick="showCashierTab('pos')" data-cashier-tab="pos" class="cashier-tab px-4 py-2 rounded-lg text-xs font-bold bg-agri-700 text-white">POS</button>
-            <button onclick="showCashierTab('crm')" data-cashier-tab="crm" class="cashier-tab px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">CRM & Broadcast</button>
-            <button onclick="showCashierTab('customers')" data-cashier-tab="customers" class="cashier-tab px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Database Pelanggan</button>
-            <button onclick="showCashierTab('orders')" data-cashier-tab="orders" class="cashier-tab px-4 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">Status Pesanan (Online)</button>
-        </div>
-    </nav>
-
-    <!-- =========================================================================
-         MAIN SPLIT WORKSPACE: KIRI (KATALOG VISUAL) & KANAN (CRM + KERANJANG POS)
-    ========================================================================== -->
-    <main id="cashier-pos-panel" class="flex-1 max-w-[1600px] w-full mx-auto p-4 sm:p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-        <!-- =====================================================================
-             KOLOM KIRI (7 KOLOM): SCANNER BARCODE & KATALOG VISUAL PRODUK
-        ====================================================================== -->
-        <section class="lg:col-span-7 xl:col-span-8 space-y-4">
-            
-            <!-- Scan Barcode / Quick Search Bar -->
-            <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm space-y-3">
-                <div class="flex flex-col sm:flex-row gap-2.5">
-                    <!-- Barcode / SKU Direct Scan Input -->
-                    <form onsubmit="handleBarcodeScan(event)" class="relative flex-1">
-                        <i data-lucide="scan-barcode" class="w-4 h-4 text-agri-600 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="barcode-scan-input" placeholder="Scan Kode Khusus / SKU lalu tekan Enter (Contoh: BNH-PADI-32)..." class="w-full pl-10 pr-20 py-2.5 text-sm font-mono bg-agri-50/60 border border-agri-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500 focus:bg-white transition">
-                        <button type="submit" class="absolute right-1.5 top-1/2 -translate-y-1/2 px-2.5 py-1 bg-agri-600 hover:bg-agri-700 text-white text-xs font-bold rounded-lg transition">
-                            Tambah
-                        </button>
-                    </form>
-
-                    <!-- Filter Visual Catalog -->
-                    <div class="relative sm:w-64">
-                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="catalog-search-input" oninput="renderCatalog()" placeholder="Cari nama produk..." class="w-full pl-9 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500 focus:bg-white transition">
-                    </div>
-                </div>
-
-                <!-- Category Filter Pills -->
-                <div class="flex items-center justify-between flex-wrap gap-2 pt-1">
-                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1">
-                        <button onclick="setCatalogFilter('all')" id="cat-all" class="cat-pill px-3 py-1 rounded-full text-xs font-bold bg-agri-600 text-white transition">Semua Produk</button>
-                        <button onclick="setCatalogFilter('available')" id="cat-available" class="cat-pill px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Stok Rak Tersedia</button>
-                        <button onclick="setCatalogFilter('low')" id="cat-low" class="cat-pill px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Stok Menipis</button>
-                    </div>
-                    <span class="text-[11px] text-slate-500 flex items-center gap-1">
-                        <i data-lucide="info" class="w-3.5 h-3.5 text-agri-600"></i> Klik kartu produk untuk masuk ke keranjang
-                    </span>
-                </div>
-            </div>
-
-            <!-- Visual Catalog Grid (Moka POS Style) -->
-            <div id="visual-catalog-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5">
-                <!-- Populated dynamically via JS -->
-            </div>
-        </section>
-
-        <!-- =====================================================================
-             KOLOM KANAN (5 KOLOM): IDENTIFIKASI PELANGGAN (CRM) & CHECKOUT KASIR
-        ====================================================================== -->
-        <aside class="lg:col-span-5 xl:col-span-4 bg-white rounded-2xl border border-slate-200/90 shadow-md overflow-hidden sticky top-20 flex flex-col">
-            
-            <!-- STEP 1: IDENTIFIKASI PELANGGAN (CRM) -->
-            <div class="p-4 bg-earth-50 border-b border-earth-200 space-y-2.5">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                        <i data-lucide="user-check" class="w-4 h-4 text-agri-600"></i> 1. Identifikasi Pelanggan (CRM)
-                    </span>
-                    <button onclick="openCrmModal()" class="text-xs font-bold text-agri-700 hover:text-agri-900 underline flex items-center gap-1">
-                        <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Member / Daftar Baru
+            <nav class="flex-1 px-3 py-4 overflow-y-auto" aria-label="Menu kasir">
+                <p class="px-2 mb-2 text-[10px] font-bold uppercase tracking-widest text-agri-300">Menu Kasir</p>
+                <div class="space-y-1">
+                    <button onclick="showCashierTab('pos')" data-cashier-tab="pos" class="cashier-tab sidebar-link is-active" aria-current="page">
+                        <i data-lucide="scan-line" class="w-4 h-4"></i>
+                        <span>Kasir (POS)</span>
+                    </button>
+                    <button onclick="showCashierTab('crm')" data-cashier-tab="crm" class="cashier-tab sidebar-link">
+                        <i data-lucide="message-circle" class="w-4 h-4"></i>
+                        <span>CRM &amp; Broadcast</span>
+                    </button>
+                    <button onclick="showCashierTab('customers')" data-cashier-tab="customers" class="cashier-tab sidebar-link">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        <span>Database Pelanggan</span>
+                    </button>
+                    <button onclick="showCashierTab('orders')" data-cashier-tab="orders" class="cashier-tab sidebar-link">
+                        <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                        <span>Status Pesanan</span>
+                    </button>
+                    <button onclick="openHistoryModal(); closeSidebar()" class="sidebar-link">
+                        <i data-lucide="receipt-text" class="w-4 h-4"></i>
+                        <span>Riwayat Transaksi</span>
+                        <span id="sidebar-tx-count" class="ml-auto rounded-full bg-agri-700 px-1.5 py-0.5 font-mono text-[10px] font-bold text-agri-100">0</span>
                     </button>
                 </div>
+            </nav>
 
-                <!-- Selected Customer Card -->
-                <div id="selected-customer-card" class="bg-white p-3 rounded-xl border border-earth-200 flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div id="crm-avatar" class="w-9 h-9 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center font-bold text-xs flex-shrink-0">
-                            UM
-                        </div>
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-1.5">
-                                <p id="crm-name" class="text-xs font-bold text-slate-900 truncate">Pelanggan Umum (Lewati)</p>
-                                <span id="crm-badge" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded">Member</span>
-                            </div>
-                            <p id="crm-phone" class="text-[11px] text-slate-500 font-mono truncate">Tanpa diskon khusus member</p>
-                        </div>
-                    </div>
-                    <button onclick="openCrmModal()" class="px-2.5 py-1.5 bg-agri-50 hover:bg-agri-100 text-agri-700 text-xs font-bold rounded-lg border border-agri-200 flex-shrink-0">
-                        Pilih
-                    </button>
-                </div>
-            </div>
-
-            <!-- STEP 2: DAFTAR ITEM TRANSAKSI (KERANJANG) -->
-            <div class="p-4 flex-1 flex flex-col justify-between space-y-4">
-                <div>
-                    <div class="flex items-center justify-between mb-2.5">
-                        <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                            <i data-lucide="shopping-bag" class="w-4 h-4 text-agri-600"></i> 2. Detail Pesanan (<span id="cart-item-count">0</span>)
-                        </span>
-                        <button onclick="clearCart()" id="btn-clear-cart" class="text-xs text-rose-600 hover:text-rose-800 font-semibold hidden">
-                            Kosongkan
+            <div class="px-3 pb-3 space-y-2">
+                <div class="rounded-xl bg-agri-950/60 border border-white/10 p-3">
+                    <div class="flex items-center gap-2">
+                        <span id="sync-dot" class="h-2 w-2 rounded-full bg-emerald-400"></span>
+                        <span id="sync-status-label" class="text-xs font-semibold text-emerald-300 leading-none">Gudang Terhubung</span>
+                        <button onclick="requestWarehouseCatalog()" title="Minta data terbaru dari gudang" class="ml-auto rounded-lg p-1 text-agri-300 hover:bg-white/10 hover:text-white" aria-label="Sinkronkan ulang katalog gudang">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
-
-                    <!-- Cart Items List -->
-                    <div id="cart-items-container" class="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
-                        <!-- Empty State -->
-                        <div class="py-10 text-center border-2 border-dashed border-slate-200 rounded-xl">
-                            <i data-lucide="shopping-cart" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
-                            <p class="text-xs font-semibold text-slate-500">Keranjang belanja masih kosong</p>
-                            <p class="text-[11px] text-slate-400 mt-0.5">Pilih barang dari katalog atau scan kode khusus</p>
-                        </div>
-                    </div>
+                    <p id="sync-last-time" class="mt-1.5 text-[10px] font-mono text-agri-300">Sinkron real-time</p>
                 </div>
 
-                <!-- STEP 3: RINGKASAN HARGA, DISKON & PAJAK -->
-                <div class="border-t border-slate-200 pt-3.5 space-y-2.5">
-                    <!-- Custom / Member Discount Row -->
-                    <div class="flex items-center justify-between text-xs">
-                        <span class="text-slate-600 flex items-center gap-1.5">
-                            Diskon Member / Khusus (%)
-                        </span>
-                        <div class="flex items-center gap-1.5">
-                            <input type="number" id="discount-percent-input" min="0" max="100" value="0" oninput="recalculateTotals()" class="w-16 px-2 py-1 text-right font-mono font-bold text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-agri-500">
-                            <span class="text-slate-500 font-bold">%</span>
-                        </div>
+                <div class="flex items-center gap-2.5 rounded-xl bg-agri-950/60 border border-white/10 p-2.5">
+                    <div id="sidebar-avatar" class="w-9 h-9 rounded-full bg-agri-700 text-agri-100 flex items-center justify-center text-xs font-extrabold flex-shrink-0">K</div>
+                    <div class="min-w-0 flex-1">
+                        <p id="sidebar-user-name" class="truncate text-xs font-bold text-white">Kasir</p>
+                        <p id="sidebar-user-role" class="truncate text-[10px] text-agri-300">Memuat akun…</p>
                     </div>
-
-                    <!-- Tax Toggle (PPN 11% Optional) -->
-                    <div class="flex items-center justify-between text-xs">
-                        <label class="flex items-center gap-2 text-slate-600 cursor-pointer">
-                            <input type="checkbox" id="tax-toggle" onchange="recalculateTotals()" class="rounded text-agri-600 focus:ring-agri-500">
-                            <span>Sertakan PPN (11%)</span>
-                        </label>
-                        <span id="summary-tax" class="font-mono text-slate-700">Rp 0</span>
-                    </div>
-
-                    <div class="flex items-center justify-between text-xs text-slate-600">
-                        <span>Subtotal</span>
-                        <span id="summary-subtotal" class="font-mono font-semibold text-slate-800">Rp 0</span>
-                    </div>
-
-                    <div class="flex items-center justify-between text-xs text-emerald-700">
-                        <span>Potongan Diskon</span>
-                        <span id="summary-discount" class="font-mono font-semibold">- Rp 0</span>
-                    </div>
-
-                    <div class="bg-agri-50 border border-agri-200 rounded-xl p-3 flex items-center justify-between">
-                        <span class="text-sm font-extrabold text-agri-950">TOTAL BAYAR</span>
-                        <span id="summary-grand-total" class="text-xl font-extrabold font-mono text-agri-700">Rp 0</span>
-                    </div>
-
-                    <!-- CTA BUTTON: PROSES PEMBAYARAN -->
-                    <button onclick="openPaymentModal()" id="btn-checkout" disabled class="w-full py-3.5 px-4 bg-agri-600 hover:bg-agri-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-sm rounded-xl shadow-lg shadow-agri-600/20 transition flex items-center justify-center gap-2">
-                        <i data-lucide="credit-card" class="w-4 h-4"></i>
-                        <span>Lanjut ke Pembayaran</span>
+                    <button id="sidebar-logout" class="rounded-lg p-1.5 text-agri-300 hover:bg-white/10 hover:text-white" title="Keluar" aria-label="Keluar dari akun">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
                     </button>
                 </div>
             </div>
         </aside>
 
-    </main>
+        <!-- =====================================================================
+             KONTEN UTAMA
+        ====================================================================== -->
+        <div class="flex-1 min-w-0 flex flex-col">
 
-    <main id="cashier-crm-panel" class="hidden flex-1 max-w-[1200px] w-full mx-auto p-4 sm:p-6">
-        <section class="w-full bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-5">
-            <div><h2 class="text-xl font-extrabold text-agri-950">CRM & Broadcast WhatsApp</h2><p class="text-sm text-slate-500 mt-1">Siapkan pesan produk baru atau diskon untuk segmen pelanggan. Pesan dibuka di WhatsApp agar kasir dapat meninjau dan mengirimnya.</p></div>
-            <div class="grid sm:grid-cols-2 gap-4">
-                <label class="text-xs font-bold text-slate-700">Jenis informasi
-                    <select id="campaign-kind" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="produk">Produk baru</option><option value="diskon">Diskon / promo</option></select>
-                </label>
-                <label class="text-xs font-bold text-slate-700">Target pelanggan
-                    <select id="campaign-segment" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="all">Semua pelanggan</option><option value="online">Pelanggan online</option><option value="offline">Pelanggan offline</option></select>
-                </label>
-                <label class="text-xs font-bold text-slate-700">Minat kategori belanja
-                    <select id="campaign-category" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="all">Semua kategori</option></select>
-                </label>
-                <label class="text-xs font-bold text-slate-700 sm:col-span-2">Produk / nama promo
-                    <input id="campaign-subject" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm" placeholder="Contoh: Benih padi Inpari 32 / Diskon akhir musim">
-                </label>
-                <label class="text-xs font-bold text-slate-700 sm:col-span-2">Detail pesan
-                    <textarea id="campaign-message" rows="3" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm" placeholder="Tulis detail produk atau diskon, masa berlaku, dan ajakan berkunjung."></textarea>
-                </label>
-            </div>
-            <div class="flex flex-wrap items-center gap-3"><button onclick="prepareCampaign()" class="px-4 py-2.5 rounded-xl bg-agri-700 text-white text-sm font-bold">Siapkan pesan pelanggan</button><span id="campaign-result" class="text-xs text-slate-500"></span></div>
-            <div id="campaign-list" class="space-y-2"></div>
-        </section>
-    </main>
+            <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+                <div class="max-w-[1600px] mx-auto flex items-center gap-3 px-4 sm:px-6 py-3">
+                    <button id="menu-toggle" onclick="openSidebar()" aria-controls="app-sidebar" aria-expanded="false" class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="Buka menu">
+                        <i data-lucide="menu" class="w-4 h-4"></i>
+                    </button>
 
-    <main id="cashier-customers-panel" class="hidden flex-1 max-w-[1200px] w-full mx-auto p-4 sm:p-6">
-        <section class="w-full bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-5">
-            <div class="flex flex-wrap justify-between gap-3 items-end"><div><h2 class="text-xl font-extrabold text-agri-950">Database Pelanggan</h2><p class="text-sm text-slate-500 mt-1">Pelanggan akun toko dan pelanggan offline tersimpan pada database pelanggan yang sama.</p></div><input id="customer-directory-search" oninput="renderCustomerDirectory()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Cari nama, HP, jenis..."></div>
-            <form onsubmit="createOfflineCustomer(event)" class="grid sm:grid-cols-4 gap-2 p-3 rounded-xl bg-agri-50 border border-agri-200"><input id="offline-name" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nama pelanggan"><input id="offline-phone" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nomor HP"><input id="offline-address" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Alamat"><button class="rounded-lg bg-agri-700 text-white text-sm font-bold px-3 py-2">Tambah pelanggan offline</button></form>
-            <div class="overflow-x-auto"><table class="w-full text-left text-sm"><thead class="text-xs uppercase text-slate-500 border-b"><tr><th class="py-3 pr-3">Pelanggan</th><th class="py-3 pr-3">Sumber</th><th class="py-3 pr-3">Pesanan online</th><th class="py-3 pr-3">Belanja tercatat</th><th class="py-3">Kontak</th></tr></thead><tbody id="customer-directory-body"></tbody></table></div>
-        </section>
-    </main>
+                    <div class="hidden sm:block min-w-0">
+                        <p class="text-[11px] text-slate-500 leading-none">Selamat datang,</p>
+                        <h1 class="mt-0.5 text-base font-extrabold text-slate-900 leading-tight truncate"><span id="greeting-name">Kasir</span></h1>
+                    </div>
 
-    <main id="cashier-orders-panel" class="hidden flex-1 max-w-[1200px] w-full mx-auto p-4 sm:p-6">
+                    <div class="relative flex-1 max-w-xl mx-auto">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="catalog-search-input" oninput="onCatalogSearch(this.value)" placeholder="Cari produk atau SKU…" aria-label="Cari produk atau SKU" class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-16 text-sm focus:border-agri-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-agri-500/30 transition">
+                        <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 hidden sm:block font-mono text-[10px] font-semibold text-slate-500">SKU</span>
+                    </div>
+
+                    <button onclick="openHistoryModal()" class="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">
+                        <i data-lucide="receipt" class="w-4 h-4"></i>
+                        <span class="hidden md:inline">Riwayat</span>
+                        <span id="tx-history-count" class="rounded-full bg-agri-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-agri-800">0</span>
+                    </button>
+                </div>
+            </header>
+
+            <main class="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+                <!-- =================================================================
+                     PANEL POS
+                ================================================================== -->
+                <section id="cashier-pos-panel" class="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+
+                    <!-- KPI ringkas (nilai nyata dari sesi & database pelanggan) -->
+                    <div class="xl:col-span-12 grid grid-cols-2 xl:grid-cols-4 gap-3.5">
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Total Penjualan</p>
+                                    <p id="kpi-sales" class="mt-1.5 font-mono text-xl sm:text-2xl font-extrabold text-slate-900">Rp 0</p>
+                                    <p class="mt-1 text-[11px] text-slate-500">Transaksi sesi ini</p>
+                                </div>
+                                <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-agri-50 text-agri-700">
+                                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Transaksi</p>
+                                    <p id="kpi-orders" class="mt-1.5 font-mono text-xl sm:text-2xl font-extrabold text-slate-900">0</p>
+                                    <p class="mt-1 text-[11px] text-slate-500">Struk selesai</p>
+                                </div>
+                                <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-agri-50 text-agri-700">
+                                    <i data-lucide="receipt" class="w-5 h-5"></i>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Pelanggan</p>
+                                    <p id="kpi-customers" class="mt-1.5 font-mono text-xl sm:text-2xl font-extrabold text-slate-900">0</p>
+                                    <p class="mt-1 text-[11px] text-slate-500">Terdaftar di database</p>
+                                </div>
+                                <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-agri-50 text-agri-700">
+                                    <i data-lucide="users" class="w-5 h-5"></i>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Rata-rata Pesanan</p>
+                                    <p id="kpi-avg" class="mt-1.5 font-mono text-xl sm:text-2xl font-extrabold text-slate-900">Rp 0</p>
+                                    <p class="mt-1 text-[11px] text-slate-500">Per transaksi selesai</p>
+                                </div>
+                                <span class="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-agri-50 text-agri-700">
+                                    <i data-lucide="trending-up" class="w-5 h-5"></i>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KERANJANG / PESANAN SAAT INI -->
+                    <section class="xl:col-span-5 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white xl:sticky xl:top-24">
+                        <div class="flex items-center justify-between gap-3 border-b border-slate-100 px-4 pb-3 pt-4">
+                            <div>
+                                <h2 class="text-sm font-extrabold text-slate-900">Pesanan Saat Ini</h2>
+                                <p class="mt-0.5 text-[11px] text-slate-500"><span id="cart-item-count">0</span> item di keranjang</p>
+                            </div>
+                            <button onclick="clearCart()" id="btn-clear-cart" class="hidden rounded-lg px-2 py-1 text-xs font-bold text-rose-600 hover:bg-rose-50 hover:text-rose-700">
+                                Kosongkan
+                            </button>
+                        </div>
+
+                        <div class="border-b border-slate-100 bg-slate-50/70 px-4 py-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div id="selected-customer-card" class="flex min-w-0 items-center gap-2.5">
+                                    <div id="crm-avatar" class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-600">UM</div>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5">
+                                            <p id="crm-name" class="truncate text-xs font-bold text-slate-900">Pelanggan Umum (Lewati)</p>
+                                            <span id="crm-badge" class="hidden rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">Member</span>
+                                        </div>
+                                        <p id="crm-phone" class="truncate font-mono text-[11px] text-slate-500">Tanpa diskon khusus member</p>
+                                    </div>
+                                </div>
+                                <div class="flex flex-shrink-0 items-center gap-1.5">
+                                    <button onclick="openCrmModal()" class="rounded-lg border border-agri-200 bg-white px-2.5 py-1.5 text-xs font-bold text-agri-700 hover:bg-agri-50">Ganti</button>
+                                    <button onclick="openCrmModal()" class="rounded-lg border border-agri-200 bg-white p-1.5 text-agri-700 hover:bg-agri-50" title="Daftarkan member baru" aria-label="Daftarkan member baru">
+                                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="cart-items-container" class="max-h-[340px] overflow-y-auto px-4">
+                            <div class="py-10 text-center">
+                                <i data-lucide="shopping-cart" class="mx-auto mb-2 h-8 w-8 text-slate-300"></i>
+                                <p class="text-xs font-semibold text-slate-500">Belum ada item di keranjang</p>
+                                <p class="mt-0.5 text-[11px] text-slate-500">Pilih produk di katalog atau scan SKU untuk memulai.</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3 border-t border-slate-200 p-4">
+                            <div class="flex items-center justify-between text-xs">
+                                <label for="discount-percent-input" class="text-slate-600">Diskon member / khusus (%)</label>
+                                <div class="flex items-center gap-1.5">
+                                    <input type="number" id="discount-percent-input" min="0" max="100" value="0" oninput="recalculateTotals()" class="w-16 rounded-lg border border-slate-300 px-2 py-1 text-right font-mono text-xs font-bold focus:border-agri-500 focus:outline-none focus:ring-2 focus:ring-agri-500/30">
+                                    <span class="font-bold text-slate-500">%</span>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between text-xs">
+                                <label for="tax-toggle" class="flex cursor-pointer items-center gap-2 text-slate-600">
+                                    <input type="checkbox" id="tax-toggle" onchange="recalculateTotals()" class="rounded border-slate-300 text-agri-600 focus:ring-agri-500">
+                                    <span>Sertakan PPN (11%)</span>
+                                </label>
+                                <span id="summary-tax" class="font-mono text-slate-700">Rp 0</span>
+                            </div>
+
+                            <div class="flex items-center justify-between text-xs text-slate-600">
+                                <span>Subtotal</span>
+                                <span id="summary-subtotal" class="font-mono font-semibold text-slate-800">Rp 0</span>
+                            </div>
+
+                            <div class="flex items-center justify-between text-xs text-emerald-700">
+                                <span>Potongan diskon</span>
+                                <span id="summary-discount" class="font-mono font-semibold">- Rp 0</span>
+                            </div>
+
+                            <div class="flex items-center justify-between rounded-xl border border-agri-200 bg-agri-50 px-3 py-2.5">
+                                <span class="text-xs font-extrabold uppercase tracking-wide text-agri-950">Total bayar</span>
+                                <span id="summary-grand-total" class="font-mono text-xl font-extrabold text-agri-700">Rp 0</span>
+                            </div>
+
+                            <button onclick="openPaymentModal()" id="btn-checkout" disabled class="flex w-full items-center justify-center gap-2 rounded-xl bg-agri-700 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-agri-800 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600">
+                                <i data-lucide="credit-card" class="w-4 h-4"></i>
+                                <span>Bayar &amp; Selesaikan</span>
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- KATALOG PRODUK -->
+                    <section class="xl:col-span-7 space-y-4">
+                        <div class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+                            <div class="flex flex-col gap-2.5 sm:flex-row">
+                                <form onsubmit="handleBarcodeScan(event)" class="relative flex-1">
+                                    <i data-lucide="scan-barcode" class="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-agri-600"></i>
+                                    <input type="text" id="barcode-scan-input" placeholder="Scan kode khusus / SKU, lalu Enter…" aria-label="Scan kode khusus atau SKU" class="w-full rounded-xl border border-agri-200 bg-agri-50/60 py-2.5 pl-10 pr-20 text-sm font-mono transition focus:border-agri-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-agri-500/30">
+                                    <button type="submit" class="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg bg-agri-700 px-2.5 py-1 text-xs font-bold text-white transition hover:bg-agri-800">Tambah</button>
+                                </form>
+                                <label class="flex items-center gap-2 text-xs font-semibold text-slate-600">
+                                    <span>Filter stok</span>
+                                    <select id="stock-filter" onchange="setCatalogFilter(this.value)" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 focus:border-agri-500 focus:outline-none focus:ring-2 focus:ring-agri-500/30 sm:w-auto">
+                                        <option value="all">Semua stok</option>
+                                        <option value="available">Stok rak tersedia</option>
+                                        <option value="low">Stok menipis (≤ 5)</option>
+                                    </select>
+                                </label>
+                            </div>
+
+                            <div class="flex items-center gap-1.5 overflow-x-auto pb-1" id="category-tabs" role="group" aria-label="Kategori produk"></div>
+                        </div>
+
+                        <div id="visual-catalog-grid" class="grid grid-cols-2 gap-3.5 sm:grid-cols-3 2xl:grid-cols-4">
+                            <div class="col-span-full rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
+                                Memuat katalog produk…
+                            </div>
+                        </div>
+                    </section>
+                </section>
+
+                <!-- =================================================================
+                     PANEL CRM & BROADCAST
+                ================================================================== -->
+                <section id="cashier-crm-panel" class="hidden">
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 space-y-5">
+                        <div>
+                            <h2 class="text-xl font-extrabold text-agri-950">CRM &amp; Broadcast WhatsApp</h2>
+                            <p class="mt-1 text-sm text-slate-500">Siapkan pesan produk baru atau diskon untuk segmen pelanggan. Pesan dibuka di WhatsApp agar kasir dapat meninjau sebelum mengirim.</p>
+                        </div>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <label class="text-xs font-bold text-slate-700">Jenis informasi
+                                <select id="campaign-kind" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="produk">Produk baru</option><option value="diskon">Diskon / promo</option></select>
+                            </label>
+                            <label class="text-xs font-bold text-slate-700">Target pelanggan
+                                <select id="campaign-segment" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="all">Semua pelanggan</option><option value="online">Pelanggan online</option><option value="offline">Pelanggan offline</option></select>
+                            </label>
+                            <label class="text-xs font-bold text-slate-700">Minat kategori belanja
+                                <select id="campaign-category" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm"><option value="all">Semua kategori</option></select>
+                            </label>
+                            <label class="text-xs font-bold text-slate-700 sm:col-span-2">Produk / nama promo
+                                <input id="campaign-subject" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm" placeholder="Contoh: Benih padi Inpari 32 / Diskon akhir musim">
+                            </label>
+                            <label class="text-xs font-bold text-slate-700 sm:col-span-2">Detail pesan
+                                <textarea id="campaign-message" rows="3" class="mt-1 w-full rounded-xl border border-slate-300 p-2.5 text-sm" placeholder="Tulis detail produk atau diskon, masa berlaku, dan ajakan berkunjung."></textarea>
+                            </label>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button onclick="prepareCampaign()" class="rounded-xl bg-agri-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-agri-800">Siapkan pesan pelanggan</button>
+                            <span id="campaign-result" class="text-xs text-slate-500"></span>
+                        </div>
+                        <div id="campaign-list" class="space-y-2"></div>
+                    </div>
+                </section>
+
+                <!-- =================================================================
+                     PANEL DATABASE PELANGGAN
+                ================================================================== -->
+                <section id="cashier-customers-panel" class="hidden">
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 space-y-5">
+                        <div class="flex flex-wrap items-end justify-between gap-3">
+                            <div>
+                                <h2 class="text-xl font-extrabold text-agri-950">Database Pelanggan</h2>
+                                <p class="mt-1 text-sm text-slate-500">Pelanggan akun toko dan pelanggan offline tersimpan pada database yang sama.</p>
+                            </div>
+                            <input id="customer-directory-search" oninput="renderCustomerDirectory()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Cari nama, HP, jenis…" aria-label="Cari pelanggan">
+                        </div>
+                        <form onsubmit="createOfflineCustomer(event)" class="grid gap-2 rounded-xl border border-agri-200 bg-agri-50 p-3 sm:grid-cols-4">
+                            <input id="offline-name" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nama pelanggan">
+                            <input id="offline-phone" required class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nomor HP">
+                            <input id="offline-address" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Alamat">
+                            <button class="rounded-lg bg-agri-700 px-3 py-2 text-sm font-bold text-white hover:bg-agri-800">Tambah pelanggan offline</button>
+                        </form>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="border-b text-xs uppercase text-slate-500">
+                                    <tr><th class="py-3 pr-3">Pelanggan</th><th class="py-3 pr-3">Sumber</th><th class="py-3 pr-3">Pesanan online</th><th class="py-3 pr-3">Belanja tercatat</th><th class="py-3">Kontak</th></tr>
+                                </thead>
+                                <tbody id="customer-directory-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =================================================================
+                     PANEL STATUS PESANAN ONLINE
+                ================================================================== -->
+                <section id="cashier-orders-panel" class="hidden">
         <section class="w-full bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 space-y-4">
             <div class="flex flex-wrap justify-between items-center gap-3">
                 <div><h2 class="text-xl font-extrabold text-agri-950">Pesanan Online</h2><p class="text-sm text-slate-500 mt-1">Satu database dengan Toko Mertani dan Gudang. Verifikasi pembayaran, teruskan ke Gudang, dan kelola pengiriman dari sini.</p></div>
                 <button onclick="loadOnlineOrders()" class="px-3 py-2 bg-agri-700 text-white text-xs font-bold rounded-lg">Muat ulang</button>
             </div>
             <div class="grid sm:grid-cols-3 gap-2">
-                <input id="online-order-search" oninput="renderOnlineOrders()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm" placeholder="Cari nomor, nama, HP, atau resi">
-                <select id="online-order-status" onchange="renderOnlineOrders()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                    <option value="">Semua status pesanan</option>
-                    <option value="baru">Baru</option><option value="diproses">Diproses</option>
-                    <option value="disiapkan">Disiapkan Gudang</option><option value="dikemas">Dikemas</option>
-                    <option value="siap_dikirim">Siap dikirim</option><option value="dikirim">Dikirim</option>
-                    <option value="dalam_perjalanan">Dalam perjalanan</option><option value="sampai">Sudah sampai</option>
-                    <option value="selesai">Selesai</option><option value="batal">Dibatalkan</option>
-                </select>
-                <select id="online-order-payment" onchange="renderOnlineOrders()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                    <option value="">Semua status pembayaran</option>
-                    <option value="belum_dibayar">Belum dibayar</option><option value="menunggu_verifikasi">Menunggu verifikasi</option>
-                    <option value="lunas">Lunas</option><option value="gagal">Gagal</option>
-                </select>
+                <label class="text-[11px] font-bold text-slate-600">Cari pesanan
+                    <input id="online-order-search" oninput="renderOnlineOrders()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-normal" placeholder="Nomor, nama, HP, atau resi">
+                </label>
+                <label class="text-[11px] font-bold text-slate-600">Status pesanan
+                    <select id="online-order-status" onchange="renderOnlineOrders()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-normal">
+                        <option value="">Semua status pesanan</option>
+                        <option value="baru">Baru</option><option value="diproses">Diproses</option>
+                        <option value="disiapkan">Disiapkan Gudang</option><option value="dikemas">Dikemas</option>
+                        <option value="siap_dikirim">Siap dikirim</option><option value="dikirim">Dikirim</option>
+                        <option value="dalam_perjalanan">Dalam perjalanan</option><option value="sampai">Sudah sampai</option>
+                        <option value="selesai">Selesai</option><option value="batal">Dibatalkan</option>
+                    </select>
+                </label>
+                <label class="text-[11px] font-bold text-slate-600">Status pembayaran
+                    <select id="online-order-payment" onchange="renderOnlineOrders()" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-normal">
+                        <option value="">Semua status pembayaran</option>
+                        <option value="belum_dibayar">Belum dibayar</option><option value="menunggu_verifikasi">Menunggu verifikasi</option>
+                        <option value="lunas">Lunas</option><option value="gagal">Gagal</option>
+                    </select>
+                </label>
             </div>
             <div id="online-orders-list" class="space-y-3"></div>
         </section>
-    </main>
+    </section>
 
-    <div id="online-order-modal" class="fixed inset-0 z-[60] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+            </main>
+
+            <div id="online-order-modal" class="fixed inset-0 z-[60] hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
         <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200">
             <div class="sticky top-0 z-10 px-5 py-4 bg-agri-900 text-white flex items-center justify-between">
                 <div><h3 class="font-bold text-base">Detail Pesanan Online</h3><p class="text-[11px] text-agri-300">Riwayat status, alamat penerima, pengiriman, dan notifikasi</p></div>
@@ -380,7 +555,13 @@
         </div>
     </div>
 
-    <!-- =========================================================================
+            <footer class="border-t border-slate-200 px-4 py-4 text-center text-[11px] text-slate-600 sm:px-6">
+                Toko Mertani Kasir · Katalog dan stok tersinkron real-time dengan Gudang
+            </footer>
+        </div>
+    </div>
+
+<!-- =========================================================================
          MODAL 1: CRM PELANGGAN (PILIH MEMBER / DAFTARKAN PELANGGAN BARU)
     ========================================================================== -->
     <div id="crm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
@@ -413,7 +594,7 @@
                 <!-- Divider -->
                 <div class="relative flex py-1 items-center">
                     <div class="flex-grow border-t border-slate-200"></div>
-                    <span class="flex-shrink mx-3 text-[11px] font-bold text-slate-400 uppercase">Atau Daftarkan Pelanggan Baru</span>
+                    <span class="flex-shrink mx-3 text-[11px] font-bold text-slate-500 uppercase">Atau Daftarkan Pelanggan Baru</span>
                     <div class="flex-grow border-t border-slate-200"></div>
                 </div>
 
@@ -610,7 +791,7 @@
                     </div>
                 </div>
 
-                <p class="text-center text-[10px] text-slate-400 pt-2">Terima kasih telah berbelanja! Semoga panen melimpah.</p>
+                <p class="text-center text-[10px] text-slate-500 pt-2">Terima kasih telah berbelanja! Semoga panen melimpah.</p>
             </div>
 
             <!-- Receipt Actions -->
@@ -640,7 +821,7 @@
                 </button>
             </div>
             <div id="history-list-container" class="p-5 max-h-[70vh] overflow-y-auto space-y-3">
-                <p class="text-center text-xs text-slate-400 py-8">Belum ada transaksi dilakukan pada sesi ini.</p>
+                <p class="text-center text-xs text-slate-500 py-8">Belum ada transaksi dilakukan pada sesi ini.</p>
             </div>
         </div>
     </div>
@@ -662,6 +843,7 @@
                 id: 'PRD-1001',
                 sku: 'BNH-PADI-32',
                 name: 'Benih Padi Unggul Inpari 32 (5kg)',
+                category: 'Benih',
                 price: 75000,
                 image: 'https://placehold.co/400x300/278b4d/ffffff?text=Benih+Padi+Inpari+32',
                 availableStock: 85,
@@ -671,6 +853,7 @@
                 id: 'PRD-1002',
                 sku: 'PPK-NPK-16',
                 name: 'Pupuk NPK Mutiara 16-16-16 (1kg)',
+                category: 'Pupuk',
                 price: 22000,
                 image: 'https://placehold.co/400x300/38ab63/ffffff?text=Pupuk+NPK+Mutiara',
                 availableStock: 140,
@@ -680,6 +863,7 @@
                 id: 'PRD-1003',
                 sku: 'PST-ORG-500',
                 name: 'Pestisida Nabati Neem Oil 500ml',
+                category: 'Pestisida',
                 price: 48000,
                 image: 'https://placehold.co/400x300/1e5835/ffffff?text=Pestisida+Nabati',
                 availableStock: 42,
@@ -689,6 +873,7 @@
                 id: 'PRD-1004',
                 sku: 'ALT-SPRY-16L',
                 name: 'Tangki Sprayer Elektrik Pertanian 16L',
+                category: 'Alat Pertanian',
                 price: 465000,
                 image: 'https://placehold.co/400x300/216e3f/ffffff?text=Sprayer+Elektrik+16L',
                 availableStock: 12,
@@ -702,6 +887,7 @@
         let selectedCustomer = null; // null = Pelanggan Umum
         let cart = []; // { sku, name, price, image, qty, maxStock }
         let catalogFilter = 'all';
+        let catalogCategory = 'all';
         let transactionHistory = [];
         let lastCompletedReceipt = null;
 
@@ -767,6 +953,7 @@
                     id: p.id,
                     sku: p.sku || p.id,
                     name: p.name,
+                    category: p.category || '',
                     price: Number(p.price) || 0,
                     image: p.image || '',
                     availableStock: Math.max(0, Number(p.stock) || 0),
@@ -785,6 +972,7 @@
                     }
                 });
                 cart = cart.filter(i => i.qty > 0);
+                renderCategoryTabs();
                 renderCatalog();
                 renderCart();
                 document.getElementById('sync-last-time').textContent = new Date().toLocaleTimeString('id-ID', {
@@ -865,24 +1053,96 @@
 
         function setCatalogFilter(filterType) {
             catalogFilter = filterType;
-            document.querySelectorAll('.cat-pill').forEach(btn => {
-                btn.classList.remove('bg-agri-600', 'text-white', 'font-bold');
-                btn.classList.add('bg-slate-100', 'text-slate-600', 'font-semibold');
-            });
-            const active = document.getElementById(`cat-${filterType}`);
-            active.classList.add('bg-agri-600', 'text-white', 'font-bold');
-            active.classList.remove('bg-slate-100', 'text-slate-600', 'font-semibold');
+            const select = document.getElementById('stock-filter');
+            if (select) select.value = filterType;
             renderCatalog();
         }
 
+        function productCategory(product) {
+            if (product.category) return product.category;
+            const text = `${product.name || ''} ${product.sku || ''}`;
+            if (/benih|bibit/i.test(text)) return 'Benih';
+            if (/pupuk|npk|urea|kcl|mop/i.test(text)) return 'Pupuk';
+            if (/pestisida|herbisida|insektisida|neem|glifosat/i.test(text)) return 'Pestisida';
+            if (/alat|sprayer|cangkul|selang|tangki/i.test(text)) return 'Alat Pertanian';
+            if (/beras|jagung|hasil/i.test(text)) return 'Hasil Tani';
+            return 'Lainnya';
+        }
+
+        function setCatalogCategory(category) {
+            catalogCategory = category;
+            renderCategoryTabs();
+            renderCatalog();
+        }
+
+        function renderCategoryTabs() {
+            const wrap = document.getElementById('category-tabs');
+            if (!wrap) return;
+            const categories = [...new Set(catalogProducts.map(productCategory))].sort((a, b) => a.localeCompare(b, 'id'));
+            if (catalogCategory !== 'all' && !categories.includes(catalogCategory)) catalogCategory = 'all';
+            const tabs = [{ key: 'all', label: 'Semua' }, ...categories.map((category) => ({ key: category, label: category }))];
+            wrap.innerHTML = tabs.map(({ key, label }) => {
+                const active = catalogCategory === key;
+                const cls = active
+                    ? 'bg-agri-700 text-white'
+                    : 'bg-white text-slate-600 border border-slate-200 hover:border-agri-400 hover:text-agri-800';
+                return `<button type="button" aria-pressed="${active}" onclick="setCatalogCategory(decodeURIComponent('${encodeURIComponent(key)}'))" class="flex-shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${cls}">${escapeHtml(label)}</button>`;
+            }).join('');
+        }
+
+        function renderKpis() {
+            const total = transactionHistory.reduce((sum, tx) => sum + Number(tx.grandTotal || 0), 0);
+            const count = transactionHistory.length;
+            const customers = crmCustomers.length;
+            const average = count ? Math.round(total / count) : 0;
+            const setText = (id, value) => {
+                const node = document.getElementById(id);
+                if (node) node.textContent = value;
+            };
+            setText('kpi-sales', formatRupiah(total));
+            setText('kpi-orders', String(count));
+            setText('kpi-customers', String(customers));
+            setText('kpi-avg', formatRupiah(average));
+        }
+
+        function onCatalogSearch(value) {
+            const posPanel = document.getElementById('cashier-pos-panel');
+            if (posPanel && posPanel.classList.contains('hidden')) showCashierTab('pos');
+            renderCatalog();
+        }
+
+        function openSidebar() {
+            const sidebar = document.getElementById('app-sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            const trigger = document.getElementById('menu-toggle');
+            if (sidebar) sidebar.classList.remove('-translate-x-full');
+            if (overlay) overlay.classList.remove('hidden');
+            if (trigger) trigger.setAttribute('aria-expanded', 'true');
+        }
+
+        function closeSidebar(focusTrigger = true) {
+            if (window.innerWidth >= 1024) return;
+            const sidebar = document.getElementById('app-sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            const trigger = document.getElementById('menu-toggle');
+            if (sidebar) sidebar.classList.add('-translate-x-full');
+            if (overlay) overlay.classList.add('hidden');
+            if (trigger) {
+                trigger.setAttribute('aria-expanded', 'false');
+                if (focusTrigger) trigger.focus();
+            }
+        }
+
         function renderCatalog() {
-            const query = document.getElementById('catalog-search-input').value.toLowerCase().trim();
+            const input = document.getElementById('catalog-search-input');
+            const query = (input ? input.value : '').toLowerCase().trim();
             const grid = document.getElementById('visual-catalog-grid');
+            if (!grid) return;
 
             const filtered = catalogProducts.filter(p => {
                 const matchText = p.name.toLowerCase().includes(query) || p.sku.toLowerCase().includes(query);
                 if (!matchText) return false;
-
+                if (catalogCategory !== 'all' && productCategory(p) !== catalogCategory) return false;
                 if (catalogFilter === 'available') return p.shelfStock > 0;
                 if (catalogFilter === 'low') return p.shelfStock <= 5;
                 return true;
@@ -890,10 +1150,10 @@
 
             if (filtered.length === 0) {
                 grid.innerHTML = `
-                    <div class="col-span-full bg-white rounded-2xl border border-slate-200 p-10 text-center">
-                        <i data-lucide="package-x" class="w-10 h-10 text-slate-300 mx-auto mb-2"></i>
-                        <p class="text-sm font-bold text-slate-700">Produk tidak ditemukan di katalog</p>
-                        <p class="text-xs text-slate-500 mt-1">Coba kata kunci lain atau pastikan Staff Gudang sudah menginput barang.</p>
+                    <div class="col-span-full rounded-2xl border border-slate-200 bg-white p-10 text-center">
+                        <i data-lucide="package-x" class="mx-auto mb-2 h-10 w-10 text-slate-300"></i>
+                        <p class="text-sm font-bold text-slate-700">Tidak ada produk yang cocok</p>
+                        <p class="mt-1 text-xs text-slate-500">Ubah kata kunci, kategori, atau filter stok. Pastikan staf gudang sudah menginput barang.</p>
                     </div>
                 `;
                 lucide.createIcons();
@@ -903,34 +1163,29 @@
             grid.innerHTML = filtered.map(p => {
                 const isOutOfStock = p.availableStock <= 0;
                 const inCart = cart.find(c => c.sku === p.sku);
+                const category = productCategory(p);
 
                 return `
-                <button type="button" onclick="addToCart('${p.sku}')" ${isOutOfStock ? 'disabled' : ''} class="group text-left bg-white rounded-2xl border ${inCart ? 'border-agri-500 ring-2 ring-agri-500/20' : 'border-slate-200/90'} shadow-sm hover:shadow-md hover:border-agri-400 disabled:opacity-60 disabled:cursor-not-allowed transition overflow-hidden flex flex-col justify-between relative">
-                    
-                    <!-- Quantity Badge if in cart -->
-                    ${inCart ? `
-                        <span class="absolute top-2.5 right-2.5 z-10 w-7 h-7 rounded-full bg-agri-600 text-white font-mono font-extrabold text-xs flex items-center justify-center shadow-md">
-                            ${inCart.qty}
-                        </span>
-                    ` : ''}
-
-                    <div>
-                        <div class="relative h-32 sm:h-36 bg-slate-100 overflow-hidden">
-                            <img src="${p.image}" alt="${p.name}" onerror="this.src='https://placehold.co/400x300/278b4d/ffffff?text=Produk+Tani'" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                            <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-slate-900/75 backdrop-blur-sm text-white font-mono text-[10px] font-semibold">
-                                ${p.sku}
+                <button type="button" onclick="addToCart('${p.sku}')" ${isOutOfStock ? 'disabled' : ''} class="group relative flex flex-col overflow-hidden rounded-2xl border ${inCart ? 'border-agri-500 ring-2 ring-agri-500/20' : 'border-slate-200'} bg-white text-left transition hover:border-agri-400 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-60">
+                    <div class="relative aspect-[4/3] overflow-hidden bg-slate-100">
+                        <img src="${p.image}" alt="${escapeHtml(p.name)}" width="400" height="300" loading="lazy" onerror="this.src='https://placehold.co/400x300/278b4d/ffffff?text=Produk+Tani'" class="h-full w-full object-cover transition duration-300 group-hover:scale-105">
+                        ${inCart ? `
+                            <span class="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-agri-700 font-mono text-xs font-extrabold text-white">${inCart.qty}</span>
+                        ` : ''}
+                        ${isOutOfStock ? `
+                            <span class="absolute inset-0 flex items-center justify-center bg-slate-900/45 text-xs font-bold uppercase tracking-wide text-white">Stok habis</span>
+                        ` : ''}
+                    </div>
+                    <div class="flex flex-1 flex-col p-3">
+                        <p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">${escapeHtml(category)}</p>
+                        <h3 class="mt-0.5 line-clamp-2 text-xs font-bold leading-snug text-slate-900 sm:text-sm">${escapeHtml(p.name)}</h3>
+                        <div class="mt-auto flex items-end justify-between gap-2 pt-2">
+                            <span class="font-mono text-sm font-extrabold text-agri-700">${formatRupiah(p.price)}</span>
+                            <span class="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-agri-600 text-white transition group-hover:bg-agri-700" aria-hidden="true">
+                                <i data-lucide="plus" class="h-4 w-4"></i>
                             </span>
                         </div>
-
-                        <div class="p-3">
-                            <h3 class="font-bold text-slate-900 text-xs sm:text-sm line-clamp-2 leading-snug">${p.name}</h3>
-                            <p class="text-sm sm:text-base font-extrabold text-agri-700 font-mono mt-1.5">${formatRupiah(p.price)}</p>
-                        </div>
-                    </div>
-
-                    <div class="px-3 pb-3 pt-1 flex items-center justify-between text-[11px] border-t border-slate-100">
-                        <span class="text-slate-500">Rak: <strong class="font-mono ${p.shelfStock <= 5 ? 'text-amber-600' : 'text-slate-700'}">${p.shelfStock}</strong></span>
-                        <span class="text-slate-500">Total: <strong class="font-mono ${isOutOfStock ? 'text-rose-600' : 'text-agri-700'}">${p.availableStock}</strong></span>
+                        <p class="mt-1 text-[10px] text-slate-500">Rak <span class="font-mono ${p.shelfStock <= 5 ? 'text-amber-700' : 'text-slate-700'}">${p.shelfStock}</span> · Total <span class="font-mono ${isOutOfStock ? 'text-rose-600' : 'text-slate-700'}">${p.availableStock}</span></p>
                     </div>
                 </button>
                 `;
@@ -938,6 +1193,7 @@
 
             lucide.createIcons();
         }
+
 
         function handleBarcodeScan(event) {
             event.preventDefault();
@@ -1016,6 +1272,12 @@
             renderCart();
         }
 
+        function removeFromCart(sku) {
+            cart = cart.filter(item => item.sku !== sku);
+            renderCatalog();
+            renderCart();
+        }
+
         function renderCart() {
             const container = document.getElementById('cart-items-container');
             const countEl = document.getElementById('cart-item-count');
@@ -1029,10 +1291,10 @@
                 clearBtn.classList.add('hidden');
                 checkoutBtn.disabled = true;
                 container.innerHTML = `
-                    <div class="py-10 text-center border-2 border-dashed border-slate-200 rounded-xl">
-                        <i data-lucide="shopping-cart" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
-                        <p class="text-xs font-semibold text-slate-500">Keranjang belanja masih kosong</p>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Pilih barang dari katalog atau scan kode khusus</p>
+                    <div class="py-10 text-center">
+                        <i data-lucide="shopping-cart" class="mx-auto mb-2 h-8 w-8 text-slate-300"></i>
+                        <p class="text-xs font-semibold text-slate-500">Belum ada item di keranjang</p>
+                        <p class="mt-0.5 text-[11px] text-slate-500">Pilih produk di katalog atau scan SKU untuk memulai.</p>
                     </div>
                 `;
                 lucide.createIcons();
@@ -1044,16 +1306,20 @@
             checkoutBtn.disabled = false;
 
             container.innerHTML = cart.map(item => `
-                <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                    <img src="${item.image}" alt="${item.name}" class="w-11 h-11 rounded-lg object-cover border border-slate-200 flex-shrink-0">
-                    <div class="flex-1 min-w-0">
-                        <p class="text-xs font-bold text-slate-900 truncate">${item.name}</p>
-                        <p class="text-[11px] font-mono text-agri-700 font-semibold">${formatRupiah(item.price)} &times; ${item.qty}</p>
+                <div class="flex items-center gap-3 border-b border-slate-100 py-3 last:border-0">
+                    <img src="${item.image}" alt="${escapeHtml(item.name)}" width="48" height="48" class="h-12 w-12 flex-shrink-0 rounded-xl border border-slate-200 object-cover">
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate text-xs font-bold text-slate-900">${escapeHtml(item.name)}</p>
+                        <p class="mt-0.5 font-mono text-[11px] text-slate-500">${formatRupiah(item.price)} × ${item.qty}</p>
+                        <button type="button" onclick="removeFromCart('${item.sku}')" class="mt-0.5 text-[10px] font-semibold text-rose-600 hover:underline">Hapus</button>
                     </div>
-                    <div class="flex items-center gap-1.5">
-                        <button type="button" onclick="updateCartQty('${item.sku}', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 flex items-center justify-center font-bold text-slate-700">-</button>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="updateCartQty('${item.sku}', -1)" class="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-300 bg-white font-bold text-slate-700 hover:bg-slate-100" aria-label="Kurangi jumlah ${escapeHtml(item.name)}">-</button>
                         <span class="w-6 text-center font-mono text-xs font-extrabold">${item.qty}</span>
-                        <button type="button" onclick="updateCartQty('${item.sku}', 1)" class="w-7 h-7 rounded-lg bg-agri-600 hover:bg-agri-700 text-white flex items-center justify-center font-bold">+</button>
+                        <button type="button" onclick="updateCartQty('${item.sku}', 1)" class="flex h-7 w-7 items-center justify-center rounded-lg bg-agri-600 font-bold text-white hover:bg-agri-700" aria-label="Tambah jumlah ${escapeHtml(item.name)}">+</button>
+                    </div>
+                    <div class="w-20 text-right">
+                        <p class="font-mono text-xs font-extrabold text-slate-900">${formatRupiah(item.price * item.qty)}</p>
                     </div>
                 </div>
             `).join('');
@@ -1061,6 +1327,7 @@
             lucide.createIcons();
             recalculateTotals();
         }
+
 
         function getCalculationSummary() {
             const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
@@ -1128,7 +1395,7 @@
             document.getElementById('crm-name').textContent = cust.name;
             document.getElementById('crm-badge').classList.remove('hidden');
             document.getElementById('crm-badge').textContent = cust.type === 'offline' ? 'Offline' : 'Online';
-            document.getElementById('crm-phone').textContent = `WA: ${cust.phone || '—'} • ${cust.type === 'offline' ? 'Pelanggan offline' : 'Akun toko online'}`;
+            document.getElementById('crm-phone').textContent = `WA: ${cust.phone || '-'} • ${cust.type === 'offline' ? 'Pelanggan offline' : 'Akun toko online'}`;
 
             // Terapkan diskon member otomatis
             document.getElementById('discount-percent-input').value = Number(cust.discount) || 0;
@@ -1175,10 +1442,22 @@
             Object.entries(panels).forEach(([key, id]) => document.getElementById(id).classList.toggle('hidden', key !== tab));
             document.querySelectorAll('.cashier-tab').forEach(button => {
                 const active = button.dataset.cashierTab === tab;
-                button.className = `cashier-tab px-4 py-2 rounded-lg text-xs font-bold ${active ? 'bg-agri-700 text-white' : 'text-slate-600 hover:bg-slate-100'}`;
+                button.classList.toggle('is-active', active);
+                if (active) {
+                    button.setAttribute('aria-current', 'page');
+                } else {
+                    button.removeAttribute('aria-current');
+                }
             });
             if (tab === 'crm' || tab === 'customers') loadPosCustomers();
             if (tab === 'orders') loadOnlineOrders();
+            const sidebar = document.getElementById('app-sidebar');
+            const focusWasInSidebar = sidebar && sidebar.contains(document.activeElement);
+            closeSidebar(false);
+            if (focusWasInSidebar && window.innerWidth < 1024) {
+                const trigger = document.getElementById('menu-toggle');
+                if (trigger) trigger.focus();
+            }
         }
 
         async function loadPosCustomers() {
@@ -1196,6 +1475,7 @@
                 }
                 renderCustomerList();
                 renderCustomerDirectory();
+                renderKpis();
             } catch (error) { showToast(error.message, 'error'); }
         }
 
@@ -1204,7 +1484,7 @@
             if (!body) return;
             const q = (document.getElementById('customer-directory-search')?.value || '').toLowerCase().trim();
             const rows = crmCustomers.filter(c => [c.name, c.phone, c.email, c.type].join(' ').toLowerCase().includes(q));
-            body.innerHTML = rows.map(c => `<tr class="border-b border-slate-100"><td class="py-3 pr-3"><strong>${escapeHtml(c.name)}</strong><div class="text-xs text-slate-500">${escapeHtml(c.email || c.address)}</div></td><td class="py-3 pr-3"><span class="rounded-full px-2 py-1 text-xs ${c.type === 'offline' ? 'bg-violet-50 text-violet-700' : 'bg-sky-50 text-sky-700'}">${c.type === 'offline' ? 'Offline' : 'Online'}</span></td><td class="py-3 pr-3">${c.onlineOrders || 0}</td><td class="py-3 pr-3">${formatRupiah(c.totalSpent || 0)}</td><td class="py-3">${escapeHtml(c.phone || '—')}</td></tr>`).join('') || '<tr><td colspan="5" class="py-8 text-center text-slate-400">Belum ada pelanggan untuk filter ini.</td></tr>';
+            body.innerHTML = rows.map(c => `<tr class="border-b border-slate-100"><td class="py-3 pr-3"><strong>${escapeHtml(c.name)}</strong><div class="text-xs text-slate-500">${escapeHtml(c.email || c.address)}</div></td><td class="py-3 pr-3"><span class="rounded-full px-2 py-1 text-xs ${c.type === 'offline' ? 'bg-violet-50 text-violet-700' : 'bg-sky-50 text-sky-700'}">${c.type === 'offline' ? 'Offline' : 'Online'}</span></td><td class="py-3 pr-3">${c.onlineOrders || 0}</td><td class="py-3 pr-3">${formatRupiah(c.totalSpent || 0)}</td><td class="py-3">${escapeHtml(c.phone || '-')}</td></tr>`).join('') || '<tr><td colspan="5" class="py-8 text-center text-slate-500">Belum ada pelanggan untuk filter ini.</td></tr>';
         }
 
         async function createOfflineCustomer(event) {
@@ -1231,7 +1511,7 @@
             document.getElementById('campaign-result').textContent = `${recipients.length} pelanggan cocok dengan target.`;
             list.innerHTML = recipients.map(c => {
                 const digits = String(c.phone).replace(/\D/g, '').replace(/^0/, '62');
-                const message = `Halo ${c.name}, ${lead}: ${subject}. ${detail} — Sahabat-AI`;
+                const message = `Halo ${c.name}, ${lead}: ${subject}. ${detail} - Sahabat-AI`;
                 return `<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 p-3"><div><strong class="text-sm">${escapeHtml(c.name)}</strong><p class="text-xs text-slate-500">${escapeHtml(c.phone)} · ${c.type === 'offline' ? 'Offline' : 'Online'}</p></div><a target="_blank" rel="noopener" href="https://wa.me/${encodeURIComponent(digits)}?text=${encodeURIComponent(message)}" class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white">Tinjau & kirim WhatsApp</a></div>`;
             }).join('') || '<p class="rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Tidak ditemukan pelanggan yang memiliki nomor telepon pada segmen ini.</p>';
         }
@@ -1276,7 +1556,7 @@
 
         async function loadOnlineOrders() {
             const box = document.getElementById('online-orders-list');
-            box.innerHTML = '<p class="py-8 text-center text-sm text-slate-400">Memuat pesanan...</p>';
+            box.innerHTML = '<p class="py-8 text-center text-sm text-slate-500">Memuat pesanan...</p>';
             try {
                 const data = await onlineApi('/api/orders');
                 onlineOrders = data.orders || [];
@@ -1321,7 +1601,7 @@
                         </div>
                     </div>
                 </article>`;
-            }).join('') || '<p class="py-8 text-center text-sm text-slate-400">Tidak ada pesanan yang cocok dengan filter ini.</p>';
+            }).join('') || '<p class="py-8 text-center text-sm text-slate-500">Tidak ada pesanan yang cocok dengan filter ini.</p>';
             lucide.createIcons();
         }
 
@@ -1343,7 +1623,7 @@
 
         function onlineNotificationsHtml(data) {
             const notifications = data.notifications || [];
-            if (!notifications.length) return '<p class="text-xs text-slate-400">Belum ada notifikasi otomatis untuk pesanan ini.</p>';
+            if (!notifications.length) return '<p class="text-xs text-slate-500">Belum ada notifikasi otomatis untuk pesanan ini.</p>';
             const tone = { menunggu: 'bg-amber-100 text-amber-800', terkirim: 'bg-emerald-100 text-emerald-800', gagal: 'bg-rose-100 text-rose-700' };
             const label = { menunggu: 'Menunggu', terkirim: 'Terkirim', gagal: 'Gagal' };
             return notifications.map(item => {
@@ -1370,20 +1650,20 @@
             if (!data) return;
             const o = data.order;
             const shipping = o.shipping || {};
-            const timeline = (data.timeline || []).map(item => `<li class="border-l-2 border-agri-200 pl-3 pb-3 last:pb-0"><div class="flex flex-wrap gap-2"><strong class="text-xs">${escapeHtml(item.label)}</strong><span class="text-[10px] text-slate-400">${new Date(item.at).toLocaleString('id-ID')}</span></div><p class="text-[11px] text-slate-500">${escapeHtml(item.note)}</p>${item.actor ? `<p class="text-[10px] text-agri-700">oleh ${escapeHtml(item.actor.name)} (${escapeHtml(item.actor.role)})</p>` : ''}</li>`).join('') || '<li class="text-xs text-slate-400">Belum ada timeline.</li>';
-            const history = (o.history || []).slice().reverse().map(item => `<li class="text-[11px] text-slate-600 border-b border-slate-100 py-1.5 last:border-0"><strong>${escapeHtml(item.action || item.status)}</strong> · ${escapeHtml(item.status)} · ${new Date(item.at).toLocaleString('id-ID')}${item.by ? ' · ' + escapeHtml(item.by) : ''}</li>`).join('') || '<li class="text-xs text-slate-400">Belum ada riwayat.</li>';
-            const prep = (data.prep || []).map(item => `<li class="text-[11px] text-slate-600">${escapeHtml(item.name)} — ambil ${item.pickedQty}/${item.qty}, kemas ${item.packedQty}/${item.qty}${item.note ? ' · ' + escapeHtml(item.note) : ''}</li>`).join('') || '<li class="text-xs text-slate-400">Belum ada catatan Gudang.</li>';
+            const timeline = (data.timeline || []).map(item => `<li class="border-l-2 border-agri-200 pl-3 pb-3 last:pb-0"><div class="flex flex-wrap gap-2"><strong class="text-xs">${escapeHtml(item.label)}</strong><span class="text-[10px] text-slate-500">${new Date(item.at).toLocaleString('id-ID')}</span></div><p class="text-[11px] text-slate-500">${escapeHtml(item.note)}</p>${item.actor ? `<p class="text-[10px] text-agri-700">oleh ${escapeHtml(item.actor.name)} (${escapeHtml(item.actor.role)})</p>` : ''}</li>`).join('') || '<li class="text-xs text-slate-500">Belum ada timeline.</li>';
+            const history = (o.history || []).slice().reverse().map(item => `<li class="text-[11px] text-slate-600 border-b border-slate-100 py-1.5 last:border-0"><strong>${escapeHtml(item.action || item.status)}</strong> · ${escapeHtml(item.status)} · ${new Date(item.at).toLocaleString('id-ID')}${item.by ? ' · ' + escapeHtml(item.by) : ''}</li>`).join('') || '<li class="text-xs text-slate-500">Belum ada riwayat.</li>';
+            const prep = (data.prep || []).map(item => `<li class="text-[11px] text-slate-600">${escapeHtml(item.name)} - ambil ${item.pickedQty}/${item.qty}, kemas ${item.packedQty}/${item.qty}${item.note ? ' · ' + escapeHtml(item.note) : ''}</li>`).join('') || '<li class="text-xs text-slate-500">Belum ada catatan Gudang.</li>';
             const canShip = ['diproses', 'disiapkan', 'dikemas', 'siap_dikirim', 'dikirim', 'dalam_perjalanan'].includes(o.status);
             const canCancel = ['baru', 'diproses', 'disiapkan', 'dikemas'].includes(o.status);
             document.getElementById('online-order-detail').innerHTML = `
                 <section class="rounded-xl border border-slate-200 p-4">
                     <div class="flex flex-wrap justify-between gap-2"><div><strong class="text-base text-agri-950">${escapeHtml(o.code)}</strong><p class="text-xs text-slate-500">Toko Mertani · ${new Date(o.createdAt).toLocaleString('id-ID')}</p></div><div class="text-right">${onlineStatusBadge(o.status)}<p class="text-sm font-bold mt-1">${formatRupiah(o.total)}</p><p class="text-[11px] text-slate-500">Subtotal ${formatRupiah(o.subtotal)} · Ongkir ${formatRupiah(shipping.cost || 0)}</p></div></div>
                     <div class="grid sm:grid-cols-2 gap-3 mt-3 text-xs">
-                        <div><p class="text-slate-400">Pembayaran</p><strong>${escapeHtml(o.payment === 'transfer' ? 'Transfer Bank' : 'Bayar di Tempat (Kasir)')} · ${escapeHtml(ONLINE_PAYMENT[o.paymentStatus] || o.paymentStatus)}</strong></div>
-                        <div><p class="text-slate-400">Penerima</p><strong>${escapeHtml(o.customer && o.customer.name)} · ${escapeHtml(o.customer && o.customer.phone)}</strong></div>
-                        <div class="sm:col-span-2"><p class="text-slate-400">Alamat lengkap</p><strong>${escapeHtml(onlineAddress(o.customer))}</strong></div>
-                        <div><p class="text-slate-400">Ekspedisi</p><strong>${escapeHtml(shipping.courierName || shipping.courier || '-')}${shipping.service ? ' · ' + escapeHtml(shipping.service) : ''}</strong></div>
-                        <div><p class="text-slate-400">Resi / estimasi</p><strong>${escapeHtml(shipping.trackingNumber || '-')} / ${escapeHtml(shipping.etd || '-')}</strong></div>
+                        <div><p class="text-slate-500">Pembayaran</p><strong>${escapeHtml(o.payment === 'transfer' ? 'Transfer Bank' : 'Bayar di Tempat (Kasir)')} · ${escapeHtml(ONLINE_PAYMENT[o.paymentStatus] || o.paymentStatus)}</strong></div>
+                        <div><p class="text-slate-500">Penerima</p><strong>${escapeHtml(o.customer && o.customer.name)} · ${escapeHtml(o.customer && o.customer.phone)}</strong></div>
+                        <div class="sm:col-span-2"><p class="text-slate-500">Alamat lengkap</p><strong>${escapeHtml(onlineAddress(o.customer))}</strong></div>
+                        <div><p class="text-slate-500">Ekspedisi</p><strong>${escapeHtml(shipping.courierName || shipping.courier || '-')}${shipping.service ? ' · ' + escapeHtml(shipping.service) : ''}</strong></div>
+                        <div><p class="text-slate-500">Resi / estimasi</p><strong>${escapeHtml(shipping.trackingNumber || '-')} / ${escapeHtml(shipping.etd || '-')}</strong></div>
                     </div>
                     <div class="mt-3 flex flex-wrap gap-1.5">
                         ${o.paymentStatus !== 'lunas' && o.status !== 'batal' && o.status !== 'selesai' ? `
@@ -1600,6 +1880,9 @@
             lastCompletedReceipt = receiptData;
             transactionHistory.unshift(receiptData);
             document.getElementById('tx-history-count').textContent = transactionHistory.length;
+            const sidebarTxCount = document.getElementById('sidebar-tx-count');
+            if (sidebarTxCount) sidebarTxCount.textContent = transactionHistory.length;
+            renderKpis();
 
             // 3. Tampilkan Struk & Status Notifikasi WhatsApp Otomatis
             populateReceiptModal(receiptData);
@@ -1655,7 +1938,7 @@
         function openHistoryModal() {
             const container = document.getElementById('history-list-container');
             if (transactionHistory.length === 0) {
-                container.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">Belum ada transaksi dilakukan pada sesi ini.</p>`;
+                container.innerHTML = `<p class="text-center text-xs text-slate-500 py-8">Belum ada transaksi dilakukan pada sesi ini.</p>`;
             } else {
                 container.innerHTML = transactionHistory.map(tx => `
                     <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
@@ -1718,6 +2001,8 @@
         // Initialize on Window Load
         window.onload = function() {
             lucide.createIcons();
+            renderCategoryTabs();
+            renderKpis();
             renderCatalog();
             renderCart();
             loadBackendCatalog();
@@ -1730,21 +2015,44 @@
         fetch('/api/auth/me', { credentials: 'same-origin' })
             .then(function (r) { if (!r.ok) throw new Error('unauthorized'); return r.json(); })
             .then(function (data) {
-                var user = data.user;
-                var box = document.createElement('div');
-                box.className = 'fixed top-3 right-3 z-[9999] flex items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 shadow-sm';
-                box.innerHTML = '<div class="text-right leading-tight"><p class="text-[11px] font-bold text-slate-700"></p><p class="text-[10px] text-slate-500"></p></div><button class="ml-1 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-50">Keluar</button>';
-                box.querySelectorAll('p')[0].textContent = user.name || 'Kasir';
-                box.querySelectorAll('p')[1].textContent = user.role_label || user.role;
-                box.querySelector('button').onclick = function () {
+                var user = data.user || {};
+                var name = user.name || 'Kasir';
+                var role = user.role_label || user.role || 'Kasir';
+
+                document.getElementById('greeting-name').textContent = name;
+                document.getElementById('sidebar-user-name').textContent = name;
+                document.getElementById('sidebar-user-role').textContent = role;
+                document.getElementById('sidebar-avatar').textContent = name.trim().charAt(0).toUpperCase() || 'K';
+
+                document.getElementById('sidebar-logout').onclick = function () {
                     fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
                         .then(function () { location.replace('/login/'); })
                         .catch(function () { location.replace('/login/'); });
                 };
-                document.body.appendChild(box);
             })
             .catch(function () { location.replace('/login/?next=' + encodeURIComponent(location.pathname)); });
     })();
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+
+        var modalClosers = {
+            'crm-modal': closeCrmModal,
+            'payment-modal': closePaymentModal,
+            'receipt-modal': closeReceiptModal,
+            'history-modal': closeHistoryModal,
+            'online-order-modal': closeOnlineOrderModal
+        };
+        Object.keys(modalClosers).forEach(function (id) {
+            var modal = document.getElementById(id);
+            if (modal && !modal.classList.contains('hidden')) modalClosers[id]();
+        });
+
+        var sidebar = document.getElementById('app-sidebar');
+        if (sidebar && window.innerWidth < 1024 && !sidebar.classList.contains('-translate-x-full')) {
+            closeSidebar();
+        }
+    });
     </script>
 </body>
 </html>
