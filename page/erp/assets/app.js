@@ -323,6 +323,7 @@
     renderTopProducts(sales);
     renderCategory(sales);
     renderInventoryChart(stock);
+    renderSankey(sum, stock, sales);
     renderDashboardTables(sales, stock);
     renderSalesView(sales, srs, range, sum, stock);
     renderStockView(stock, sales, range);
@@ -555,6 +556,156 @@
         }
       }
     });
+  }
+
+  /* ---------------- Diagram Sankey aliran operasional ---------------- */
+  const SANKEY_COLORS = ['#009345', '#056FB5', '#42b878', '#d97706', '#72a98a', '#9ad9b4'];
+
+  function renderSankey(sum, stock, sales) {
+    const host = $('sankey-chart');
+    if (!host) return;
+    const round = (value) => Math.round(value * 100) / 100;
+
+    const catMap = new Map();
+    (sales || []).forEach((sale) => {
+      (sale.items || []).forEach((item) => {
+        const label = item.category || 'Lainnya';
+        const value = Number(item.subtotal) || (Number(item.price) || 0) * (Number(item.qty) || 0);
+        catMap.set(label, (catMap.get(label) || 0) + value);
+      });
+    });
+    let categories = [...catMap.entries()]
+      .map(([label, value]) => ({ label, value }))
+      .filter((row) => row.value > 0)
+      .sort((a, b) => b.value - a.value);
+    if (categories.length > 5) {
+      const tail = categories.slice(4).reduce((acc, row) => acc + row.value, 0);
+      categories = categories.slice(0, 4).concat([{ label: 'Kategori lain', value: tail }]);
+    }
+
+    const revenue = Math.max(0, Number(sum.revenue) || 0);
+    const categoryTotal = categories.reduce((acc, row) => acc + row.value, 0);
+    if (categoryTotal > 0 && revenue > 0) {
+      categories = categories.map((row) => ({ ...row, value: (row.value / categoryTotal) * revenue }));
+    }
+    let sources = categories.map((row, index) => ({ ...row, color: SANKEY_COLORS[index % SANKEY_COLORS.length] }));
+    if (!sources.length && revenue > 0) sources = [{ label: 'Penjualan', value: revenue, color: SANKEY_COLORS[0] }];
+
+    const inventory = (stock || []).reduce((acc, product) => acc + (Number(product.inventoryValue) || 0), 0);
+    if (inventory > 0) sources.push({ label: 'Nilai inventori', value: inventory, color: '#007f3d' });
+
+    let total = sources.reduce((acc, row) => acc + row.value, 0);
+    let sinks = [
+      { label: 'HPP / Modal', value: Math.max(0, Number(sum.hpp) || 0), color: '#056FB5' },
+      { label: 'Biaya operasional', value: Math.max(0, (Number(sum.fees) || 0) + (Number(sum.opex) || 0)), color: '#d97706' },
+      { label: 'Laba bersih', value: Math.max(0, Number(sum.net) || 0), color: '#009345' }
+    ].filter((row) => row.value > 0);
+
+    // Fallback realistis ketika periode belum punya transaksi maupun stok.
+    if (!(total > 0)) {
+      sources = [
+        { label: 'Hasil tani', value: 46000000, color: SANKEY_COLORS[0] },
+        { label: 'Pupuk', value: 28000000, color: SANKEY_COLORS[1] },
+        { label: 'Benih', value: 16000000, color: SANKEY_COLORS[2] },
+        { label: 'Nilai inventori', value: 38000000, color: '#007f3d' }
+      ];
+      sinks = [
+        { label: 'HPP / Modal', value: 48000000, color: '#056FB5' },
+        { label: 'Biaya operasional', value: 12000000, color: '#d97706' },
+        { label: 'Laba bersih', value: 30000000, color: '#009345' }
+      ];
+      total = sources.reduce((acc, row) => acc + row.value, 0);
+    }
+
+    const allocated = sinks.reduce((acc, row) => acc + row.value, 0);
+    const remaining = total - allocated;
+    if (remaining > total * 0.001) {
+      sinks.push({ label: 'Sisa stok & lainnya', value: remaining, color: '#72a98a' });
+    } else if (allocated > total && allocated > 0) {
+      const scaleDown = total / allocated;
+      sinks.forEach((row) => { row.value *= scaleDown; });
+    }
+
+    const W = 960;
+    const H = 420;
+    const nodeW = 14;
+    const top = 40;
+    const bottom = 24;
+    const columnHeight = H - top - bottom;
+    const gap = 10;
+    const amountTotal = total || 1;
+    const maxCount = Math.max(sources.length, sinks.length, 1);
+    const usable = columnHeight - gap * (maxCount - 1);
+    const pxPerUnit = usable / amountTotal;
+
+    const layout = (rows, x) => {
+      const columnTotal = usable + gap * Math.max(0, rows.length - 1);
+      let y = top + (columnHeight - columnTotal) / 2;
+      return rows.map((row) => {
+        const height = Math.max(2, row.value * pxPerUnit);
+        const node = { ...row, x, y, height };
+        y += height + gap;
+        return node;
+      });
+    };
+
+    const leftX = 156;
+    const midX = 486;
+    const rightX = 792;
+    const left = layout(sources, leftX);
+    const right = layout(sinks, rightX);
+    const midHeight = usable;
+    const midY = top + (columnHeight - usable) / 2;
+
+    const linkPath = (x0, y0, x1, y1, height, color, opacity) => {
+      const mx = (x0 + x1) / 2;
+      return `<path class="sankey-link" d="M${round(x0)},${round(y0)} C${round(mx)},${round(y0)} ${round(mx)},${round(y1)} ${round(x1)},${round(y1)} ` +
+        `L${round(x1)},${round(y1 + height)} C${round(mx)},${round(y1 + height)} ${round(mx)},${round(y0 + height)} ${round(x0)},${round(y0 + height)} Z" ` +
+        `fill="${color}" fill-opacity="${opacity}"></path>`;
+    };
+
+    const links = [];
+    let inY = midY;
+    left.forEach((node) => {
+      links.push(linkPath(node.x + nodeW, node.y, midX, inY, node.height, node.color, 0.2));
+      inY += node.height;
+    });
+    let outY = midY;
+    right.forEach((node) => {
+      links.push(linkPath(midX + nodeW, outY, node.x, node.y, node.height, node.color, 0.28));
+      outY += node.height;
+    });
+
+    const nodeRect = (node) =>
+      `<rect x="${round(node.x)}" y="${round(node.y)}" width="${nodeW}" height="${round(node.height)}" rx="3" fill="${node.color}">` +
+      `<title>${esc(node.label)}: ${esc(short(node.value))}</title></rect>`;
+
+    const label = (node, anchor, x) => {
+      const cy = node.y + node.height / 2;
+      const showValue = node.height >= 24;
+      const labelY = showValue ? cy - 5 : cy;
+      return `<text x="${round(x)}" y="${round(labelY)}" text-anchor="${anchor}" dominant-baseline="middle" ` +
+        `font-size="12" font-weight="700" fill="#0f172a">${esc(node.label)}</text>` +
+        (showValue
+          ? `<text x="${round(x)}" y="${round(cy + 11)}" text-anchor="${anchor}" dominant-baseline="middle" ` +
+            `font-size="10.5" fill="#64748b">${esc(short(node.value))}</text>`
+          : '');
+    };
+
+    const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagram Sankey aliran operasional total ${esc(short(total))}">` +
+      links.join('') +
+      `<rect x="${midX}" y="${round(midY)}" width="${nodeW}" height="${round(midHeight)}" rx="3" fill="#007f3d">` +
+      `<title>Total aliran: ${esc(short(total))}</title></rect>` +
+      left.map(nodeRect).join('') + right.map(nodeRect).join('') +
+      `<text x="${midX + nodeW / 2}" y="${round(midY - 12)}" text-anchor="middle" font-size="11" font-weight="700" ` +
+      `fill="#007f3d">Total aliran ${esc(short(total))}</text>` +
+      left.map((node) => label(node, 'end', leftX - 10)).join('') +
+      right.map((node) => label(node, 'start', rightX + nodeW + 10)).join('') +
+      `</svg>`;
+    host.innerHTML = svg;
+
+    const badge = $('sankey-total');
+    if (badge) badge.textContent = 'Total ' + short(total);
   }
 
   function renderDashboardTables(sales, stock) {
@@ -1148,9 +1299,8 @@
     try {
       const res = await EMP.me();
       state.user = res.user;
-      $('user-name').textContent = res.user.name || '—';
-      $('user-role').textContent = res.user.role_label || res.user.role;
-      $('user-avatar').textContent = (res.user.name || '?').trim().charAt(0).toUpperCase();
+      const userRole = $('user-role');
+      if (userRole) userRole.textContent = res.user.role_label || res.user.role || 'Pemilik';
       const initial = (res.user.name || '?').trim().charAt(0).toUpperCase();
       const sidebarAvatar = $('sidebar-avatar');
       if (sidebarAvatar) sidebarAvatar.textContent = initial;

@@ -148,3 +148,17 @@ table.data tbody tr:hover { background: #effaf3; }
   .dash-hero { padding: .9rem 1rem; }
   .dash-hero-period { width: 100%; }
 }
+
+/* ---------------- Sidebar tetap & diagram Sankey ---------------- */
+.sidebar-scroll { scrollbar-width: thin; scrollbar-color: #1f6f47 transparent; }
+.sidebar-scroll::-webkit-scrollbar { width: 6px; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: #1f6f47; border-radius: 9999px; }
+.sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+
+.sankey-wrap { width: 100%; overflow-x: auto; }
+.sankey-wrap svg { display: block; width: 100%; min-width: 680px; height: auto; }
+.sankey-link { transition: fill-opacity .15s ease; }
+.sankey-link:hover { fill-opacity: .5; }
+@media (max-width: 640px) {
+  .sankey-wrap svg { min-width: 560px; }
+}
