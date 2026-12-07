@@ -184,9 +184,15 @@
       }) + ' WIB';
     }
 
-    function paymentInfo(data) {
-      if (data.status === 'batal') return { label: 'Dibatalkan', tone: 'failed' };
+    function paymentStatusInfo(data) {
       return PAYMENT_STATUS[data.paymentStatus] || { label: data.paymentStatus || 'Belum Dibayar', tone: 'pending' };
+    }
+
+    function paymentInfo(data) {
+      // Hero menampilkan keadaan transaksi keseluruhan; pembayaran tetap jujur
+      // mengikuti paymentStatus asli (jangan pernah menulis lunas sebelum diverifikasi).
+      if (data.status === 'batal') return { label: 'Dibatalkan', tone: 'failed' };
+      return paymentStatusInfo(data);
     }
 
     function shippingText(data) {
@@ -235,6 +241,7 @@
       detail = data;
       order = data.order;
       var info = paymentInfo(order);
+      var paymentStatus = paymentStatusInfo(order);
       var shipping = order.shipping || {};
       var items = Array.isArray(order.items) ? order.items : [];
       var itemCount = items.reduce(function (sum, item) { return sum + Math.max(1, num(item.qty)); }, 0);
@@ -249,7 +256,7 @@
         metaCell('Tanggal & waktu', formatDate(order.createdAt)),
         metaCell('Pelanggan', (order.customer && order.customer.name) || 'Pelanggan'),
         metaCell('Metode pembayaran', paymentLabel(order.payment)),
-        metaCell('Status pembayaran', info.label),
+        metaCell('Status pembayaran', paymentStatus.label),
         metaCell('Status pesanan', orderLabel(order.status)),
         metaCell('Sumber transaksi', order.channel === 'toko' ? 'Checkout Toko Online' : 'Kasir / ERP')
       ].join('');
@@ -286,7 +293,7 @@
 
       var infoRows = [
         ['Metode pembayaran', paymentLabel(order.payment)],
-        ['Status pembayaran', info.label],
+        ['Status pembayaran', paymentStatus.label],
         ['Status pesanan', orderLabel(order.status)],
         ['Pengiriman', shippingText(order)],
         ['Nomor resi', shipping.trackingNumber || '-']
@@ -366,6 +373,7 @@
       }
 
       var info = paymentInfo(order);
+      var paymentStatus = paymentStatusInfo(order);
       var shipping = order.shipping || {};
 
       /* Header identitas Sahabat AI */
@@ -421,7 +429,7 @@
         ['TANGGAL & WAKTU', formatDate(order.createdAt)],
         ['PELANGGAN', (order.customer && order.customer.name) || 'Pelanggan'],
         ['METODE PEMBAYARAN', paymentLabel(order.payment)],
-        ['STATUS PEMBAYARAN', info.label],
+        ['STATUS PEMBAYARAN', paymentStatus.label],
         ['STATUS PESANAN', orderLabel(order.status)],
         ['SUMBER TRANSAKSI', order.channel === 'toko' ? 'Checkout Toko Online' : 'Kasir / ERP']
       ];
