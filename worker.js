@@ -1877,18 +1877,24 @@ export class AuthStore extends DurableObject {
    * waktu WIB. Batas `from`/`to` dikirim sebagai epoch milidetik dan sudah
    * dihitung sebagai awal hari sampai akhir hari oleh klien.
    */
-  async listTransactions(url) {
-    const page = Math.max(1, Math.floor(Number(url.get("page")) || 1));
-    const limit = Math.min(100, Math.max(1, Math.floor(Number(url.get("limit")) || 25)));
-    const from = Number(url.get("from"));
-    const to = Number(url.get("to"));
-    const q = cleanText(url.get("q"), 120).toLowerCase();
-    const status = cleanText(url.get("status"), 20).toLowerCase();
-    const payment = cleanText(url.get("payment") || url.get("dashboardPayment"), 30).toLowerCase();
-    const category = cleanText(url.get("category"), 80).toLowerCase();
-    const sku = cleanText(url.get("sku"), 80).toLowerCase();
-    const min = Math.max(0, Number(url.get("min")) || 0);
-    const maxValue = Number(url.get("max"));
+  async listTransactions(query = {}) {
+    // Argumen RPC harus structured-cloneable, jadi pemanggil mengirim objek biasa
+    // alih-alih URLSearchParams. Getter ini tetap menerima keduanya agar aman.
+    const getParam = (key) =>
+      query && typeof query.get === "function" ? query.get(key) : query ? query[key] : null;
+    const page = Math.max(1, Math.floor(Number(getParam("page")) || 1));
+    const limit = Math.min(100, Math.max(1, Math.floor(Number(getParam("limit")) || 25)));
+    const fromValue = getParam("from");
+    const toValue = getParam("to");
+    const from = fromValue === null || fromValue === undefined || fromValue === "" ? null : Number(fromValue);
+    const to = toValue === null || toValue === undefined || toValue === "" ? null : Number(toValue);
+    const q = cleanText(getParam("q"), 120).toLowerCase();
+    const status = cleanText(getParam("status"), 20).toLowerCase();
+    const payment = cleanText(getParam("payment") || getParam("dashboardPayment"), 30).toLowerCase();
+    const category = cleanText(getParam("category"), 80).toLowerCase();
+    const sku = cleanText(getParam("sku"), 80).toLowerCase();
+    const min = Math.max(0, Number(getParam("min")) || 0);
+    const maxValue = Number(getParam("max"));
     const max = Number.isFinite(maxValue) && maxValue > 0 ? maxValue : null;
 
     const where = [];
@@ -3523,7 +3529,8 @@ async function handleApi(request, env, url) {
   if (path === "/api/transactions" && method === "GET") {
     const { response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
-    return json(await store.listTransactions(url.searchParams));
+    // URLSearchParams tidak bisa dikirim lewat RPC Durable Object; kirim objek biasa.
+    return json(await store.listTransactions(Object.fromEntries(url.searchParams.entries())));
   }
 
   if (path === "/api/customers" && method === "GET") {
