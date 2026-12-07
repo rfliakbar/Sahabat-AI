@@ -131,6 +131,14 @@ table tbody tr:hover { background-color: #f4faf5; }
   background-color: var(--mertani-green) !important;
   border-color: var(--mertani-green) !important;
 }
+#filter-custom-btn {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+#filter-custom-btn > svg { flex: 0 0 auto; }
 #header-actions { min-width: 0; }
 .period-calendar-wrap { position: relative; min-width: 0; }
 .period-calendar-wrap > .calendar-trigger { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.35rem; }
