@@ -15,7 +15,7 @@
     selectedDate: D.dateKey(nowInit),
     selectedMonth: D.monthKey(nowInit),
     selectedYear: String(D.wibParts(nowInit).y),
-    specificDate: null,
+    specificDate: D.dateKey(nowInit),
     granularity: 'auto',
     filterHidden: false,
     range: null,
@@ -1503,73 +1503,37 @@
     });
   }
 
-  const calendarMonths = Array.from({ length: 12 }, (_, month) =>
-    new Date(2020, month, 1).toLocaleDateString('id-ID', { month: 'long' })
-  );
-  let calendarCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
-
-  function renderPeriodCalendar() {
-    const monthSelect = $('period-calendar-month');
-    const yearSelect = $('period-calendar-year');
-    const grid = $('period-calendar-grid');
-    if (!monthSelect || !yearSelect || !grid) return;
-
-    const now = new Date();
-    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    if (calendarCursor > thisMonth) calendarCursor = thisMonth;
-    monthSelect.innerHTML = calendarMonths.map((name, index) => `<option value="${index}">${name}</option>`).join('');
-    const yearStart = Math.max(2015, now.getFullYear() - 20);
-    yearSelect.innerHTML = Array.from({ length: now.getFullYear() - yearStart + 1 }, (_, i) => {
-      const year = yearStart + i;
-      return `<option value="${year}">${year}</option>`;
-    }).join('');
-    monthSelect.value = String(calendarCursor.getMonth());
-    yearSelect.value = String(calendarCursor.getFullYear());
-
-    const first = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth(), 1);
-    const gridStart = new Date(first.getFullYear(), first.getMonth(), 1 - first.getDay());
-    const selectedKey = state.specificDate || '';
-    const todayKey = D.dateKey(now);
-    grid.innerHTML = Array.from({ length: 42 }, (_, index) => {
-      const date = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + index);
-      const dateKey = D.dateKey(date);
-      const inMonth = date.getMonth() === calendarCursor.getMonth();
-      const disabled = dateKey > todayKey;
-      const classes = ['period-calendar-day', inMonth ? '' : 'outside-month', dateKey === selectedKey ? 'selected' : '', dateKey === todayKey ? 'today' : '', disabled ? 'future' : ''].filter(Boolean).join(' ');
-      return `<button type="button" class="${classes}" data-calendar-date="${dateKey}" ${disabled ? 'disabled' : ''} aria-pressed="${dateKey === selectedKey}">${date.getDate()}</button>`;
-    }).join('');
-
-    const previous = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1);
-    $('period-calendar-prev').disabled = previous < new Date(yearStart, 0, 1);
-    $('period-calendar-next').disabled = calendarCursor >= thisMonth;
+  function toDDMMYY(dateKey) {
+    const m = String(dateKey || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return '';
+    return `${m[3]}/${m[2]}/${String(m[1]).slice(-2)}`;
   }
 
-  function closePeriodCalendar() {
-    const popover = $('period-calendar');
-    const button = document.querySelector('#preset-group [data-preset="custom"]');
-    if (!popover || !button) return;
-    popover.classList.add('hidden');
-    button.setAttribute('aria-expanded', 'false');
-    button.classList.remove('calendar-open');
+  function parseDDMMYY(str) {
+    const m = String(str || '').trim().match(/^(\d{2})\/(\d{2})\/(\d{2})$/);
+    if (!m) return '';
+    const dd = Number(m[1]), mm = Number(m[2]), yy = Number(m[3]);
+    const yyyy = 2000 + yy;
+    if (yyyy < 2025) return '';
+    const d = new Date(yyyy, mm - 1, dd);
+    if (d.getFullYear() !== yyyy || d.getMonth() !== mm - 1 || d.getDate() !== dd) return '';
+    return D.dateKey(d);
   }
 
-  function togglePeriodCalendar() {
-    const popover = $('period-calendar');
-    const button = document.querySelector('#preset-group [data-preset="custom"]');
-    if (!popover || !button) return;
-    const opening = popover.classList.contains('hidden');
-    if (opening) {
-      const selected = state.specificDate ? parseLocalDate(state.specificDate) : new Date();
-      calendarCursor = new Date(selected.getFullYear(), selected.getMonth(), 1);
-      renderPeriodCalendar();
-      popover.classList.remove('hidden');
-      button.setAttribute('aria-expanded', 'true');
-      button.classList.add('calendar-open');
-    } else closePeriodCalendar();
+  function syncSpecificDateUI(dateKey) {
+    const picker = $('specific-date-picker');
+    const display = $('specific-date-display');
+    if (picker) picker.value = dateKey || '';
+    if (display) display.value = toDDMMYY(dateKey || '');
   }
 
-  function chooseSpecificDate(value) {
-    if (!parseLocalDate(value) || value > D.dateKey(new Date())) return;
+  function showCustomBar(show) {
+    const bar = $('custom-range-bar');
+    if (bar) bar.classList.toggle('hidden', !show);
+  }
+
+  function applySpecificDate(value, openPicker = false) {
+    if (!parseLocalDate(value) || value < '2025-01-01') return;
     state.specificDate = value;
     state.preset = 'custom';
     state.rangeOverride = null;
@@ -1578,9 +1542,16 @@
     const granSelect = $('granularity');
     if (granSelect) granSelect.value = 'auto';
     setFilterActive(document.querySelector('#preset-group [data-preset="custom"]'));
-    closePeriodCalendar();
+    showCustomBar(true);
+    syncSpecificDateUI(value);
     syncRoute(true);
     render();
+    if (openPicker) {
+      const picker = $('specific-date-picker');
+      if (picker && typeof picker.showPicker === 'function') {
+        try { picker.showPicker(); } catch (_) {}
+      }
+    }
   }
 
   function applyFilterVisibility(hidden) {
@@ -1607,6 +1578,7 @@
       const granSelect = $('granularity');
       if (granSelect) granSelect.value = 'auto';
       setFilterActive(activeEl);
+      showCustomBar(false);
       syncRoute(true);
       render();
     };
@@ -1615,46 +1587,39 @@
       button.addEventListener('click', () => {
         const preset = button.dataset.preset;
         if (preset === 'custom') {
-          togglePeriodCalendar();
+          const dateKey = state.specificDate || D.dateKey(new Date());
+          applySpecificDate(dateKey, true);
           return;
         }
-        closePeriodCalendar();
         applyFilter(preset, button);
       });
     });
 
-    $('period-calendar-prev').addEventListener('click', () => {
-      calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1);
-      renderPeriodCalendar();
-    });
-    $('period-calendar-next').addEventListener('click', () => {
-      calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + 1, 1);
-      renderPeriodCalendar();
-    });
-    $('period-calendar-month').addEventListener('change', (event) => {
-      calendarCursor = new Date(calendarCursor.getFullYear(), Number(event.target.value), 1);
-      renderPeriodCalendar();
-    });
-    $('period-calendar-year').addEventListener('change', (event) => {
-      calendarCursor = new Date(Number(event.target.value), calendarCursor.getMonth(), 1);
-      renderPeriodCalendar();
-    });
-    $('period-calendar-grid').addEventListener('click', (event) => {
-      const day = event.target.closest('[data-calendar-date]');
-      if (day && !day.disabled) chooseSpecificDate(day.dataset.calendarDate);
-    });
-    document.addEventListener('click', (event) => {
-      if (!$('period-calendar-wrap').contains(event.target)) closePeriodCalendar();
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !$('period-calendar').classList.contains('hidden')) {
-        closePeriodCalendar();
-        customButton.focus();
-      }
-    });
+    const specificPicker = $('specific-date-picker');
+    const specificDisplay = $('specific-date-display');
+    if (specificPicker) {
+      specificPicker.min = '2025-01-01';
+      specificPicker.removeAttribute('max');
+      specificPicker.addEventListener('change', (e) => {
+        const value = String(e.target.value || '');
+        if (!value || value < '2025-01-01') return;
+        applySpecificDate(value);
+      });
+    }
+    if (specificDisplay) {
+      specificDisplay.addEventListener('click', () => {
+        const picker = $('specific-date-picker');
+        if (picker && typeof picker.showPicker === 'function') {
+          try { picker.showPicker(); } catch (_) { picker.click(); }
+        } else if (picker) {
+          picker.click();
+        }
+      });
+    }
+    syncSpecificDateUI(state.specificDate || D.dateKey(new Date()));
 
     setFilterActive(document.querySelector(`#preset-group [data-preset="${state.preset}"]`) || document.querySelector('#preset-group [data-preset="month"]'));
-    renderPeriodCalendar();
+    if (state.preset === 'custom') showCustomBar(true); else showCustomBar(false);
 
     let savedFilterHidden = false;
     try { savedFilterHidden = localStorage.getItem('agri_erp_filter_hidden') === '1'; } catch (e) { /* abaikan */ }

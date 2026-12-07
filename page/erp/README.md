@@ -42,7 +42,7 @@ Lima filter interaktif:
 2. **7 Hari** — tombol rentang 7 hari terakhir.
 3. **Bulan** — satu dropdown berisi Januari–Desember untuk tahun terpilih; tombol panah mengubah tahun, dan tombol **Tahun** menampilkan ringkasan tahunan.
 4. **Tahun Ini** — dropdown tahun yang tersedia.
-5. **Tanggal Spesifik** — rentang tanggal mulai–selesai (date range picker).
+5. **Tanggal Spesifik** — satu input tanggal format `DD/MM/YY` dengan ikon kalender dan date picker (tahun mulai 2025); data otomatis terfilter saat tanggal dipilih.
 
 Agregasi: **Otomatis / Per Hari / Per Bulan / Per Tahun**. Indikator "Periode aktif" dan seluruh KPI/grafik ikut berubah mengikuti filter.
 

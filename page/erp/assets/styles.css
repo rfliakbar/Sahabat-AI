@@ -79,6 +79,51 @@ table.data tbody tr:hover { background: #effaf3; }
 .chip-select:focus { outline: none; box-shadow: 0 0 0 2px rgb(0 147 69 / 0.25); }
 .chip-select option { color: #1e293b; background: #ffffff; font-weight: 600; }
 
+.specific-date-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  padding: 0.2rem 0.35rem 0.2rem 0.7rem;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.specific-date-wrap.hidden { display: none !important; }
+.specific-date-wrap:focus-within { border-color: #15803d; box-shadow: 0 0 0 2px rgba(21, 128, 61, 0.2); }
+.specific-date-input {
+  width: 7.5rem;
+  background: transparent;
+  border: none;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: .01em;
+  cursor: pointer;
+}
+.specific-date-input::placeholder { color: #94a3b8; font-weight: 600; }
+.specific-date-input:focus { outline: none; }
+.specific-date-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  color: #15803d;
+  border-radius: 0.5rem;
+}
+.specific-date-wrap:hover .specific-date-icon { background: #dcfce7; }
+.specific-date-picker {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+}
+
 .ai-prose { font-size: .875rem; line-height: 1.6; color: #334155; }
 .ai-prose h2, .ai-prose h3, .ai-prose h4 { color: #003f1f; }
 .ai-prose li { margin-top: .25rem; }

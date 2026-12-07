@@ -125,22 +125,16 @@
             <button type="button" data-preset="7d" class="chip" aria-pressed="false">7 Hari</button>
             <button type="button" data-preset="month" class="chip active" aria-pressed="true">Bulan Ini</button>
             <button type="button" data-preset="year" class="chip" aria-pressed="false">Tahun Ini</button>
-            <div id="period-calendar-wrap" class="period-calendar-wrap">
-              <button type="button" data-preset="custom" class="chip calendar-trigger" aria-pressed="false" aria-expanded="false" aria-haspopup="dialog" aria-controls="period-calendar">
-                <i data-lucide="calendar-days" class="h-3.5 w-3.5" aria-hidden="true"></i> Tanggal Spesifik
-              </button>
-              <div id="period-calendar" class="period-calendar-popover hidden" role="dialog" aria-label="Pilih tanggal spesifik">
-                <div class="period-calendar-header">
-                  <button id="period-calendar-prev" type="button" class="period-calendar-nav" aria-label="Bulan sebelumnya">‹</button>
-                  <label class="sr-only" for="period-calendar-month">Bulan</label>
-                  <select id="period-calendar-month" aria-label="Pilih bulan"></select>
-                  <label class="sr-only" for="period-calendar-year">Tahun</label>
-                  <select id="period-calendar-year" aria-label="Pilih tahun"></select>
-                  <button id="period-calendar-next" type="button" class="period-calendar-nav" aria-label="Bulan berikutnya">›</button>
-                </div>
-                <div class="period-calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
-                <div id="period-calendar-grid" class="period-calendar-grid" role="grid" aria-label="Tanggal"></div>
-              </div>
+            <button type="button" id="filter-custom-btn" data-preset="custom" class="chip" aria-pressed="false">
+              <i data-lucide="calendar-days" class="h-3.5 w-3.5" aria-hidden="true"></i> Tanggal Spesifik
+            </button>
+          </div>
+
+          <div id="custom-range-bar" class="specific-date-wrap hidden">
+            <input type="text" id="specific-date-display" class="specific-date-input" placeholder="DD/MM/YY" inputmode="numeric" autocomplete="off" maxlength="8" readonly aria-label="Tanggal spesifik, format DD/MM/YY">
+            <div class="specific-date-icon">
+              <i data-lucide="calendar-days" class="w-4 h-4"></i>
+              <input type="date" id="specific-date-picker" class="specific-date-picker" min="2025-01-01" tabindex="-1" aria-label="Pilih tanggal spesifik">
             </div>
           </div>
 
