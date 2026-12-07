@@ -377,6 +377,46 @@ function normalizeEmail(email) {
   return String(email || "").trim().toLowerCase();
 }
 
+/** Password kuat: minimal 8 karakter, huruf besar, huruf kecil, angka, dan karakter spesial. */
+function isStrongPassword(password) {
+  const value = typeof password === "string" ? password : "";
+  return value.length >= 8 &&
+    /[A-Z]/.test(value) &&
+    /[a-z]/.test(value) &&
+    /[0-9]/.test(value) &&
+    /[^A-Za-z0-9\s]/.test(value);
+}
+
+/**
+ * Normalisasi nomor WhatsApp Indonesia ke format internasional +62.
+ * Menerima 812..., 0812..., 62812..., dan +62812...
+ * Huruf ditolak; 0 depan dan kode 62 ganda dibuang.
+ */
+function normalizeWhatsapp(value) {
+  let raw = String(value == null ? "" : value).trim();
+  if (!raw) return { ok: false, value: "", error: "Nomor WhatsApp wajib diisi." };
+  if (/[A-Za-z]/.test(raw)) {
+    return { ok: false, value: "", error: "Nomor WhatsApp hanya boleh berisi angka." };
+  }
+  raw = raw.replace(/[\s().-]/g, "");
+  if (raw.startsWith("+")) {
+    if (!raw.startsWith("+62")) {
+      return { ok: false, value: "", error: "Nomor WhatsApp harus memakai kode negara +62." };
+    }
+    raw = raw.slice(3);
+  } else if (raw.startsWith("62")) {
+    raw = raw.slice(2);
+  }
+  raw = raw.replace(/^0+/, "");
+  if (!/^\d+$/.test(raw)) {
+    return { ok: false, value: "", error: "Nomor WhatsApp hanya boleh berisi angka." };
+  }
+  if (raw.length < 10 || raw.length > 13) {
+    return { ok: false, value: "", error: "Nomor WhatsApp harus 10-13 digit setelah +62." };
+  }
+  return { ok: true, value: "+62" + raw, error: "" };
+}
+
 function cleanText(value, max = 100) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
@@ -1090,13 +1130,20 @@ export class AuthStore extends DurableObject {
   async registerCustomer(input) {
     const name = cleanText(input.name, 100);
     const email = normalizeEmail(input.email);
-    const phone = cleanText(input.phone, 30);
+    const whatsapp = normalizeWhatsapp(input.phone);
     const password = typeof input.password === "string" ? input.password : "";
 
     if (name.length < 2) return { ok: false, error: "Nama lengkap minimal 2 karakter." };
-    if (!isValidEmail(email)) return { ok: false, error: "Email tidak valid." };
-    if (phone.replace(/\D/g, "").length < 8) return { ok: false, error: "Nomor HP tidak valid." };
-    if (password.length < 6) return { ok: false, error: "Password minimal 6 karakter." };
+    if (!isValidEmail(email)) {
+      return { ok: false, error: "Format email tidak valid. Gunakan format nama@domain.com." };
+    }
+    if (!whatsapp.ok) return { ok: false, error: whatsapp.error };
+    if (!isStrongPassword(password)) {
+      return {
+        ok: false,
+        error: "Password kurang kuat. Gunakan minimal 8 karakter dengan huruf kapital, huruf kecil, angka, dan karakter spesial.",
+      };
+    }
     if (await this.findUserByEmail(email)) {
       return { ok: false, error: "Email tersebut dipakai akun staf. Gunakan email lain." };
     }
@@ -1112,7 +1159,7 @@ export class AuthStore extends DurableObject {
       id,
       name,
       email,
-      phone,
+      whatsapp.value,
       await hashPassword(password),
       now,
       now,

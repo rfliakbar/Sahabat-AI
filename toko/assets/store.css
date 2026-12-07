@@ -241,6 +241,15 @@ button { cursor: pointer; }
 .field { margin-bottom: 16px; }
 .field label { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 800; }
 .hint { margin-top: 6px; font-size: 11px; color: var(--muted); }
+.field-msg { display: none; margin-top: 6px; font-size: 11.5px; font-weight: 700; line-height: 1.35; }
+.field-msg.show { display: block; }
+.field-msg.error { color: var(--danger); }
+.field-msg.success { color: var(--green); }
+.phone-input { display: flex; align-items: stretch; width: 100%; border: 1px solid var(--line); border-radius: 11px; background: #fff; overflow: hidden; transition: .2s; }
+.phone-input:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px rgba(0,147,69,.10); }
+.phone-prefix { display: inline-flex; align-items: center; padding: 0 12px; background: var(--green-soft); color: var(--green-dark); border-right: 1px solid var(--line); font-size: 13px; font-weight: 800; }
+.phone-input .input { flex: 1; min-width: 0; border: 0; border-radius: 0; box-shadow: none; }
+.phone-input .input:focus { border: 0; box-shadow: none; }
 .alert { padding: 12px 14px; border-radius: 11px; font-size: 12px; border: 1px solid; }
 .alert-warning { background: #fffaf0; color: #8a5a12; border-color: #f0d9a8; }
 .alert-error { background: #fff5f5; color: var(--danger); border-color: #fecaca; }

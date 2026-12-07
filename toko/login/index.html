@@ -64,11 +64,26 @@
           <div class="alert alert-info" id="cartNotice" style="margin-bottom:18px;"></div>
           <div class="alert alert-error hide" id="formError"></div>
 
-          <form id="authForm">
+          <form id="authForm" novalidate>
             <div class="field hide" id="fieldName"><label for="name">Nama lengkap</label><input class="input" id="name" autocomplete="name"></div>
-            <div class="field"><label for="email">Email</label><input class="input" id="email" type="email" autocomplete="email" required></div>
-            <div class="field hide" id="fieldPhone"><label for="phone">Nomor HP / WhatsApp</label><input class="input" id="phone" autocomplete="tel"></div>
-            <div class="field"><label for="password">Password</label><input class="input" id="password" type="password" autocomplete="current-password" required></div>
+            <div class="field">
+              <label for="email">Email</label>
+              <input class="input" id="email" type="email" autocomplete="email" required>
+              <p class="field-msg" id="emailMsg" aria-live="polite"></p>
+            </div>
+            <div class="field hide" id="fieldPhone">
+              <label for="phone">Nomor HP / WhatsApp</label>
+              <div class="phone-input">
+                <span class="phone-prefix" aria-hidden="true">+62</span>
+                <input class="input" id="phone" inputmode="numeric" autocomplete="tel-national" maxlength="20" placeholder="8123456789">
+              </div>
+              <p class="field-msg" id="phoneMsg" aria-live="polite"></p>
+            </div>
+            <div class="field">
+              <label for="password">Password</label>
+              <input class="input" id="password" type="password" autocomplete="current-password" required>
+              <p class="field-msg" id="passwordMsg" aria-live="polite"></p>
+            </div>
             <button class="btn btn-primary btn-block" type="submit" id="submitBtn">Masuk</button>
           </form>
 
@@ -125,6 +140,116 @@
     var S = window.AgriShop;
     var mode = 'login';
 
+    var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    function isValidEmailValue(value) {
+      return EMAIL_RE.test(String(value || '').trim());
+    }
+
+    function isStrongPassword(value) {
+      var v = String(value || '');
+      return v.length >= 8 &&
+        /[A-Z]/.test(v) &&
+        /[a-z]/.test(v) &&
+        /[0-9]/.test(v) &&
+        /[^A-Za-z0-9\s]/.test(v);
+    }
+
+    /** Normalisasi angka WhatsApp Indonesia: tanpa huruf, tanpa 0 depan, tanpa 62 ganda. */
+    function normalizeWaDigits(value) {
+      var raw = String(value == null ? '' : value).trim();
+      if (!raw || /[A-Za-z]/.test(raw)) return '';
+      raw = raw.replace(/[\s().-]/g, '');
+      if (raw.charAt(0) === '+') {
+        if (raw.indexOf('+62') !== 0) return '';
+        raw = raw.slice(3);
+      } else if (raw.indexOf('62') === 0) {
+        raw = raw.slice(2);
+      }
+      raw = raw.replace(/^0+/, '');
+      return /^\d+$/.test(raw) ? raw : '';
+    }
+
+    /** Isi kolom hanya angka lokal (prefix +62 ditampilkan terpisah). */
+    function sanitizeWaInput(value) {
+      var digits = String(value == null ? '' : value).replace(/\D/g, '');
+      if (digits.indexOf('62') === 0) digits = digits.slice(2);
+      return digits.replace(/^0+/, '');
+    }
+
+    function isValidWa(value) {
+      var digits = normalizeWaDigits(value);
+      return digits.length >= 10 && digits.length <= 13;
+    }
+
+    function whatsappIntl(value) {
+      return isValidWa(value) ? '+62' + normalizeWaDigits(value) : '';
+    }
+
+    function setFieldMessage(el, text, variant) {
+      if (!el) return;
+      el.textContent = text || '';
+      el.classList.toggle('show', Boolean(text));
+      el.classList.toggle('error', variant === 'error');
+      el.classList.toggle('success', variant === 'success');
+    }
+
+    function clearFieldMessages() {
+      setFieldMessage(document.getElementById('emailMsg'), '', '');
+      setFieldMessage(document.getElementById('phoneMsg'), '', '');
+      setFieldMessage(document.getElementById('passwordMsg'), '', '');
+    }
+
+    function validateEmailField(force) {
+      var input = document.getElementById('email');
+      var msg = document.getElementById('emailMsg');
+      var value = input.value.trim();
+      if (!value) {
+        setFieldMessage(msg, force ? 'Email wajib diisi.' : '', force ? 'error' : '');
+        return false;
+      }
+      if (!isValidEmailValue(value)) {
+        setFieldMessage(msg, 'Format email tidak valid. Gunakan format nama@domain.com.', 'error');
+        return false;
+      }
+      setFieldMessage(msg, '', '');
+      return true;
+    }
+
+    function validatePasswordField(force) {
+      var input = document.getElementById('password');
+      var msg = document.getElementById('passwordMsg');
+      var value = input.value;
+      if (!value) {
+        setFieldMessage(msg, force ? 'Password kurang kuat' : '', force ? 'error' : '');
+        return false;
+      }
+      var strong = isStrongPassword(value);
+      setFieldMessage(msg, strong ? 'Password kuat' : 'Password kurang kuat', strong ? 'success' : 'error');
+      return strong;
+    }
+
+    function validatePhoneField(force) {
+      var input = document.getElementById('phone');
+      var msg = document.getElementById('phoneMsg');
+      var raw = input.value;
+      if (!raw) {
+        setFieldMessage(msg, force ? 'Nomor WhatsApp wajib diisi.' : '', force ? 'error' : '');
+        return false;
+      }
+      var digits = normalizeWaDigits(raw);
+      if (!digits) {
+        setFieldMessage(msg, 'Nomor WhatsApp hanya boleh berisi angka.', 'error');
+        return false;
+      }
+      if (digits.length < 10 || digits.length > 13) {
+        setFieldMessage(msg, 'Nomor WhatsApp harus 10-13 digit setelah +62.', 'error');
+        return false;
+      }
+      setFieldMessage(msg, 'Nomor WhatsApp valid.', 'success');
+      return true;
+    }
+
     function target() {
       var next = new URLSearchParams(location.search).get('next') || '/toko/akun/';
       return next.indexOf('/toko/') === 0 ? next : '/toko/akun/';
@@ -140,10 +265,49 @@
       document.getElementById('password').autocomplete = mode === 'register' ? 'new-password' : 'current-password';
       document.getElementById('submitBtn').textContent = mode === 'register' ? 'Daftar & Lanjutkan' : 'Masuk & Lanjutkan';
       document.getElementById('formError').classList.add('hide');
+      clearFieldMessages();
+      phoneInvalidChars = false;
+      if (mode === 'register') {
+        if (document.getElementById('email').value) validateEmailField(false);
+        if (document.getElementById('phone').value) validatePhoneField(false);
+        if (document.getElementById('password').value) validatePasswordField(false);
+      }
     }
 
     document.querySelectorAll('[data-mode]').forEach(function (b) {
       b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); });
+    });
+
+    var emailInput = document.getElementById('email');
+    var phoneInput = document.getElementById('phone');
+    var passwordInput = document.getElementById('password');
+    var phoneInvalidChars = false;
+
+    emailInput.addEventListener('input', function () {
+      if (mode === 'register') validateEmailField(false);
+    });
+    emailInput.addEventListener('blur', function () {
+      if (mode === 'register') validateEmailField(true);
+    });
+
+    phoneInput.addEventListener('input', function () {
+      var raw = phoneInput.value;
+      phoneInvalidChars = /[^0-9\s().+-]/.test(raw);
+      var digits = sanitizeWaInput(raw);
+      if (phoneInput.value !== digits) phoneInput.value = digits;
+      if (mode !== 'register') return;
+      if (phoneInvalidChars) {
+        setFieldMessage(document.getElementById('phoneMsg'), 'Nomor WhatsApp hanya boleh berisi angka.', 'error');
+        return;
+      }
+      validatePhoneField(false);
+    });
+    phoneInput.addEventListener('blur', function () {
+      if (mode === 'register' && phoneInput.value && !phoneInvalidChars) validatePhoneField(true);
+    });
+
+    passwordInput.addEventListener('input', function () {
+      if (mode === 'register') validatePasswordField(false);
     });
 
     document.getElementById('authForm').addEventListener('submit', async function (e) {
@@ -151,6 +315,31 @@
       var btn = document.getElementById('submitBtn');
       var err = document.getElementById('formError');
       err.classList.add('hide');
+
+      if (mode === 'register') {
+        if (document.getElementById('name').value.trim().length < 2) {
+          err.textContent = 'Nama lengkap minimal 2 karakter.';
+          err.classList.remove('hide');
+          return;
+        }
+        var emailOk = validateEmailField(true);
+        var passwordOk = validatePasswordField(true);
+        var phoneOk = validatePhoneField(true);
+        if (phoneInvalidChars) {
+          phoneOk = false;
+          setFieldMessage(document.getElementById('phoneMsg'), 'Nomor WhatsApp hanya boleh berisi angka.', 'error');
+        }
+        if (!emailOk || !passwordOk || !phoneOk) {
+          err.textContent = 'Periksa kembali data pendaftaran Anda.';
+          err.classList.remove('hide');
+          return;
+        }
+      } else if (!document.getElementById('email').value.trim() || !document.getElementById('password').value) {
+        err.textContent = 'Email dan password wajib diisi.';
+        err.classList.remove('hide');
+        return;
+      }
+
       btn.disabled = true;
       btn.textContent = 'Memproses...';
       try {
@@ -158,7 +347,7 @@
           await S.registerCustomer({
             name: document.getElementById('name').value.trim(),
             email: document.getElementById('email').value.trim(),
-            phone: document.getElementById('phone').value.trim(),
+            phone: whatsappIntl(document.getElementById('phone').value),
             password: document.getElementById('password').value
           });
         } else {
