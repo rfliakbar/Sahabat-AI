@@ -117,7 +117,7 @@
         <div class="summary-row"><span>Ongkos kirim</span><strong id="checkoutShippingCost">Rp 0</strong></div>
         <div class="summary-row total"><span>Total pembayaran</span><strong id="checkoutTotal">Rp 0</strong></div>
         <div id="checkoutAlert"></div>
-        <button class="btn btn-primary btn-block" id="submitOrder" type="button"><i data-lucide="shield-check" width="16" height="16"></i> Kirim Pesanan</button>
+        <button class="btn btn-primary btn-block" id="submitOrder" type="button"><i data-lucide="shield-check" width="16" height="16"></i> Check Out</button>
         <a class="btn btn-ghost btn-block" style="margin-top:10px;" href="/toko/keranjang/">Kembali ke keranjang</a>
         <p class="hint">Ongkir berasal dari RajaOngkir dan disimpan bersama pesanan. Jika alamat atau keranjang berubah, cek ongkir ulang.</p>
       </aside>
@@ -540,7 +540,7 @@
         renderLines();
       } finally {
         button.disabled = false;
-        button.innerHTML = '<i data-lucide="shield-check" width="16" height="16"></i> Kirim Pesanan';
+        button.innerHTML = '<i data-lucide="shield-check" width="16" height="16"></i> Check Out';
         M.icons();
       }
     });
