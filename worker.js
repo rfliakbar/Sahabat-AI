@@ -3578,7 +3578,7 @@ async function handleApi(request, env, url) {
   if (orderDetailMatch && method === "GET") {
     const { user, response } = await requireRole(request, env, ["customer", "owner", "cashier", "warehouse"]);
     if (response) return response;
-    const detail = store.getOrderDetail(decodeURIComponent(orderDetailMatch[1]));
+    const detail = await store.getOrderDetail(decodeURIComponent(orderDetailMatch[1]));
     if (!detail || !canReadOrder(user, detail.order)) {
       return json({ error: "Pesanan tidak ditemukan." }, 404);
     }
@@ -3631,13 +3631,13 @@ async function handleApi(request, env, url) {
   if (retryMatch && method === "POST") {
     const { user, response } = await requireRole(request, env, ["owner", "cashier", "warehouse"]);
     if (response) return response;
-    const notification = store.getNotification(decodeURIComponent(retryMatch[2]));
+    const notification = await store.getNotification(decodeURIComponent(retryMatch[2]));
     if (!notification || notification.order_id !== decodeURIComponent(retryMatch[1])) {
       return json({ error: "Notifikasi tidak ditemukan." }, 404);
     }
     await dispatchOrderNotifications(store, env, [notification], true);
     await store.log(user, "ORDER_NOTIFICATION_RETRY", `${notification.template} · ${notification.id}`);
-    return json({ notification: store.getNotification(notification.id) });
+    return json({ notification: await store.getNotification(notification.id) });
   }
 
   const legacyOrderMatch = path.match(/^\/api\/orders\/([^/]+)$/);
