@@ -1918,7 +1918,7 @@ export class AuthStore extends DurableObject {
         shipping: order.shipping && order.shipping.cost ? order.shipping.cost : 0,
         total: order.total,
         payment: order.payment,
-        paymentLabel: order.payment,
+        paymentLabel: (STORE_PAYMENT_METHODS.find((method) => method.id === order.payment) || {}).label || order.payment,
         paymentStatus: order.paymentStatus,
         status: order.status,
         channel: "online",

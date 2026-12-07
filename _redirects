@@ -18,6 +18,7 @@
 # Cek ongkir sekarang berada di dalam checkout; URL lama tetap dialihkan ke halaman tersebut.
 /toko/cek-ongkir   /toko/cek-ongkir/   301
 /toko/checkout     /toko/checkout/     301
+/toko/receipt      /toko/receipt/      301
 /toko/pesanan      /toko/pesanan/      301
 /toko/pesanan-saya /toko/pesanan-saya/ 301
 /toko/*    /toko/:splat  200

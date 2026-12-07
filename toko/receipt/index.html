@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Struk Digital — Toko Mertani | Sahabat AI</title>
+  <meta name="description" content="Bukti pembelian digital Toko Mertani oleh Sahabat AI. Unduh PDF, cetak, atau buka kembali dari riwayat transaksi.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/toko/assets/store.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="/toko/assets/storefront.js"></script>
+</head>
+<body class="receipt-page">
+  <header class="site-header no-print">
+    <div class="container">
+      <div class="header-inner">
+        <a class="brand" href="/toko/" aria-label="Toko Mertani - Home">
+          <img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani">
+          <span class="brand-text"><strong>Toko Mertani</strong><span>Saprotan &amp; Hasil Tani</span></span>
+        </a>
+        <nav class="main-nav" aria-label="Navigasi utama">
+          <a href="/toko/">Home</a>
+          <a href="/toko/produk/">Produk</a>
+          <a href="/toko/tentang-kami/">Tentang Kami</a>
+        </nav>
+        <div class="header-actions">
+          <a class="icon-btn" href="/toko/akun/" title="Akun pelanggan" aria-label="Akun pelanggan"><i data-lucide="user-round" width="19" height="19"></i></a>
+          <a class="icon-btn orders-btn" href="/toko/pesanan-saya/" title="Pesanan Saya" aria-label="Pesanan Saya"><i data-lucide="package" width="19" height="19"></i><span class="order-badge hide" data-order-count>0</span></a>
+          <a class="icon-btn" href="/toko/keranjang/" title="Keranjang belanja" aria-label="Keranjang belanja"><i data-lucide="shopping-cart" width="19" height="19"></i><span class="cart-badge hide" data-cart-count>0</span></a>
+          <button class="icon-btn menu-btn" type="button" data-menu-btn aria-label="Buka menu"><i data-lucide="menu" width="19" height="19"></i></button>
+        </div>
+      </div>
+      <nav class="mobile-nav hide" data-mobile-nav aria-label="Navigasi mobile">
+        <a href="/toko/">Home</a>
+        <a href="/toko/produk/">Produk</a>
+        <a href="/toko/tentang-kami/">Tentang Kami</a>
+        <a href="/toko/akun/">Akun Saya</a>
+        <a href="/toko/pesanan-saya/">Pesanan Saya</a>
+        <a href="/toko/keranjang/">Keranjang</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="receipt-main">
+    <div class="container receipt-container">
+      <div id="receiptState" class="receipt-state" role="status" aria-live="polite">
+        <div class="receipt-state-card">
+          <span class="receipt-spinner" aria-hidden="true"></span>
+          <h1>Memuat struk digital…</h1>
+          <p>Mengambil data transaksi yang tersimpan di server Sahabat AI.</p>
+        </div>
+      </div>
+
+      <div id="receiptRoot" class="receipt-shell hide" aria-live="polite">
+        <header class="receipt-hero">
+          <div class="receipt-hero-top">
+            <span class="receipt-brand">
+              <span class="receipt-brand-mark"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani"></span>
+              <span class="receipt-brand-text"><strong>Sahabat AI</strong><small>Toko Mertani · Saprotan &amp; Hasil Tani</small></span>
+            </span>
+            <span id="receiptStatus" class="receipt-status">Memuat…</span>
+          </div>
+          <p class="receipt-eyebrow">Digital Receipt</p>
+          <h1>Bukti Pembelian</h1>
+          <p class="receipt-hero-sub">Terima kasih, <strong id="receiptName">Pelanggan</strong>. Transaksi Anda sudah tercatat di sistem Sahabat AI.</p>
+          <div class="receipt-code-row">
+            <span>Nomor transaksi</span>
+            <strong id="receiptCode">-</strong>
+            <button id="copyCode" class="receipt-copy" type="button" title="Salin nomor transaksi" aria-label="Salin nomor transaksi">
+              <i data-lucide="copy" width="15" height="15"></i>
+            </button>
+          </div>
+        </header>
+
+        <section class="receipt-card" aria-label="Rincian transaksi">
+          <div class="receipt-meta" id="receiptMeta"></div>
+          <div class="receipt-divider" role="presentation"></div>
+          <div class="receipt-section-head">
+            <h2>Detail produk</h2>
+            <span id="receiptItemCount" class="receipt-muted">0 item</span>
+          </div>
+          <div id="receiptItems" class="receipt-items"></div>
+          <div class="receipt-divider" role="presentation"></div>
+          <div id="receiptTotals" class="receipt-totals"></div>
+          <div class="receipt-divider" role="presentation"></div>
+          <div id="receiptInfo" class="receipt-info"></div>
+          <div id="receiptNote" class="receipt-note hide"></div>
+        </section>
+
+        <div class="receipt-actions no-print">
+          <button id="downloadPdf" class="btn btn-primary" type="button"><i data-lucide="download" width="16" height="16"></i> Download Receipt</button>
+          <button id="printReceipt" class="btn btn-ghost" type="button"><i data-lucide="printer" width="16" height="16"></i> Cetak</button>
+          <a id="backLink" class="btn btn-ghost" href="/toko/"><i data-lucide="arrow-left" width="16" height="16"></i> Kembali ke Toko</a>
+        </div>
+        <p class="receipt-fineprint no-print">Struk ini dihasilkan otomatis dari database transaksi Sahabat AI. Nomor transaksi yang sama dapat dibuka kembali melalui Pesanan Saya atau riwayat transaksi ERP/Kasir.</p>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani"><strong>Toko Mertani</strong></div>
+          <p>Toko pertanian di Wonosobo yang menyediakan benih, pupuk, obat pertanian, alat tani, pakan, dan hasil panen.</p>
+        </div>
+        <div>
+          <h4>Navigasi</h4>
+          <p><a href="/toko/">Home</a><br><a href="/toko/produk/">Produk</a><br><a href="/toko/tentang-kami/">Tentang Kami</a><br><a href="/toko/pesanan-saya/">Pesanan Saya</a><br><a href="/toko/keranjang/">Keranjang</a></p>
+        </div>
+        <div>
+          <h4>Kontak &amp; Jam</h4>
+          <p>WhatsApp<br>085259415631</p>
+          <p>Buka setiap hari<br>07.00–17.00 WIB</p>
+        </div>
+        <div>
+          <h4>Alamat Toko</h4>
+          <p>FRXF+V8P, Jalan Raya, Pasuruan, Ngadisono, Kec. Kaliwiro, Kabupaten Wonosobo, Jawa Tengah 56364.</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© PT. MERTANI ID. All Rights Reserved. <span data-year>2026</span></span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast-wrap"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var M = window.Mertani;
+    var params = new URLSearchParams(window.location.search);
+    var orderId = params.get('id') || '';
+    var fromErp = params.get('from') === 'erp';
+    var autoAction = params.get('auto') || '';
+    var order = null;
+    var detail = null;
+
+    var PAYMENT_LABELS = {
+      cod: 'Bayar di Tempat (Kasir)',
+      transfer: 'Transfer Bank',
+      cash: 'Tunai',
+      qris: 'QRIS'
+    };
+    var ORDER_LABELS = {
+      baru: 'Pesanan Baru',
+      diproses: 'Diproses',
+      disiapkan: 'Disiapkan',
+      dikemas: 'Dikemas',
+      siap_dikirim: 'Siap Dikirim',
+      dikirim: 'Dikirim',
+      dalam_perjalanan: 'Dalam Perjalanan',
+      sampai: 'Sampai Tujuan',
+      selesai: 'Selesai',
+      batal: 'Dibatalkan'
+    };
+    var PAYMENT_STATUS = {
+      lunas: { label: 'Lunas', tone: 'paid' },
+      menunggu_verifikasi: { label: 'Menunggu Verifikasi', tone: 'pending' },
+      belum_dibayar: { label: 'Belum Dibayar', tone: 'pending' },
+      gagal: { label: 'Pembayaran Gagal', tone: 'failed' }
+    };
+
+    function $(id) { return document.getElementById(id); }
+    function esc(value) { return M.esc(value); }
+    function money(value) { return M.money(value); }
+    function num(value) { return Number(value) || 0; }
+    function paymentLabel(value) { return PAYMENT_LABELS[value] || value || '-'; }
+    function orderLabel(value) { return ORDER_LABELS[value] || value || '-'; }
+
+    function formatDate(iso) {
+      var date = new Date(iso);
+      if (isNaN(date.getTime())) return '-';
+      return date.toLocaleString('id-ID', {
+        timeZone: 'Asia/Jakarta',
+        day: '2-digit', month: 'long', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      }) + ' WIB';
+    }
+
+    function paymentInfo(data) {
+      if (data.status === 'batal') return { label: 'Dibatalkan', tone: 'failed' };
+      return PAYMENT_STATUS[data.paymentStatus] || { label: data.paymentStatus || 'Belum Dibayar', tone: 'pending' };
+    }
+
+    function shippingText(data) {
+      var shipping = data.shipping || {};
+      var parts = [shipping.courierName || shipping.courier, shipping.service].filter(Boolean);
+      if (shipping.internal) parts.unshift('Kurir internal Toko Mertani');
+      return parts.join(' · ') || 'Belum dipilih';
+    }
+
+    function addressText(customer) {
+      return [
+        customer.address,
+        customer.district ? 'Kec. ' + customer.district : '',
+        customer.city,
+        customer.province,
+        customer.zipCode
+      ].filter(Boolean).join(', ') || '-';
+    }
+
+    function renderState(title, message, options) {
+      var opts = options || {};
+      var buttons = '';
+      if (opts.login) {
+        var next = encodeURIComponent(window.location.pathname + window.location.search);
+        buttons += '<a class="btn btn-primary" href="/toko/login/?next=' + next + '">Masuk Pelanggan</a>';
+        buttons += '<a class="btn btn-ghost" href="/login/?next=' + next + '">Masuk Staf</a>';
+      }
+      buttons += '<a class="btn btn-ghost" href="/toko/">Kembali ke Toko</a>';
+      $('receiptState').innerHTML =
+        '<div class="receipt-state-card">' +
+          '<span class="receipt-state-icon"><i data-lucide="' + (opts.login ? 'lock-keyhole' : 'receipt-text') + '" width="28" height="28"></i></span>' +
+          '<h1>' + esc(title) + '</h1>' +
+          '<p>' + esc(message) + '</p>' +
+          '<div class="receipt-state-actions">' + buttons + '</div>' +
+        '</div>';
+      $('receiptState').classList.remove('hide');
+      $('receiptRoot').classList.add('hide');
+      M.icons();
+    }
+
+    function metaCell(label, value) {
+      return '<div class="receipt-meta-item"><span>' + esc(label) + '</span><strong>' + esc(value) + '</strong></div>';
+    }
+
+    function render(data) {
+      detail = data;
+      order = data.order;
+      var info = paymentInfo(order);
+      var shipping = order.shipping || {};
+      var items = Array.isArray(order.items) ? order.items : [];
+      var itemCount = items.reduce(function (sum, item) { return sum + Math.max(1, num(item.qty)); }, 0);
+
+      $('receiptName').textContent = order.customer && order.customer.name ? order.customer.name : 'Pelanggan';
+      $('receiptCode').textContent = order.code || order.id;
+      var statusEl = $('receiptStatus');
+      statusEl.textContent = info.label;
+      statusEl.className = 'receipt-status is-' + info.tone;
+
+      $('receiptMeta').innerHTML = [
+        metaCell('Tanggal & waktu', formatDate(order.createdAt)),
+        metaCell('Pelanggan', (order.customer && order.customer.name) || 'Pelanggan'),
+        metaCell('Metode pembayaran', paymentLabel(order.payment)),
+        metaCell('Status pembayaran', info.label),
+        metaCell('Status pesanan', orderLabel(order.status)),
+        metaCell('Sumber transaksi', order.channel === 'toko' ? 'Checkout Toko Online' : 'Kasir / ERP')
+      ].join('');
+
+      $('receiptItemCount').textContent = itemCount + ' item';
+
+      $('receiptItems').innerHTML = items.map(function (item) {
+        var qty = Math.max(1, num(item.qty));
+        var price = num(item.price);
+        var subtotal = num(item.subtotal) || price * qty;
+        var meta = [item.category, item.unit].filter(Boolean).join(' · ');
+        return '<div class="receipt-item">' +
+          '<div class="receipt-item-main">' +
+            '<strong>' + esc(item.name || item.sku || item.id || 'Produk') + '</strong>' +
+            '<span>' + qty + ' × ' + money(price) + (meta ? ' · ' + esc(meta) : '') + '</span>' +
+          '</div>' +
+          '<div class="receipt-item-total">' + money(subtotal) + '</div>' +
+        '</div>';
+      }).join('') || '<div class="receipt-empty">Tidak ada rincian produk pada transaksi ini.</div>';
+
+      var subtotal = num(order.subtotal);
+      var discount = num(order.discount);
+      var shippingCost = num(shipping.cost);
+      var total = num(order.total);
+      var totalRows = '';
+      totalRows += '<div class="receipt-total-row"><span>Subtotal produk</span><strong>' + money(subtotal) + '</strong></div>';
+      if (discount > 0) {
+        totalRows += '<div class="receipt-total-row"><span>Diskon</span><strong>- ' + money(discount) + '</strong></div>';
+      }
+      totalRows += '<div class="receipt-total-row"><span>Ongkos kirim</span><strong>' +
+        (shippingCost > 0 ? money(shippingCost) : 'Gratis / diambil di toko') + '</strong></div>';
+      totalRows += '<div class="receipt-total-row is-grand"><span>Total pembayaran</span><strong>' + money(total) + '</strong></div>';
+      $('receiptTotals').innerHTML = totalRows;
+
+      var infoRows = [
+        ['Metode pembayaran', paymentLabel(order.payment)],
+        ['Status pembayaran', info.label],
+        ['Status pesanan', orderLabel(order.status)],
+        ['Pengiriman', shippingText(order)],
+        ['Nomor resi', shipping.trackingNumber || '-']
+      ];
+      $('receiptInfo').innerHTML =
+        '<div class="receipt-info-grid">' +
+          infoRows.map(function (row) {
+            return '<div class="receipt-info-row"><span>' + esc(row[0]) + '</span><strong>' + esc(row[1]) + '</strong></div>';
+          }).join('') +
+        '</div>' +
+        '<div class="receipt-address"><span>Alamat pengiriman</span><p>' + esc(addressText(order.customer || {})) + '</p></div>' +
+        (order.customer && order.customer.phone ? '<div class="receipt-contact"><span>Kontak pelanggan</span><p>' + esc(order.customer.phone) + (order.customer.email ? ' · ' + esc(order.customer.email) : '') + '</p></div>' : '');
+
+      var noteBox = $('receiptNote');
+      if (order.note) {
+        noteBox.innerHTML = '<strong>Catatan pesanan</strong><p>' + esc(order.note) + '</p>';
+        noteBox.classList.remove('hide');
+      } else {
+        noteBox.classList.add('hide');
+        noteBox.innerHTML = '';
+      }
+
+      $('backLink').innerHTML = fromErp
+        ? '<i data-lucide="arrow-left" width="16" height="16"></i> Kembali ke ERP'
+        : '<i data-lucide="arrow-left" width="16" height="16"></i> Kembali ke Toko';
+      $('backLink').setAttribute('href', fromErp ? '/erp/' : '/toko/');
+
+      $('receiptState').classList.add('hide');
+      $('receiptRoot').classList.remove('hide');
+      M.icons();
+    }
+
+    function rp(value) {
+      return 'Rp ' + Math.round(num(value)).toLocaleString('id-ID');
+    }
+
+    /**
+     * PDF dibuat dari data transaksi yang sudah tersimpan di backend, bukan
+     * dari keranjang. Layout A4 dengan pemenggalan halaman otomatis supaya
+     * daftar produk panjang tidak terpotong.
+     */
+    function buildPdf() {
+      var jsPDF = window.jspdf && window.jspdf.jsPDF;
+      if (!jsPDF || !order) return null;
+
+      var doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+      var PW = 210;
+      var PH = 297;
+      var MX = 16;
+      var CW = PW - MX * 2;
+      var y = 0;
+
+      function tableHeader() {
+        doc.setFillColor(239, 248, 242);
+        doc.rect(MX, y, CW, 8, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.4);
+        doc.setTextColor(72, 100, 86);
+        doc.text('PRODUK', MX + 3, y + 5.2);
+        doc.text('QTY', 122, y + 5.2, { align: 'right' });
+        doc.text('HARGA', 160, y + 5.2, { align: 'right' });
+        doc.text('SUBTOTAL', PW - MX - 3, y + 5.2, { align: 'right' });
+        y += 8;
+      }
+
+      function hr() {
+        doc.setDrawColor(226, 238, 230);
+        doc.setLineWidth(0.3);
+        doc.line(MX, y, PW - MX, y);
+        y += 5;
+      }
+
+      function ensure(space) {
+        if (y + space <= PH - 26) return;
+        doc.addPage();
+        y = MX;
+      }
+
+      var info = paymentInfo(order);
+      var shipping = order.shipping || {};
+
+      /* Header identitas Sahabat AI */
+      doc.setFillColor(4, 47, 29);
+      doc.rect(0, 0, PW, 36, 'F');
+      doc.setFillColor(0, 147, 69);
+      doc.rect(0, 36, PW, 2, 'F');
+      doc.setFillColor(255, 255, 255);
+      doc.roundedRect(MX, 9.5, 13, 13, 2.6, 2.6, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(0, 108, 52);
+      doc.text('SA', MX + 6.5, 17.7, { align: 'center' });
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(14.5);
+      doc.text('Sahabat AI', MX + 18, 15.2);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.2);
+      doc.setTextColor(196, 230, 209);
+      doc.text('Toko Mertani - Saprotan & Hasil Tani', MX + 18, 20.4);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.8);
+      doc.text('DIGITAL RECEIPT', PW - MX, 13, { align: 'right' });
+      doc.setFontSize(13);
+      doc.setTextColor(255, 255, 255);
+      doc.text('Bukti Pembelian', PW - MX, 20.4, { align: 'right' });
+
+      y = 45;
+
+      /* Status dan nomor transaksi */
+      var toneFill = info.tone === 'paid' ? [214, 246, 224] : info.tone === 'failed' ? [253, 226, 226] : [255, 243, 205];
+      var toneText = info.tone === 'paid' ? [4, 87, 43] : info.tone === 'failed' ? [153, 27, 27] : [138, 90, 18];
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      var statusText = String(info.label).toUpperCase();
+      var pillW = doc.getTextWidth(statusText) + 8;
+      doc.setFillColor(toneFill[0], toneFill[1], toneFill[2]);
+      doc.roundedRect(MX, y, pillW, 8, 4, 4, 'F');
+      doc.setTextColor(toneText[0], toneText[1], toneText[2]);
+      doc.text(statusText, MX + 4, y + 5.4);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.2);
+      doc.setTextColor(120, 140, 128);
+      doc.text('NOMOR TRANSAKSI', PW - MX, y + 3, { align: 'right' });
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(11);
+      doc.setTextColor(21, 59, 42);
+      doc.text(String(order.code || order.id), PW - MX, y + 8.4, { align: 'right' });
+      y += 15;
+
+      /* Grid informasi */
+      var meta = [
+        ['TANGGAL & WAKTU', formatDate(order.createdAt)],
+        ['PELANGGAN', (order.customer && order.customer.name) || 'Pelanggan'],
+        ['METODE PEMBAYARAN', paymentLabel(order.payment)],
+        ['STATUS PEMBAYARAN', info.label],
+        ['STATUS PESANAN', orderLabel(order.status)],
+        ['SUMBER TRANSAKSI', order.channel === 'toko' ? 'Checkout Toko Online' : 'Kasir / ERP']
+      ];
+      var colW = CW / 2 - 3;
+      var gridTop = y;
+      meta.forEach(function (row, index) {
+        var col = index % 2;
+        var rowIndex = Math.floor(index / 2);
+        var x = MX + col * (CW / 2 + 3);
+        var rowY = gridTop + rowIndex * 13;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(6.8);
+        doc.setTextColor(120, 140, 128);
+        doc.text(row[0], x, rowY);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.8);
+        doc.setTextColor(21, 59, 42);
+        doc.text(doc.splitTextToSize(String(row[1]), colW).slice(0, 1), x, rowY + 4.6);
+      });
+      y = gridTop + 3 * 13 + 2;
+
+      /* Detail produk */
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.4);
+      doc.setTextColor(21, 59, 42);
+      doc.text('DETAIL PRODUK', MX, y);
+      y += 5;
+      tableHeader();
+
+      var items = Array.isArray(order.items) ? order.items : [];
+      items.forEach(function (item, index) {
+        var qty = Math.max(1, num(item.qty));
+        var price = num(item.price);
+        var subtotal = num(item.subtotal) || price * qty;
+        var nameLines = doc.splitTextToSize(String(item.name || item.sku || 'Produk'), 92).slice(0, 3);
+        var metaLine = [item.category, item.unit].filter(Boolean).join(' - ');
+        var rowH = 5.6 + nameLines.length * 4.2 + (metaLine ? 3.8 : 0);
+        if (y + rowH > PH - 28) {
+          doc.addPage();
+          y = MX;
+          tableHeader();
+        }
+        if (index % 2 === 1) {
+          doc.setFillColor(250, 253, 251);
+          doc.rect(MX, y, CW, rowH, 'F');
+        }
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.4);
+        doc.setTextColor(21, 59, 42);
+        doc.text(nameLines, MX + 3, y + 4.8);
+        if (metaLine) {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(6.8);
+          doc.setTextColor(124, 145, 132);
+          doc.text(metaLine, MX + 3, y + 4.8 + nameLines.length * 4.2);
+        }
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.4);
+        doc.setTextColor(60, 80, 68);
+        doc.text(String(qty), 122, y + 4.8, { align: 'right' });
+        doc.text(rp(price), 160, y + 4.8, { align: 'right' });
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(21, 59, 42);
+        doc.text(rp(subtotal), PW - MX - 3, y + 4.8, { align: 'right' });
+        y += rowH;
+      });
+
+      /* Total */
+      y += 3;
+      ensure(42);
+      hr();
+      var subtotalValue = num(order.subtotal);
+      var discountValue = num(order.discount);
+      var shippingValue = num(shipping.cost);
+      var totalValue = num(order.total);
+
+      function totalRow(label, value, grand) {
+        if (grand) {
+          doc.setFillColor(232, 247, 239);
+          doc.roundedRect(MX, y - 1, CW, 12, 2, 2, 'F');
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(10.5);
+          doc.setTextColor(0, 108, 52);
+        } else {
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8.6);
+          doc.setTextColor(80, 100, 88);
+        }
+        doc.text(label, MX + 4, y + (grand ? 7.4 : 5));
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(grand ? 0 : 21, grand ? 108 : 59, grand ? 52 : 42);
+        doc.text(value, PW - MX - 4, y + (grand ? 7.4 : 5), { align: 'right' });
+        y += grand ? 16 : 6.4;
+      }
+
+      totalRow('Subtotal produk', rp(subtotalValue), false);
+      if (discountValue > 0) totalRow('Diskon', '- ' + rp(discountValue), false);
+      totalRow('Ongkos kirim', shippingValue > 0 ? rp(shippingValue) : 'Gratis / diambil di toko', false);
+      totalRow('Total pembayaran', rp(totalValue), true);
+
+      /* Informasi tambahan */
+      ensure(46);
+      doc.setFillColor(247, 251, 248);
+      doc.roundedRect(MX, y, CW, 38, 2.5, 2.5, 'F');
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.2);
+      doc.setTextColor(120, 140, 128);
+      doc.text('PENGIRIMAN', MX + 4, y + 6);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.2);
+      doc.setTextColor(21, 59, 42);
+      doc.text(String(shippingText(order)).slice(0, 70), MX + 4, y + 11);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.4);
+      doc.setTextColor(100, 120, 108);
+      doc.text('Resi: ' + String(shipping.trackingNumber || '-'), MX + 4, y + 16.2);
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.2);
+      doc.setTextColor(120, 140, 128);
+      doc.text('ALAMAT PENGIRIMAN', MX + 4, y + 22.6);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.6);
+      doc.setTextColor(50, 70, 58);
+      doc.text(doc.splitTextToSize(String(addressText(order.customer || {})), CW - 8).slice(0, 3), MX + 4, y + 27.2);
+      y += 44;
+
+      ensure(18);
+      if (order.note) {
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(7.2);
+        doc.setTextColor(120, 140, 128);
+        doc.text('CATATAN PESANAN', MX, y);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.8);
+        doc.setTextColor(50, 70, 58);
+        doc.text(doc.splitTextToSize(String(order.note), CW).slice(0, 3), MX, y + 4.4);
+      }
+
+      /* Footer setiap halaman */
+      var pages = doc.getNumberOfPages();
+      for (var page = 1; page <= pages; page++) {
+        doc.setPage(page);
+        doc.setDrawColor(226, 238, 230);
+        doc.setLineWidth(0.3);
+        doc.line(MX, PH - 16, PW - MX, PH - 16);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7);
+        doc.setTextColor(130, 148, 138);
+        doc.text('Struk digital Sahabat AI - Toko Mertani. Dokumen ini dihasilkan otomatis dari database transaksi.', MX, PH - 11);
+        doc.text('Halaman ' + page + ' dari ' + pages, PW - MX, PH - 11, { align: 'right' });
+      }
+
+      return doc;
+    }
+
+    function fileName() {
+      var code = order && (order.code || order.id) ? String(order.code || order.id) : 'transaksi';
+      return 'Struk-' + code.replace(/[^A-Za-z0-9_-]+/g, '-') + '.pdf';
+    }
+
+    function downloadPdf() {
+      if (!order) return;
+      var button = $('downloadPdf');
+      var doc = buildPdf();
+      if (!doc) {
+        M.toast('Pembuat PDF belum termuat. Gunakan tombol Cetak lalu pilih Simpan sebagai PDF.', 'error');
+        return;
+      }
+      button.disabled = true;
+      try {
+        doc.save(fileName());
+        M.toast('Struk PDF berhasil diunduh.');
+      } catch (error) {
+        M.toast('PDF gagal dibuat. Gunakan tombol Cetak lalu pilih Simpan sebagai PDF.', 'error');
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    function printReceipt() {
+      window.print();
+    }
+
+    function maybeAuto() {
+      if (autoAction === 'pdf') {
+        setTimeout(downloadPdf, 500);
+      } else if (autoAction === 'print') {
+        setTimeout(function () { window.print(); }, 600);
+      }
+    }
+
+    function load() {
+      if (!orderId) {
+        renderState('Nomor transaksi belum dipilih', 'Buka struk melalui halaman Pesanan Saya atau riwayat transaksi ERP/Kasir.', {});
+        return;
+      }
+      M.fetchOrderDetail(orderId).then(function (data) {
+        if (!data || !data.order) throw new Error('Pesanan tidak ditemukan.');
+        render(data);
+        maybeAuto();
+      }).catch(function (error) {
+        var message = error && error.message ? error.message : 'Struk gagal dimuat.';
+        var needsLogin = /login|akses|ditolak|unauthorized/i.test(message);
+        if (needsLogin) {
+          renderState('Silakan masuk terlebih dahulu', 'Struk hanya dapat dibuka oleh pemilik pesanan atau staf yang berhak.', { login: true });
+        } else {
+          renderState('Struk tidak dapat dibuka', message, {});
+        }
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      M.initShared();
+      $('downloadPdf').addEventListener('click', downloadPdf);
+      $('printReceipt').addEventListener('click', printReceipt);
+      $('copyCode').addEventListener('click', function () {
+        if (!order) return;
+        var value = order.code || order.id;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(value).then(function () {
+            M.toast('Nomor transaksi disalin.');
+          }).catch(function () {
+            M.toast('Nomor transaksi: ' + value);
+          });
+        } else {
+          M.toast('Nomor transaksi: ' + value);
+        }
+      });
+      load();
+    });
+  })();
+  </script>
+</body>
+</html>

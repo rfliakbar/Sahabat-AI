@@ -138,7 +138,8 @@
           <div class="summary-row"><span>Status pesanan</span><strong id="successStatus">-</strong></div>
         </div>
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
-          <a class="btn btn-primary" href="/toko/pesanan-saya/">Lihat Pesanan Saya</a>
+          <a class="btn btn-primary" id="successReceipt" href="/toko/pesanan-saya/">Lihat Struk Digital</a>
+          <a class="btn btn-ghost" href="/toko/pesanan-saya/">Pesanan Saya</a>
           <a class="btn btn-ghost" href="/toko/produk/">Belanja Lagi</a>
         </div>
       </section>
@@ -443,6 +444,7 @@
       el('successPayment').textContent = order.payment === 'transfer' ? 'Transfer Bank' : 'Bayar di Tempat (Kasir)';
       el('successPaymentStatus').textContent = statusLabel[order.paymentStatus] || order.paymentStatus;
       el('successStatus').textContent = statusLabel[order.status] || order.status;
+      el('successReceipt').href = '/toko/receipt/?id=' + encodeURIComponent(order.id);
       M.icons();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -533,6 +535,8 @@
         M.clearCart();
         showSuccess(order);
         M.syncHeader();
+        // Struk dibuka dari data pesanan yang sudah dikonfirmasi backend.
+        window.location.assign('/toko/receipt/?id=' + encodeURIComponent(order.id));
       } catch (error) {
         M.toast(error.message || 'Pesanan gagal dibuat.', 'error');
         if (/cek ongkir ulang/i.test(error.message || '')) invalidateQuote(error.message);

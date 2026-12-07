@@ -173,6 +173,7 @@
       var buttons = [];
       var id = M.esc(order.id);
       buttons.push('<button class="btn btn-ghost btn-sm" type="button" data-detail="' + id + '"><i data-lucide="eye" width="14" height="14"></i> Lihat Detail</button>');
+      buttons.push('<a class="btn btn-ghost btn-sm" href="/toko/receipt/?id=' + encodeURIComponent(order.id) + '"><i data-lucide="receipt-text" width="14" height="14"></i> Struk Digital</a>');
       if (order.status !== 'batal' && order.paymentStatus !== 'lunas') {
         if (order.payment === 'transfer') {
           buttons.push('<button class="btn btn-primary btn-sm" type="button" data-detail="' + id + '"><i data-lucide="wallet" width="14" height="14"></i> Lanjutkan Pembayaran</button>');
@@ -368,6 +369,7 @@
                 '<div>Alamat<strong>' + M.esc([order.customer.address, order.customer.district && ('Kec. ' + order.customer.district), order.customer.city, order.customer.province, order.customer.zipCode].filter(Boolean).join(', ')) + '</strong></div>' +
                 (order.prepNote ? '<div>Catatan Gudang<strong>' + M.esc(order.prepNote) + '</strong></div>' : '') +
               '</div>' +
+              '<div style="margin-top:14px;"><a class="btn btn-primary btn-block" href="/toko/receipt/?id=' + encodeURIComponent(order.id) + '"><i data-lucide="receipt-text" width="16" height="16"></i> Lihat / Unduh Struk Digital</a></div>' +
               (canConfirm ? '<div style="margin-top:16px;"><button class="btn btn-primary btn-block" type="button" id="confirmDetail"><i data-lucide="package-check" width="16" height="16"></i> KONFIRMASI PESANAN DITERIMA</button><p class="hint">Konfirmasi hanya tersedia setelah status pesanan sampai.</p></div>' : '') +
             '</section>' +
             '<section class="detail-card"><h3>Timeline pengiriman</h3><div class="timeline">' + renderTimeline(data) + '</div></section>' +

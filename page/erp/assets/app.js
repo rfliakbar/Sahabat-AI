@@ -825,6 +825,16 @@
     return ({ lunas: 'Lunas', belum_dibayar: 'Belum dibayar', menunggu_verifikasi: 'Menunggu verifikasi', gagal: 'Gagal' })[status] || status || '—';
   }
 
+  function paymentMethodLabel(value) {
+    return ({ cod: 'Bayar di Tempat (Kasir)', transfer: 'Transfer Bank', cash: 'Tunai', qris: 'QRIS' })[String(value || '').toLowerCase()] || value || '-';
+  }
+
+  function receiptLink(transaction, mode) {
+    const params = new URLSearchParams({ id: transaction.id, from: 'erp' });
+    if (mode) params.set('auto', mode);
+    return `/toko/receipt/?${params.toString()}`;
+  }
+
   function localDateInputMs(value, end = false) {
     const startOfDay = D.wibDateFromKey(value);
     if (!startOfDay) return null;
@@ -915,7 +925,7 @@
           <td><span class="font-semibold text-slate-700">${esc(transaction.customer?.name || 'Pelanggan Umum')}</span><span class="block mt-1 text-[10px] font-mono text-slate-400">${esc(transaction.customer?.phone || '—')}</span></td>
           <td class="max-w-[240px]"><span class="block truncate text-[11px] text-slate-700" title="${esc(itemSummary)}">${itemSummary || '—'}${extra ? ` <span class="text-agri-700">+${extra} lainnya</span>` : ''}</span><span class="block mt-1 text-[10px] text-slate-400">${itemCount.toLocaleString('id-ID')} item</span></td>
           <td class="text-right whitespace-nowrap font-mono font-bold">${money(transaction.total)}</td>
-          <td><span class="badge bg-slate-100 text-slate-600">${esc(transaction.paymentLabel || transaction.payment || '—')}</span></td>
+          <td><span class="badge bg-slate-100 text-slate-600">${esc(paymentMethodLabel(transaction.paymentLabel) || transaction.payment || '—')}</span></td>
           <td><span class="badge border ${statusClass}">${esc(statusLabel)}</span></td>
           <td><button type="button" data-transaction-detail="${esc(transaction.id)}" class="whitespace-nowrap rounded-lg border border-agri-200 bg-agri-50 px-2.5 py-1.5 text-[11px] font-bold text-agri-700 hover:bg-agri-100">Detail</button></td>
         </tr>`;
@@ -955,9 +965,15 @@
         return `<tr><td><span class="font-semibold text-slate-700">${esc(item.name || item.sku || 'Produk')}</span><span class="block text-[10px] text-slate-400">${esc(item.sku || item.id || '')}</span></td><td class="text-right font-mono">${qty.toLocaleString('id-ID')}</td><td class="text-right font-mono">${money(price)}</td><td class="text-right font-mono font-semibold">${money(Number(item.subtotal) || price * qty)}</td></tr>`;
       }).join('')}</tbody></table></div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="space-y-2 text-xs"><p><span class="text-slate-400">Status transaksi:</span> <span class="badge border ${statusClass}">${esc(statusLabel)}</span></p><p><span class="text-slate-400">Metode pembayaran:</span> <b>${esc(transaction.paymentLabel || transaction.payment || '—')}</b></p><p><span class="text-slate-400">Status pembayaran:</span> <b>${esc(paymentStatusLabel(transaction.paymentStatus))}</b></p><p><span class="text-slate-400">Kasir:</span> <b>${esc(transaction.cashier || '—')}</b></p></div>
+        <div class="space-y-2 text-xs"><p><span class="text-slate-400">Status transaksi:</span> <span class="badge border ${statusClass}">${esc(statusLabel)}</span></p><p><span class="text-slate-400">Sumber transaksi:</span> <b>${esc(transaction.channel === 'offline' ? 'Kasir offline' : 'Pesanan online (Toko)')}</b></p><p><span class="text-slate-400">Metode pembayaran:</span> <b>${esc(paymentMethodLabel(transaction.paymentLabel) || transaction.payment || '—')}</b></p><p><span class="text-slate-400">Status pembayaran:</span> <b>${esc(paymentStatusLabel(transaction.paymentStatus))}</b></p><p><span class="text-slate-400">Kasir:</span> <b>${esc(transaction.cashier || '—')}</b></p></div>
         <div class="space-y-1.5 text-xs sm:text-right"><p><span class="text-slate-500">Subtotal</span><b class="ml-3">${money(transaction.subtotal)}</b></p><p><span class="text-slate-500">Diskon</span><b class="ml-3">${money(transaction.discount)}</b></p><p><span class="text-slate-500">Pajak</span><b class="ml-3">${money(transaction.tax)}</b></p><p><span class="text-slate-500">Ongkos kirim</span><b class="ml-3">${transaction.shipping === null ? 'Tidak dicatat sistem' : money(transaction.shipping)}</b></p><p class="border-t border-slate-100 pt-2 text-sm"><span class="font-bold text-slate-700">Total pembayaran</span><b class="ml-3 text-agri-800">${money(transaction.total)}</b></p></div>
       </div>
+      ${transaction.channel === 'online' ? `<div class="flex flex-wrap items-center gap-2 rounded-xl border border-agri-200 bg-agri-50 p-3">
+        <span class="mr-auto text-xs font-bold text-agri-800">Struk digital transaksi ini</span>
+        <a href="${receiptLink(transaction)}" target="_blank" rel="noopener" class="rounded-lg border border-agri-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-agri-700 hover:bg-agri-100">Buka Struk</a>
+        <a href="${receiptLink(transaction, 'pdf')}" target="_blank" rel="noopener" class="rounded-lg border border-agri-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-agri-700 hover:bg-agri-100">Unduh PDF</a>
+        <a href="${receiptLink(transaction, 'print')}" target="_blank" rel="noopener" class="rounded-lg border border-agri-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-agri-700 hover:bg-agri-100">Cetak Ulang</a>
+      </div>` : ''}
       <div class="rounded-xl bg-slate-50 p-3 text-xs"><p class="font-bold text-slate-600">Catatan transaksi</p><p class="mt-1 whitespace-pre-wrap text-slate-500">${esc(transaction.note || 'Tidak ada catatan.')}</p></div>`;
     $('transaction-detail-dialog').showModal();
     if (window.lucide) window.lucide.createIcons();
