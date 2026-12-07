@@ -65,6 +65,17 @@
       <button onclick="document.getElementById('sidebar').classList.add('-translate-x-full')" class="lg:hidden ml-auto p-1.5 rounded-lg hover:bg-agri-800"><i data-lucide="x" class="w-4 h-4"></i></button>
     </div>
 
+    <div class="px-5 py-4 border-b border-agri-800/70">
+      <div class="flex items-center gap-3">
+        <div id="sidebar-avatar" class="w-11 h-11 rounded-full bg-agri-100 text-agri-800 flex items-center justify-center text-base font-extrabold ring-2 ring-agri-600/40">?</div>
+        <div class="min-w-0">
+          <p id="sidebar-user-name" class="text-sm font-bold text-white truncate">Memuat pengguna…</p>
+          <p id="sidebar-user-role" class="text-[10.5px] text-agri-300 truncate">Memuat peran…</p>
+        </div>
+      </div>
+      <p class="text-[10px] text-agri-300 mt-3 leading-snug">Selamat datang kembali. Ringkasan operasional toko diperbarui otomatis dari Kasir dan Gudang.</p>
+    </div>
+
     <div class="px-4 py-4">
       <p class="text-[10px] uppercase tracking-widest text-agri-400 font-bold px-2 mb-2">Modul ERP</p>
       <nav class="space-y-1" id="main-nav">
@@ -114,36 +125,44 @@
       </div>
 
       <div id="header-actions" class="flex flex-wrap items-center gap-2">
-        <div class="period-segmented" id="preset-group" role="group" aria-label="Pilih periode dashboard">
-          <button type="button" data-preset="day" class="chip" aria-pressed="false">Hari Ini</button>
-          <button type="button" data-preset="7d" class="chip" aria-pressed="false">7 Hari</button>
-          <button type="button" data-preset="month" class="chip active" aria-pressed="true">Bulan Ini</button>
-          <button type="button" data-preset="year" class="chip" aria-pressed="false">Tahun Ini</button>
-          <div id="period-calendar-wrap" class="period-calendar-wrap">
-            <button type="button" data-preset="custom" class="chip calendar-trigger" aria-pressed="false" aria-expanded="false" aria-haspopup="dialog" aria-controls="period-calendar">
-              <i data-lucide="calendar-days" class="h-3.5 w-3.5" aria-hidden="true"></i> Tanggal Spesifik
-            </button>
-            <div id="period-calendar" class="period-calendar-popover hidden" role="dialog" aria-label="Pilih tanggal spesifik">
-              <div class="period-calendar-header">
-                <button id="period-calendar-prev" type="button" class="period-calendar-nav" aria-label="Bulan sebelumnya">‹</button>
-                <label class="sr-only" for="period-calendar-month">Bulan</label>
-                <select id="period-calendar-month" aria-label="Pilih bulan"></select>
-                <label class="sr-only" for="period-calendar-year">Tahun</label>
-                <select id="period-calendar-year" aria-label="Pilih tahun"></select>
-                <button id="period-calendar-next" type="button" class="period-calendar-nav" aria-label="Bulan berikutnya">›</button>
+        <button id="filter-toggle" type="button" class="chip filter-toggle" aria-expanded="true" aria-controls="filter-bar" title="Sembunyikan atau tampilkan filter tanggal">
+          <i data-lucide="sliders-horizontal" class="h-3.5 w-3.5" aria-hidden="true"></i>
+          <span id="filter-toggle-label">Sembunyikan filter</span>
+        </button>
+
+        <div id="filter-bar" class="flex flex-wrap items-center gap-2">
+          <div class="period-segmented" id="preset-group" role="group" aria-label="Pilih periode dashboard">
+            <button type="button" data-preset="day" class="chip" aria-pressed="false">Hari Ini</button>
+            <button type="button" data-preset="7d" class="chip" aria-pressed="false">7 Hari</button>
+            <button type="button" data-preset="month" class="chip active" aria-pressed="true">Bulan Ini</button>
+            <button type="button" data-preset="year" class="chip" aria-pressed="false">Tahun Ini</button>
+            <div id="period-calendar-wrap" class="period-calendar-wrap">
+              <button type="button" data-preset="custom" class="chip calendar-trigger" aria-pressed="false" aria-expanded="false" aria-haspopup="dialog" aria-controls="period-calendar">
+                <i data-lucide="calendar-days" class="h-3.5 w-3.5" aria-hidden="true"></i> Tanggal Spesifik
+              </button>
+              <div id="period-calendar" class="period-calendar-popover hidden" role="dialog" aria-label="Pilih tanggal spesifik">
+                <div class="period-calendar-header">
+                  <button id="period-calendar-prev" type="button" class="period-calendar-nav" aria-label="Bulan sebelumnya">‹</button>
+                  <label class="sr-only" for="period-calendar-month">Bulan</label>
+                  <select id="period-calendar-month" aria-label="Pilih bulan"></select>
+                  <label class="sr-only" for="period-calendar-year">Tahun</label>
+                  <select id="period-calendar-year" aria-label="Pilih tahun"></select>
+                  <button id="period-calendar-next" type="button" class="period-calendar-nav" aria-label="Bulan berikutnya">›</button>
+                </div>
+                <div class="period-calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+                <div id="period-calendar-grid" class="period-calendar-grid" role="grid" aria-label="Tanggal"></div>
               </div>
-              <div class="period-calendar-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
-              <div id="period-calendar-grid" class="period-calendar-grid" role="grid" aria-label="Tanggal"></div>
             </div>
           </div>
-        </div>
 
-        <select id="granularity" aria-label="Agregasi grafik" class="text-xs font-semibold bg-white border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-agri-500">
-          <option value="auto">Agregasi: Otomatis</option>
-          <option value="day">Per Hari</option>
-          <option value="month">Per Bulan</option>
-          <option value="year">Per Tahun</option>
-        </select>
+          <select id="granularity" aria-label="Agregasi grafik" class="text-xs font-semibold bg-white border border-slate-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-agri-500">
+            <option value="auto">Agregasi: Otomatis</option>
+            <option value="hour">Per Jam</option>
+            <option value="day">Per Hari</option>
+            <option value="month">Per Bulan</option>
+            <option value="year">Per Tahun</option>
+          </select>
+        </div>
 
         <div class="flex items-center gap-2">
           <button onclick="App.refresh(true)" title="Muat ulang data" class="p-2 rounded-xl bg-agri-50 border border-agri-200 text-agri-700 hover:bg-agri-100 transition">
@@ -185,7 +204,29 @@
     <!-- ================================================================
          VIEW: DASHBOARD
     ================================================================= -->
-    <section id="view-dashboard" class="view active space-y-6">
+    <section id="view-dashboard" class="view active space-y-5">
+      <div class="dash-hero">
+        <div class="min-w-0">
+          <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-agri-600">Ringkasan Operasional</p>
+          <h2 class="mt-1 text-xl sm:text-2xl font-extrabold text-agri-950 leading-tight">Selamat datang, <span id="welcome-name">Pengguna</span></h2>
+          <p class="mt-1 text-[11.5px] text-slate-500">Pantau penjualan, stok, dan laba Toko Mertani pada periode aktif.</p>
+        </div>
+        <div class="dash-hero-period">
+          <i data-lucide="calendar-range" class="w-4 h-4 text-agri-600" aria-hidden="true"></i>
+          <div>
+            <p class="text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Periode aktif</p>
+            <p class="text-[11.5px] font-bold text-agri-800" id="welcome-period">Memuat periode…</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-end justify-between gap-3">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-400">Overview</p>
+          <h3 class="text-sm font-extrabold text-agri-950">Indikator utama periode aktif</h3>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div class="card p-4 drill-card" data-drill="revenue" data-label="Penjualan periode aktif" data-target="penjualan" role="button" tabindex="0" aria-label="Lihat rincian penjualan periode aktif">
           <div class="flex items-start justify-between">
@@ -240,6 +281,48 @@
       </div>
 
       <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div class="card p-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-agri-950">Aktivitas Penjualan</h3>
+              <p class="text-[11px] text-slate-500">Akumulasi penuh periode aktif</p>
+            </div>
+            <span class="w-9 h-9 rounded-xl bg-agri-100 text-agri-700 flex items-center justify-center flex-shrink-0"><i data-lucide="receipt-text" class="w-4 h-4"></i></span>
+          </div>
+          <div class="mt-4 grid grid-cols-3 gap-2">
+            <div class="dash-stat">
+              <p class="dash-stat-value" id="dash-tx-count">-</p>
+              <p class="dash-stat-label">Transaksi</p>
+            </div>
+            <div class="dash-stat">
+              <p class="dash-stat-value" id="dash-units">-</p>
+              <p class="dash-stat-label">Unit terjual</p>
+            </div>
+            <div class="dash-stat">
+              <p class="dash-stat-value" id="dash-avg">-</p>
+              <p class="dash-stat-label">Rata-rata</p>
+            </div>
+          </div>
+          <div class="mt-4 rounded-xl bg-agri-50 border border-agri-100 px-3 py-2">
+            <p class="text-[10.5px] text-slate-500">Margin kotor periode aktif</p>
+            <p class="text-sm font-extrabold text-agri-800" id="dash-margin">-</p>
+          </div>
+        </div>
+
+        <div class="card p-4">
+          <h3 class="font-bold text-sm text-agri-950">Komposisi Nilai Inventori</h3>
+          <p class="text-[11px] text-slate-500 mb-1">Sebaran nilai stok per kategori produk</p>
+          <div class="h-[190px]"><canvas id="chart-inventory"></canvas></div>
+        </div>
+
+        <div class="card p-4">
+          <h3 class="font-bold text-sm text-agri-950">Produk Terlaris</h3>
+          <p class="text-[11px] text-slate-500 mb-1">Berdasarkan kontribusi omzet periode aktif</p>
+          <div class="h-[190px]"><canvas id="chart-top-products"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
         <div class="card p-4 xl:col-span-2">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -260,19 +343,12 @@
       </div>
 
       <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <div class="card p-4 xl:col-span-2">
-          <h3 class="font-bold text-sm text-agri-950">Produk Terlaris</h3>
-          <p class="text-[11px] text-slate-500 mb-3">Berdasarkan kontribusi omzet pada periode aktif</p>
-          <div class="h-[280px]"><canvas id="chart-top-products"></canvas></div>
-        </div>
         <div class="card p-4">
           <h3 class="font-bold text-sm text-agri-950">Omzet per Kategori</h3>
-          <p class="text-[11px] text-slate-500 mb-2">Kontribusi lini produk</p>
-          <div class="h-[240px]"><canvas id="chart-category"></canvas></div>
+          <p class="text-[11px] text-slate-500 mb-2">Kontribusi lini produk pada periode aktif</p>
+          <div class="h-[220px]"><canvas id="chart-category"></canvas></div>
         </div>
-      </div>
 
-      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <div class="card p-4">
           <div class="flex items-center justify-between mb-3">
             <div>
@@ -296,7 +372,7 @@
         </div>
       </div>
 
-      <div class="card p-4 border-l-4 border-l-agri-500 bg-gradient-to-r from-agri-50 to-white">
+      <div class="card p-4 bg-agri-50">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-start gap-3">
             <div class="w-10 h-10 rounded-xl bg-agri-600 text-white flex items-center justify-center flex-shrink-0"><i data-lucide="sparkles" class="w-5 h-5"></i></div>

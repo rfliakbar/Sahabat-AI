@@ -1825,6 +1825,123 @@ export class AuthStore extends DurableObject {
     }));
   }
 
+  /**
+   * Riwayat transaksi gabungan (kasir + pesanan online) dengan filter rentang
+   * waktu WIB. Batas `from`/`to` dikirim sebagai epoch milidetik dan sudah
+   * dihitung sebagai awal hari sampai akhir hari oleh klien.
+   */
+  async listTransactions(url) {
+    const page = Math.max(1, Math.floor(Number(url.get("page")) || 1));
+    const limit = Math.min(100, Math.max(1, Math.floor(Number(url.get("limit")) || 25)));
+    const from = Number(url.get("from"));
+    const to = Number(url.get("to"));
+    const q = cleanText(url.get("q"), 120).toLowerCase();
+    const status = cleanText(url.get("status"), 20).toLowerCase();
+    const payment = cleanText(url.get("payment") || url.get("dashboardPayment"), 30).toLowerCase();
+    const category = cleanText(url.get("category"), 80).toLowerCase();
+    const sku = cleanText(url.get("sku"), 80).toLowerCase();
+    const min = Math.max(0, Number(url.get("min")) || 0);
+    const maxValue = Number(url.get("max"));
+    const max = Number.isFinite(maxValue) && maxValue > 0 ? maxValue : null;
+
+    const where = [];
+    const params = [];
+    if (Number.isFinite(from)) { where.push("created_at >= ?"); params.push(from); }
+    if (Number.isFinite(to)) { where.push("created_at < ?"); params.push(to); }
+    const whereSql = where.length ? " WHERE " + where.join(" AND ") : "";
+
+    const orders = this.ctx.storage.sql
+      .exec(`SELECT * FROM shop_orders${whereSql} ORDER BY created_at DESC LIMIT 3000`, ...params)
+      .toArray();
+    const sales = this.ctx.storage.sql
+      .exec(`SELECT * FROM pos_sales${whereSql} ORDER BY created_at DESC LIMIT 3000`, ...params)
+      .toArray();
+
+    const online = orders.map((row) => {
+      const order = this.orderFromRow(row);
+      return {
+        id: order.id,
+        code: order.code,
+        createdAt: order.createdAt,
+        customer: order.customer,
+        items: order.items,
+        subtotal: order.subtotal,
+        discount: 0,
+        tax: 0,
+        shipping: order.shipping && order.shipping.cost ? order.shipping.cost : 0,
+        total: order.total,
+        payment: order.payment,
+        paymentLabel: order.payment,
+        paymentStatus: order.paymentStatus,
+        status: order.status,
+        channel: "online",
+        cashier: "",
+        note: order.note || "",
+      };
+    });
+
+    const offline = sales.map((row) => {
+      const sale = this.posSaleFromRow(row);
+      return {
+        id: sale.id,
+        code: sale.invoice || sale.id,
+        createdAt: sale.createdAt,
+        customer: {
+          name: sale.customerName || "Pelanggan Umum",
+          phone: sale.customerPhone || "",
+          email: "",
+          address: "",
+        },
+        items: sale.items,
+        subtotal: sale.subtotal,
+        discount: sale.discount,
+        tax: sale.tax,
+        shipping: null,
+        total: sale.total,
+        payment: sale.payment,
+        paymentLabel: sale.paymentLabel,
+        paymentStatus: "lunas",
+        status: "selesai",
+        channel: "offline",
+        cashier: sale.cashier || "",
+        note: "",
+      };
+    });
+
+    const matches = (tx) => {
+      if (status && String(tx.status).toLowerCase() !== status) return false;
+      if (payment && !String(tx.payment || "").toLowerCase().includes(payment) &&
+        !String(tx.paymentLabel || "").toLowerCase().includes(payment)) return false;
+      if (min && tx.total < min) return false;
+      if (max && tx.total > max) return false;
+      const items = Array.isArray(tx.items) ? tx.items : [];
+      if (category && !items.some((item) => String(item.category || "").toLowerCase() === category)) return false;
+      if (sku && !items.some((item) => String(item.sku || item.id || "").toLowerCase() === sku)) return false;
+      if (!q) return true;
+      const haystack = [
+        tx.code, tx.id, tx.customer && tx.customer.name, tx.customer && tx.customer.phone,
+        tx.customer && tx.customer.email, tx.cashier,
+        ...items.map((item) => `${item.name || ""} ${item.sku || item.id || ""}`),
+      ].join(" ").toLowerCase();
+      return haystack.includes(q);
+    };
+
+    const filtered = [...online, ...offline]
+      .filter(matches)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    const total = filtered.length;
+    const pages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, pages);
+    const start = (safePage - 1) * limit;
+    return {
+      transactions: filtered.slice(start, start + limit),
+      total,
+      pages,
+      page: safePage,
+    };
+  }
+
   async createPosCustomer(input) {
     const name = cleanText(input.name, 100);
     const phone = cleanText(input.phone, 30);
@@ -3359,7 +3476,7 @@ async function handleApi(request, env, url) {
   if (path === "/api/transactions" && method === "GET") {
     const { response } = await requireRole(request, env, ["owner", "cashier"]);
     if (response) return response;
-    return json(store.listTransactions(url.searchParams));
+    return json(await store.listTransactions(url.searchParams));
   }
 
   if (path === "/api/customers" && method === "GET") {

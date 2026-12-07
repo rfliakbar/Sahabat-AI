@@ -15,8 +15,52 @@
   /* Utilitas                                                            */
   /* ------------------------------------------------------------------ */
   const pad = (n) => String(n).padStart(2, '0');
-  const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  const monthKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+
+  /* ------------------------------------------------------------------ */
+  /* Waktu Indonesia Barat (WIB / UTC+7)                                 */
+  /* ------------------------------------------------------------------ */
+  const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+  const HOUR_MS = 60 * 60 * 1000;
+  const DAY_MS = 24 * HOUR_MS;
+
+  // Geser instan ke "jam dinding" WIB lalu baca lewat getter UTC.
+  const wibParts = (value) => {
+    const d = value instanceof Date ? value : new Date(value);
+    const shifted = new Date(d.getTime() + WIB_OFFSET_MS);
+    return {
+      y: shifted.getUTCFullYear(),
+      m: shifted.getUTCMonth() + 1,
+      d: shifted.getUTCDate(),
+      h: shifted.getUTCHours(),
+      min: shifted.getUTCMinutes(),
+      dow: shifted.getUTCDay()
+    };
+  };
+
+  // Buat instan dari komponen tanggal/jam WIB.
+  const wibDate = (y, m, d, h = 0, min = 0, s = 0, ms = 0) =>
+    new Date(Date.UTC(y, m - 1, d, h, min, s, ms) - WIB_OFFSET_MS);
+
+  const wibDateKey = (value) => {
+    const p = wibParts(value);
+    return `${p.y}-${pad(p.m)}-${pad(p.d)}`;
+  };
+  const wibMonthKey = (value) => {
+    const p = wibParts(value);
+    return `${p.y}-${pad(p.m)}`;
+  };
+  const wibYearKey = (value) => String(wibParts(value).y);
+  const wibHour = (value) => wibParts(value).h;
+
+  const wibDateFromKey = (key, end = false) => {
+    const parts = String(key || '').split('-').map(Number);
+    if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return null;
+    const [y, m, d] = parts;
+    return end ? wibDate(y, m, d, 23, 59, 59, 999) : wibDate(y, m, d, 0, 0, 0, 0);
+  };
+
+  const dateKey = wibDateKey;
+  const monthKey = wibMonthKey;
   const rupiah = (n) =>
     'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
 
@@ -304,77 +348,89 @@
   /* ------------------------------------------------------------------ */
   /* Filter periode                                                      */
   /* ------------------------------------------------------------------ */
-  function parseLocalDate(str) {
-    const [y, m, d] = String(str || '').split('-').map(Number);
-    if (!y || !m || !d) return null;
-    return new Date(y, m - 1, d);
+  function parseWibDate(str) {
+    return wibDateFromKey(str);
+  }
+
+  // Granularitas otomatis mengikuti panjang rentang.
+  function autoGranularity(start, end) {
+    if (!start || !end) return 'day';
+    const days = Math.round((end.getTime() - start.getTime()) / DAY_MS);
+    if (days <= 0) return 'hour';
+    if (days <= 62) return 'day';
+    return 'month';
   }
 
   function periodRange(preset, granularity, opts = {}) {
-    const now = new Date();
-    const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
-    const fmtFull = (d) => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-    let start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const nowParts = wibParts(new Date());
+    const todayStart = wibDate(nowParts.y, nowParts.m, nowParts.d, 0, 0, 0, 0);
+    const todayEnd = wibDate(nowParts.y, nowParts.m, nowParts.d, 23, 59, 59, 999);
+    const fmtFull = (d) => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
+    let start = todayStart;
     let end = todayEnd;
     let label = 'Hari ini';
-    let gran = granularity || 'day';
+    let gran = 'hour';
 
     switch (preset) {
       case 'day':
       case 'today': {
-        const d = parseLocalDate(opts.date) || new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0);
-        end = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59);
-        const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-        if (dateKey(d) === dateKey(now)) label = `Hari ini (${fmtFull(d)})`;
-        else if (dateKey(d) === dateKey(yesterday)) label = `Kemarin (${fmtFull(d)})`;
-        else label = fmtFull(d);
-        gran = 'day';
+        const key = opts.date && /^\d{4}-\d{2}-\d{2}$/.test(opts.date) ? opts.date : dateKey(todayStart);
+        start = wibDateFromKey(key);
+        end = wibDateFromKey(key, true);
+        const yesterdayKey = dateKey(new Date(todayStart.getTime() - DAY_MS));
+        if (key === dateKey(todayStart)) label = `Hari ini (${fmtFull(start)})`;
+        else if (key === yesterdayKey) label = `Kemarin (${fmtFull(start)})`;
+        else label = fmtFull(start);
+        gran = 'hour';
         break;
       }
       case '7d':
-        start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+        start = new Date(todayStart.getTime() - 6 * DAY_MS);
         end = todayEnd;
         label = `7 hari terakhir (${fmtFull(start)} – ${fmtFull(end)})`;
         gran = 'day';
         break;
       case 'month': {
-        const [y, m] = (opts.month || monthKey(now)).split('-').map(Number);
-        const isCurrent = y === now.getFullYear() && (m - 1) === now.getMonth();
-        start = new Date(y, m - 1, 1, 0, 0, 0);
-        end = isCurrent ? todayEnd : new Date(y, m, 0, 23, 59, 59);
-        const monthName = start.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+        const [y, m] = (opts.month || monthKey(todayStart)).split('-').map(Number);
+        const isCurrent = y === nowParts.y && m === nowParts.m;
+        const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        start = wibDate(y, m, 1, 0, 0, 0, 0);
+        end = wibDate(y, m, lastDay, 23, 59, 59, 999);
+        const monthName = start.toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
         label = isCurrent ? `Bulan ini (${monthName})` : monthName;
         gran = 'day';
         break;
       }
       case 'year': {
-        const y = Number(opts.year) || now.getFullYear();
-        const isCurrent = y === now.getFullYear();
-        start = new Date(y, 0, 1, 0, 0, 0);
-        end = isCurrent ? todayEnd : new Date(y, 11, 31, 23, 59, 59);
+        const y = Number(opts.year) || nowParts.y;
+        const isCurrent = y === nowParts.y;
+        start = wibDate(y, 1, 1, 0, 0, 0, 0);
+        end = wibDate(y, 12, 31, 23, 59, 59, 999);
         label = isCurrent ? `Tahun ini (${y})` : `Tahun ${y}`;
         gran = 'month';
         break;
       }
       case 'custom': {
-        let s = parseLocalDate(opts.startDate) || new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
-        let e = parseLocalDate(opts.endDate) || new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        if (s > e) { const tmp = s; s = e; e = tmp; }
-        start = new Date(s.getFullYear(), s.getMonth(), s.getDate(), 0, 0, 0);
-        end = new Date(e.getFullYear(), e.getMonth(), e.getDate(), 23, 59, 59);
-        const spanDays = Math.round((end - start) / 86400000);
-        gran = spanDays > 90 ? 'month' : 'day';
-        label = dateKey(start) === dateKey(end) ? fmtFull(start) : `${fmtFull(start)} – ${fmtFull(end)}`;
+        let startKey = opts.startDate;
+        let endKey = opts.endDate;
+        if (!wibDateFromKey(startKey)) startKey = dateKey(new Date(todayStart.getTime() - 6 * DAY_MS));
+        if (!wibDateFromKey(endKey)) endKey = dateKey(todayStart);
+        if (startKey > endKey) { const tmp = startKey; startKey = endKey; endKey = tmp; }
+        start = wibDateFromKey(startKey);
+        end = wibDateFromKey(endKey, true);
+        gran = autoGranularity(start, end);
+        label = startKey === endKey ? fmtFull(start) : `${fmtFull(start)} – ${fmtFull(end)}`;
         break;
       }
       default: {
-        start = new Date(now.getFullYear(), now.getMonth(), 1);
+        start = wibDate(nowParts.y, nowParts.m, 1, 0, 0, 0, 0);
         end = todayEnd;
-        label = `Bulan ini (${start.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })})`;
+        label = `Bulan ini (${start.toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })})`;
         gran = 'day';
       }
     }
+
+    if (granularity && granularity !== 'auto') gran = granularity;
     return { start, end, label, gran, preset };
   }
 
@@ -431,26 +487,34 @@
     };
   }
 
+  const weekKey = (value) => {
+    const p = wibParts(value);
+    const mondayOffset = (p.dow + 6) % 7;
+    return dateKey(new Date(wibDate(p.y, p.m, p.d).getTime() - mondayOffset * DAY_MS));
+  };
+
   function series(sales, range) {
     const buckets = new Map();
-    const labelFmt = (d) =>
-      range.gran === 'month'
-        ? d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit' })
-        : d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+    const gran = range.gran || 'day';
+    const labelFmt = (d, hour) =>
+      gran === 'hour'
+        ? `${pad(hour)}:00`
+        : gran === 'month'
+          ? d.toLocaleDateString('id-ID', { month: 'short', year: '2-digit', timeZone: 'Asia/Jakarta' })
+          : gran === 'year'
+            ? String(wibParts(d).y)
+            : d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', timeZone: 'Asia/Jakarta' });
+
+    const keyFor = (value) => {
+      if (gran === 'hour') return `${dateKey(value)}T${pad(wibHour(value))}`;
+      if (gran === 'month') return monthKey(value);
+      if (gran === 'year') return wibYearKey(value);
+      if (gran === 'week') return weekKey(value);
+      return dateKey(value);
+    };
 
     sales.forEach((s) => {
-      const d = new Date(s.ts);
-      const key =
-        range.gran === 'month'
-          ? monthKey(d)
-          : range.gran === 'week'
-          ? (() => {
-              const tmp = new Date(d);
-              const day = (tmp.getDay() + 6) % 7;
-              tmp.setDate(tmp.getDate() - day);
-              return dateKey(tmp);
-            })()
-          : dateKey(d);
+      const key = keyFor(s.ts);
       const cur = buckets.get(key) || { key, revenue: 0, gross: 0, tx: 0, hpp: 0 };
       cur.revenue += s.total;
       cur.gross += s.subtotal - s.discount - s.hpp;
@@ -459,29 +523,40 @@
       buckets.set(key, cur);
     });
 
-    // Isi hari/bulan kosong agar grafik kontinu
+    // Isi bucket kosong (jam/hari/bulan/tahun) agar garis grafik tetap kontinu.
     const out = [];
-    const cursor = new Date(range.start);
-    cursor.setHours(0, 0, 0, 0);
-    const guard = 0;
-    while (cursor <= range.end && out.length < 800) {
-      const key =
-        range.gran === 'month'
-          ? monthKey(cursor)
-          : range.gran === 'week'
-          ? (() => {
-              const tmp = new Date(cursor);
-              tmp.setDate(tmp.getDate() - ((tmp.getDay() + 6) % 7));
-              return dateKey(tmp);
-            })()
-          : dateKey(cursor);
-      if (!out.find((x) => x.key === key)) {
+    let cursor;
+    if (gran === 'hour') {
+      const p = wibParts(range.start);
+      cursor = wibDate(p.y, p.m, p.d, p.h, 0, 0, 0);
+    } else if (gran === 'month') {
+      const p = wibParts(range.start);
+      cursor = wibDate(p.y, p.m, 1, 0, 0, 0, 0);
+    } else if (gran === 'year') {
+      cursor = wibDate(wibParts(range.start).y, 1, 1, 0, 0, 0, 0);
+    } else if (gran === 'week') {
+      cursor = new Date(wibDateFromKey(weekKey(range.start)).getTime());
+    } else {
+      const p = wibParts(range.start);
+      cursor = wibDate(p.y, p.m, p.d, 0, 0, 0, 0);
+    }
+
+    const seen = new Set();
+    while (cursor <= range.end && out.length < 2000) {
+      const key = keyFor(cursor);
+      if (!seen.has(key)) {
+        seen.add(key);
         const v = buckets.get(key) || { key, revenue: 0, gross: 0, tx: 0, hpp: 0 };
-        out.push({ ...v, label: labelFmt(cursor) });
+        out.push({ ...v, label: labelFmt(cursor, wibHour(cursor)) });
       }
-      if (range.gran === 'month') cursor.setMonth(cursor.getMonth() + 1);
-      else if (range.gran === 'week') cursor.setDate(cursor.getDate() + 7);
-      else cursor.setDate(cursor.getDate() + 1);
+      if (gran === 'hour') cursor = new Date(cursor.getTime() + HOUR_MS);
+      else if (gran === 'month') {
+        const p = wibParts(cursor);
+        cursor = wibDate(p.y, p.m + 1, 1, 0, 0, 0, 0);
+      } else if (gran === 'year') {
+        cursor = wibDate(wibParts(cursor).y + 1, 1, 1, 0, 0, 0, 0);
+      } else if (gran === 'week') cursor = new Date(cursor.getTime() + 7 * DAY_MS);
+      else cursor = new Date(cursor.getTime() + DAY_MS);
     }
     return out;
   }
@@ -714,7 +789,9 @@
   global.AgriERPData = {
     STORAGE_KEY,
     load, save, reset, get, log,
-    periodRange, previousRange, inRange,
+    periodRange, previousRange, inRange, autoGranularity,
+    wibDate, wibDateFromKey, wibDateKey, wibMonthKey, wibYearKey, wibHour, wibParts,
+    WIB_OFFSET_MS, HOUR_MS, DAY_MS,
     salesIn, expensesIn, purchasesIn, stockMovesIn,
     summarize, series, topProducts, categoryMix, paymentMix,
     stockStatus, monthlyFinancials,

@@ -14,9 +14,10 @@
     preset: 'month',
     selectedDate: D.dateKey(nowInit),
     selectedMonth: D.monthKey(nowInit),
-    selectedYear: String(nowInit.getFullYear()),
+    selectedYear: String(D.wibParts(nowInit).y),
     specificDate: null,
     granularity: 'auto',
+    filterHidden: false,
     range: null,
     rangeOverride: null,
     drill: null,
@@ -57,9 +58,12 @@
   const money = D.rupiah;
   const pctStr = (n) => (n === null || !isFinite(n) ? '—' : (n >= 0 ? '+' : '') + n.toFixed(1) + '%');
   const fmtDate = (iso, withTime) =>
-    new Date(iso).toLocaleString('id-ID', withTime
-      ? { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }
-      : { day: '2-digit', month: 'short', year: 'numeric' });
+    new Date(iso).toLocaleString('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      ...(withTime
+        ? { day: '2-digit', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' }
+        : { day: '2-digit', month: 'short', year: 'numeric' })
+    });
   const esc = (value) => String(value === null || value === undefined ? '' : value)
     .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -118,26 +122,39 @@
 
   function parseLocalDate(value, end = false) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return null;
-    const [y, m, d] = value.split('-').map(Number);
-    return end ? new Date(y, m - 1, d, 23, 59, 59, 999) : new Date(y, m - 1, d);
+    return D.wibDateFromKey(value, end);
   }
 
   function bucketRange(key, granularity) {
-    let start;
-    if (granularity === 'year') start = new Date(Number(key), 0, 1);
-    else if (granularity === 'month') {
-      const [year, month] = key.split('-').map(Number);
-      start = new Date(year, month - 1, 1);
-    } else {
-      const [year, month, day] = key.split('-').map(Number);
-      start = new Date(year, month - 1, day);
+    const wib = { timeZone: 'Asia/Jakarta' };
+    if (granularity === 'hour') {
+      const [datePart, hourPart] = String(key).split('T');
+      const p = (datePart || '').split('-').map(Number);
+      const hour = Number(hourPart);
+      if (p.length !== 3 || !Number.isFinite(hour)) return { from: key, to: key, start: new Date(), end: new Date(), gran: 'hour', preset: 'all', label: key };
+      const start = D.wibDate(p[0], p[1], p[2], hour, 0, 0, 0);
+      const end = new Date(start.getTime() + D.HOUR_MS - 1);
+      return {
+        from: D.wibDateKey(start), to: D.wibDateKey(end), start, end, gran: 'hour', preset: 'all',
+        label: `${start.toLocaleDateString('id-ID', { ...wib, day: 'numeric', month: 'long', year: 'numeric' })} ${String(hour).padStart(2, '0')}:00`
+      };
     }
+    const parts = String(key).split('-').map(Number);
+    let start;
+    if (granularity === 'year') start = D.wibDate(parts[0], 1, 1);
+    else if (granularity === 'month') start = D.wibDate(parts[0], parts[1], 1);
+    else start = D.wibDate(parts[0], parts[1], parts[2]);
     const end = granularity === 'year'
-      ? new Date(start.getFullYear(), 11, 31, 23, 59, 59, 999)
+      ? D.wibDate(parts[0], 12, 31, 23, 59, 59, 999)
       : granularity === 'month'
-        ? new Date(start.getFullYear(), start.getMonth() + 1, 0, 23, 59, 59, 999)
-        : new Date(start.getFullYear(), start.getMonth(), start.getDate(), 23, 59, 59, 999);
-    return { from: D.dateKey(start), to: D.dateKey(end), start, end, gran: granularity, preset: 'all', label: start.toLocaleDateString('id-ID', granularity === 'year' ? { year: 'numeric' } : granularity === 'month' ? { month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long', year: 'numeric' }) };
+        ? D.wibDate(parts[0], parts[1] + 1, 0, 23, 59, 59, 999)
+        : D.wibDate(parts[0], parts[1], parts[2], 23, 59, 59, 999);
+    const label = start.toLocaleDateString('id-ID', granularity === 'year'
+      ? { ...wib, year: 'numeric' }
+      : granularity === 'month'
+        ? { ...wib, month: 'long', year: 'numeric' }
+        : { ...wib, day: 'numeric', month: 'long', year: 'numeric' });
+    return { from: D.wibDateKey(start), to: D.wibDateKey(end), start, end, gran: granularity, preset: 'all', label };
   }
 
   function drillTo(type, value, label, view = 'penjualan', range = null) {
@@ -247,39 +264,28 @@
   /* Compute range sesuai granularitas                                   */
   /* ------------------------------------------------------------------ */
   function computeRange() {
+    const explicitGran = state.granularity === 'auto' ? null : state.granularity;
     if (state.rangeOverride) {
-      const start = parseLocalDate(state.rangeOverride.from);
-      const end = parseLocalDate(state.rangeOverride.to, true);
-      if (start && end) return { start, end, from: state.rangeOverride.from, to: state.rangeOverride.to, label: start.toDateString() === end.toDateString() ? start.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }) : `${start.toLocaleDateString('id-ID')} – ${end.toLocaleDateString('id-ID')}`, gran: state.granularity === 'auto' ? (state.rangeOverride.from.slice(0, 7) === state.rangeOverride.to.slice(0, 7) ? 'day' : 'month') : state.granularity, preset: 'custom' };
+      const selected = D.periodRange('custom', explicitGran, {
+        startDate: state.rangeOverride.from,
+        endDate: state.rangeOverride.to
+      });
+      return { ...selected, from: state.rangeOverride.from, to: state.rangeOverride.to, preset: 'custom' };
     }
     if (state.specificDate) {
-      const selected = D.periodRange('day', null, { date: state.specificDate });
-      const date = D.dateKey(selected.start);
+      const selected = D.periodRange('day', explicitGran, { date: state.specificDate });
+      const date = state.specificDate;
       return { ...selected, from: date, to: date, preset: 'custom' };
     }
-    const r = D.periodRange(state.preset, null, {
+    return D.periodRange(state.preset, explicitGran, {
       date: state.selectedDate,
       month: state.selectedMonth,
       year: state.selectedYear
     });
-    if (state.granularity !== 'auto') r.gran = state.granularity;
-    return r;
   }
 
   function seriesForRange(range) {
-    const sales = filterSales(D.salesIn(range));
-    if (range.gran !== 'year') return D.series(sales, range);
-
-    // Agregasi tahunan dari data bulanan
-    const monthly = D.series(sales, { ...range, gran: 'month' });
-    const map = new Map();
-    monthly.forEach((m) => {
-      const year = m.key.slice(0, 4);
-      const cur = map.get(year) || { key: year, label: year, revenue: 0, gross: 0, hpp: 0, tx: 0 };
-      cur.revenue += m.revenue; cur.gross += m.gross; cur.hpp += m.hpp; cur.tx += m.tx;
-      map.set(year, cur);
-    });
-    return [...map.values()].sort((a, b) => (a.key < b.key ? -1 : 1));
+    return D.series(filterSales(D.salesIn(range)), range);
   }
 
   /* ------------------------------------------------------------------ */
@@ -299,8 +305,14 @@
     const stock = D.stockStatus();
 
     $('period-label').textContent = range.label;
+    const welcomePeriod = $('welcome-period');
+    if (welcomePeriod) welcomePeriod.textContent = range.label;
+    const activePreset = state.specificDate ? 'custom' : state.preset;
+    setFilterActive(document.querySelector(`#preset-group [data-preset="${activePreset}"]`));
+    const granSelect = $('granularity');
+    if (granSelect && granSelect.value !== state.granularity) granSelect.value = state.granularity;
     renderDrillContext();
-    const granLabel = { day: 'Hari', month: 'Bulan', year: 'Tahun', week: 'Minggu' }[range.gran] || 'Hari';
+    const granLabel = { hour: 'Jam', day: 'Hari', month: 'Bulan', year: 'Tahun', week: 'Minggu' }[range.gran] || 'Hari';
     $('data-meta').textContent = `${db.sales.length.toLocaleString('id-ID')} transaksi · ${db.products.length} SKU · agregasi ${granLabel.toLowerCase()}`;
     $('sidebar-sync-time').textContent = 'Sinkron terakhir ' + new Date().toLocaleTimeString('id-ID');
     $('footer-clock').textContent = new Date().toLocaleString('id-ID');
@@ -310,6 +322,7 @@
     renderPayment(sales);
     renderTopProducts(sales);
     renderCategory(sales);
+    renderInventoryChart(stock);
     renderDashboardTables(sales, stock);
     renderSalesView(sales, srs, range, sum, stock);
     renderStockView(stock, sales, range);
@@ -365,6 +378,15 @@
     spark('spark-tx', srs.map((x) => x.tx), '#056FB5');
     spark('spark-net', srs.map((x) => x.gross), '#059669');
     spark('spark-stock', srs.map((x) => x.hpp), '#d97706');
+
+    const dashTx = $('dash-tx-count');
+    if (dashTx) dashTx.textContent = D.num(sum.transactions);
+    const dashUnits = $('dash-units');
+    if (dashUnits) dashUnits.textContent = D.num(sum.items);
+    const dashAvg = $('dash-avg');
+    if (dashAvg) dashAvg.textContent = short(sum.avgTicket);
+    const dashMargin = $('dash-margin');
+    if (dashMargin) dashMargin.textContent = `${sum.margin.toFixed(1)}%`;
   }
 
   function spark(id, data, color) {
@@ -395,7 +417,7 @@
 
   /* ---------------- Charts dashboard ---------------- */
   function renderTrend(srs, range) {
-    const granLabel = { day: 'hari', month: 'bulan', year: 'tahun', week: 'minggu' }[range.gran] || 'hari';
+    const granLabel = { hour: 'jam', day: 'hari', month: 'bulan', year: 'tahun', week: 'minggu' }[range.gran] || 'hari';
     $('trend-badge').textContent = 'Tren per ' + granLabel;
     chart('chart-trend', {
       type: 'bar',
@@ -499,6 +521,42 @@
     });
   }
 
+  function renderInventoryChart(stock) {
+    const canvas = $('chart-inventory');
+    if (!canvas) return;
+    const map = new Map();
+    stock.forEach((p) => {
+      const key = p.category || 'Lainnya';
+      map.set(key, (map.get(key) || 0) + p.inventoryValue);
+    });
+    const rows = [...map.entries()].map(([category, value]) => ({ category, value })).sort((a, b) => b.value - a.value).slice(0, 6);
+    chart('chart-inventory', {
+      type: 'doughnut',
+      data: {
+        labels: rows.map((r) => r.category),
+        datasets: [{
+          data: rows.map((r) => r.value),
+          backgroundColor: PALETTE,
+          borderWidth: 2,
+          borderColor: '#fff',
+          hoverOffset: 5
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '64%',
+        plugins: {
+          legend: { position: 'right', labels: { boxWidth: 9, boxHeight: 9, usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 10 } } },
+          tooltip: {
+            backgroundColor: '#003f1f',
+            callbacks: { label: (c) => ' ' + c.label + ': ' + short(c.parsed) }
+          }
+        }
+      }
+    });
+  }
+
   function renderDashboardTables(sales, stock) {
     const critical = stock.filter((p) => p.status === 'critical' || p.status === 'warning').sort((a, b) => (a.cover || 999) - (b.cover || 999)).slice(0, 6);
     $('table-dashboard-stock').innerHTML = critical.length
@@ -534,7 +592,7 @@
     $('sales-discount').textContent = short(sum.discount);
     $('sales-discount-sub').textContent = `${sum.revenue ? ((sum.discount / (sum.revenue + sum.discount)) * 100).toFixed(1) : 0}% dari penjualan bruto`;
 
-    const granLabel = { day: 'Hari', month: 'Bulan', year: 'Tahun', week: 'Minggu' }[range.gran] || 'Hari';
+    const granLabel = { hour: 'Jam', day: 'Hari', month: 'Bulan', year: 'Tahun', week: 'Minggu' }[range.gran] || 'Hari';
     $('sales-gran-label').textContent = granLabel;
 
     const best = srs.slice().sort((a, b) => b.revenue - a.revenue)[0];
@@ -617,11 +675,9 @@
   }
 
   function localDateInputMs(value, end = false) {
-    if (!value) return null;
-    const date = new Date(`${value}T00:00:00`);
-    if (!Number.isFinite(date.getTime())) return null;
-    if (end) date.setDate(date.getDate() + 1);
-    return date.getTime();
+    const startOfDay = D.wibDateFromKey(value);
+    if (!startOfDay) return null;
+    return startOfDay.getTime() + (end ? D.DAY_MS : 0);
   }
 
   async function renderSalesTable(page = state.transactionPage || 1) {
@@ -1095,6 +1151,15 @@
       $('user-name').textContent = res.user.name || '—';
       $('user-role').textContent = res.user.role_label || res.user.role;
       $('user-avatar').textContent = (res.user.name || '?').trim().charAt(0).toUpperCase();
+      const initial = (res.user.name || '?').trim().charAt(0).toUpperCase();
+      const sidebarAvatar = $('sidebar-avatar');
+      if (sidebarAvatar) sidebarAvatar.textContent = initial;
+      const sidebarName = $('sidebar-user-name');
+      if (sidebarName) sidebarName.textContent = res.user.name || 'Pengguna';
+      const sidebarRole = $('sidebar-user-role');
+      if (sidebarRole) sidebarRole.textContent = res.user.role_label || res.user.role || 'Akun';
+      const welcomeName = $('welcome-name');
+      if (welcomeName) welcomeName.textContent = (res.user.name || 'Pengguna').split(' ')[0];
       const nav = $('nav-karyawan');
       if (nav) nav.classList.toggle('hidden', res.user.role !== 'owner');
       const analyticsNav = $('nav-analitik-ecommerce');
@@ -1359,10 +1424,24 @@
     state.preset = 'custom';
     state.rangeOverride = null;
     state.drill = null;
+    state.granularity = 'auto';
+    const granSelect = $('granularity');
+    if (granSelect) granSelect.value = 'auto';
     setFilterActive(document.querySelector('#preset-group [data-preset="custom"]'));
     closePeriodCalendar();
     syncRoute(true);
     render();
+  }
+
+  function applyFilterVisibility(hidden) {
+    state.filterHidden = Boolean(hidden);
+    const bar = $('filter-bar');
+    const button = $('filter-toggle');
+    const label = $('filter-toggle-label');
+    if (bar) bar.classList.toggle('hidden', state.filterHidden);
+    if (button) button.setAttribute('aria-expanded', String(!state.filterHidden));
+    if (label) label.textContent = state.filterHidden ? 'Tampilkan filter' : 'Sembunyikan filter';
+    try { localStorage.setItem('agri_erp_filter_hidden', state.filterHidden ? '1' : '0'); } catch (e) { /* localStorage bisa diblokir */ }
   }
 
   function bindControls() {
@@ -1374,6 +1453,9 @@
       state.specificDate = null;
       state.rangeOverride = null;
       state.drill = null;
+      state.granularity = 'auto';
+      const granSelect = $('granularity');
+      if (granSelect) granSelect.value = 'auto';
       setFilterActive(activeEl);
       syncRoute(true);
       render();
@@ -1423,6 +1505,13 @@
 
     setFilterActive(document.querySelector(`#preset-group [data-preset="${state.preset}"]`) || document.querySelector('#preset-group [data-preset="month"]'));
     renderPeriodCalendar();
+
+    let savedFilterHidden = false;
+    try { savedFilterHidden = localStorage.getItem('agri_erp_filter_hidden') === '1'; } catch (e) { /* abaikan */ }
+    applyFilterVisibility(savedFilterHidden);
+    $('filter-toggle')?.addEventListener('click', () => {
+      applyFilterVisibility(!state.filterHidden);
+    });
 
     $('granularity').addEventListener('change', (e) => {
       state.granularity = e.target.value;

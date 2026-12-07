@@ -93,3 +93,58 @@ table.data tbody tr:hover { background: #effaf3; }
   .card { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
 }
 
+
+/* ---------------- Dashboard ringkasan ---------------- */
+.dash-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid #dce9e0;
+  border-radius: 1rem;
+  background: linear-gradient(120deg, #ffffff 0%, #effaf3 100%);
+}
+.dash-hero-period {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .55rem .85rem;
+  border: 1px solid #b9dfc7;
+  border-radius: .85rem;
+  background: #fff;
+  min-width: 0;
+}
+.dash-hero-period p { line-height: 1.35; }
+.dash-stat {
+  min-width: 0;
+  padding: .55rem .5rem;
+  border-radius: .75rem;
+  background: #f8fbf9;
+  border: 1px solid #e6f1ea;
+  text-align: center;
+}
+.dash-stat-value {
+  font-family: "JetBrains Mono", monospace;
+  font-size: .9rem;
+  font-weight: 700;
+  color: #007f3d;
+  line-height: 1.2;
+  word-break: break-word;
+}
+.dash-stat-label {
+  margin-top: .2rem;
+  font-size: .6rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+.filter-toggle { display: inline-flex; align-items: center; gap: .35rem; border-color: #b9dfc7; background: #fff; color: #007f3d; }
+.filter-toggle:hover { background: #effaf3; }
+.filter-toggle[aria-expanded="false"] { background: #f1f5f9; color: #475569; border-color: transparent; }
+@media (max-width: 640px) {
+  .dash-hero { padding: .9rem 1rem; }
+  .dash-hero-period { width: 100%; }
+}
