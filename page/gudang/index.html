@@ -1574,19 +1574,29 @@ posChannel.postMessage({
             if (window.lucide) lucide.createIcons();
         }
 
-        document.getElementById('rack-category-cards').addEventListener('click', event => {
-            const button = event.target.closest('[data-rack-action]');
-            if (!button) return;
-            const action = button.dataset.rackAction;
-            if (action === 'add') openRackAssignmentModal('add', '', button.dataset.rackCategory || '');
-            if (action === 'rename') openRackAssignmentModal('rename', '', button.dataset.rackCategory || '');
-            if (action === 'delete') deleteRackCategory(button.dataset.rackCategory || '');
-        });
-        document.getElementById('rack-table-body').addEventListener('click', event => {
-            const button = event.target.closest('[data-rack-action="edit-product"]');
-            if (button) openRackAssignmentModal('edit-product', button.dataset.productId || '');
-        });
-        document.getElementById('rack-product-search').addEventListener('input', () => renderRackProductOptions(document.getElementById('rack-product-select').value));
+        const rackCategoryCards = document.getElementById('rack-category-cards');
+        if (rackCategoryCards) {
+            rackCategoryCards.addEventListener('click', event => {
+                const button = event.target.closest('[data-rack-action]');
+                if (!button) return;
+                const action = button.dataset.rackAction;
+                if (action === 'add') openRackAssignmentModal('add', '', button.dataset.rackCategory || '');
+                if (action === 'rename') openRackAssignmentModal('rename', '', button.dataset.rackCategory || '');
+                if (action === 'delete') deleteRackCategory(button.dataset.rackCategory || '');
+            });
+        }
+        const rackTableBody = document.getElementById('rack-table-body');
+        if (rackTableBody) {
+            rackTableBody.addEventListener('click', event => {
+                const button = event.target.closest('[data-rack-action="edit-product"]');
+                if (button) openRackAssignmentModal('edit-product', button.dataset.productId || '');
+            });
+        }
+        const rackProductSearch = document.getElementById('rack-product-search');
+        if (rackProductSearch) {
+            const rackProductSelect = document.getElementById('rack-product-select');
+            rackProductSearch.addEventListener('input', () => renderRackProductOptions(rackProductSelect ? rackProductSelect.value : ''));
+        }
 
         function updateMetricsAndAlerts() {
             const totalSku = products.length;
@@ -2135,16 +2145,41 @@ posChannel.postMessage({
     </script>
     <script>
     (function () {
+        function redirectToLogin() {
+            location.replace('/login/?next=' + encodeURIComponent(location.pathname));
+        }
+
         fetch('/api/auth/me', { credentials: 'same-origin' })
-            .then(function (r) { if (!r.ok) throw new Error('unauthorized'); return r.json(); })
-            .then(async function (data) {
-                var user = data.user;
-                isRackAdmin = user.role === 'owner';
-                if (isRackAdmin) {
-                    document.getElementById('nav-rack-categories').style.display = '';
-                    await loadRackSettings();
-                    refreshAllViews();
+            .then(function (response) {
+                if (response.status === 401) {
+                    redirectToLogin();
+                    return null;
                 }
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+                return response.json();
+            })
+            .then(async function (data) {
+                if (!data) return;
+                var user = data.user;
+                if (!user) {
+                    console.error('Sesi WMS tidak berisi data user.');
+                    return;
+                }
+
+                isRackAdmin = user.role === 'owner';
+                try {
+                    if (isRackAdmin) {
+                        var rackNav = document.getElementById('nav-rack-categories');
+                        if (rackNav) rackNav.style.display = '';
+                        await loadRackSettings();
+                        refreshAllViews();
+                    }
+                } catch (error) {
+                    console.warn('Inisialisasi UI rak dilewati:', error);
+                }
+
                 var box = document.createElement('div');
                 box.className = 'fixed top-3 right-3 z-[9999] flex items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 shadow-sm';
                 box.innerHTML = '<div class="text-right leading-tight"><p class="text-[11px] font-bold text-slate-700"></p><p class="text-[10px] text-slate-500"></p></div><button class="ml-1 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-50">Keluar</button>';
@@ -2157,7 +2192,9 @@ posChannel.postMessage({
                 };
                 document.body.appendChild(box);
             })
-            .catch(function () { location.replace('/login/?next=' + encodeURIComponent(location.pathname)); });
+            .catch(function (error) {
+                console.error('Gagal memuat sesi WMS:', error);
+            });
     })();
     </script>
 </body>
