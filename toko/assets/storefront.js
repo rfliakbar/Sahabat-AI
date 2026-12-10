@@ -432,7 +432,7 @@
         '<h3 style="margin:6px 0 8px;font-size:21px;">' + esc(product.name) + '</h3>' +
         '<div class="product-price">' + money(product.price) + ' <span class="product-unit">/ ' + esc(product.unit || 'unit') + '</span></div>' +
         '<div style="margin:12px 0;">' + stockLabel(product) + '</div>' +
-        '<p style="font-size:13px;color:var(--muted);">Harga dan stok mengikuti data penjualan Toko Mertani. Produk habis tidak dapat dipesan.</p>' +
+        '<p style="font-size:13px;color:var(--muted);">Harga dan stok mengikuti data penjualan Toko Pertanian MERTANI. Produk habis tidak dapat dipesan.</p>' +
         '<button class="btn btn-primary btn-block" type="button" data-add="' + esc(product.id) + '"' + (out ? ' disabled' : '') + '>' +
           (out ? 'Stok Habis' : 'Tambah ke Keranjang') + '</button>';
       modal.classList.remove('hide');
@@ -529,7 +529,7 @@
     link.href = WHATSAPP_URL;
     link.target = '_blank';
     link.rel = 'noopener';
-    link.setAttribute('aria-label', 'Chat WhatsApp Toko Mertani');
+    link.setAttribute('aria-label', 'Chat WhatsApp Toko Pertanian MERTANI');
     link.innerHTML =
       '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor">' +
       '<path d="M12.04 2C6.5 2 2.1 6.4 2.1 11.94c0 1.86.52 3.68 1.5 5.27L2 22l4.93-1.55a10.1 10.1 0 0 0 4.83 1.2h.01c5.53 0 10.03-4.5 10.03-10.04C21.8 6.4 17.3 2 12.04 2Zm0 18.35a8.3 8.3 0 0 1-4.22-1.15l-.3-.18-3.07.96.99-2.99-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.56 3.71-8.26 8.27-8.26 2.2 0 4.27.86 5.83 2.42a8.2 8.2 0 0 1 2.41 5.83c0 4.56-3.7 8.26-8.45 8.26Zm4.54-6.17c-.25-.13-1.46-.72-1.69-.8-.23-.08-.4-.13-.57.13-.17.25-.65.8-.8.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.45-1.25-1-1.39-1.25-.15-.25-.16-.49-.03-.67.12-.17.25-.42.38-.63.13-.21.17-.38.25-.59.08-.21.04-.38-.02-.55-.06-.17-.57-1.38-.78-1.89-.2-.5-.41-.43-.57-.44h-.48c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1s.9 2.44 1.03 2.61c.13.17 1.77 2.7 4.3 3.79.6.26 1.07.42 1.43.54.6.19 1.15.16 1.58.1.48-.07 1.46-.6 1.67-1.17.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29Z"/>' +

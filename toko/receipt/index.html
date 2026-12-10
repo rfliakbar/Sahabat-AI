@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Struk Digital — Toko Mertani | Sahabat AI</title>
-  <meta name="description" content="Bukti pembelian digital Toko Mertani oleh Sahabat AI. Unduh PDF, cetak, atau buka kembali dari riwayat transaksi.">
+  <title>Struk Digital — Toko Pertanian MERTANI | Sahabat AI</title>
+  <meta name="description" content="Bukti pembelian digital Toko Pertanian MERTANI oleh Sahabat AI. Unduh PDF, cetak, atau buka kembali dari riwayat transaksi.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -15,12 +15,12 @@
   <script src="/toko/assets/storefront.js"></script>
 </head>
 <body class="receipt-page">
-  <header class="site-header no-print">
+  <header class="site-header header-store no-print">
     <div class="container">
       <div class="header-inner">
-        <a class="brand" href="/toko/" aria-label="Toko Mertani - Home">
-          <img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani">
-          <span class="brand-text"><strong>Toko Mertani</strong><span>Saprotan &amp; Hasil Tani</span></span>
+        <a class="brand" href="/toko/" aria-label="TOKO MERTANI - Home">
+          <img src="/toko/assets/logo-mertani.png" alt="Logo Toko Pertanian MERTANI">
+          <span class="brand-text brand-text-store"><strong>TOKO MERTANI</strong><span>Solusi Pertanian &amp; Peternakan</span></span>
         </a>
         <nav class="main-nav" aria-label="Navigasi utama">
           <a href="/toko/">Home</a>
@@ -59,8 +59,8 @@
         <header class="receipt-hero">
           <div class="receipt-hero-top">
             <span class="receipt-brand">
-              <span class="receipt-brand-mark"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani"></span>
-              <span class="receipt-brand-text"><strong>Sahabat AI</strong><small>Toko Mertani · Saprotan &amp; Hasil Tani</small></span>
+              <span class="receipt-brand-mark"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Pertanian MERTANI"></span>
+              <span class="receipt-brand-text"><strong>Sahabat AI</strong><small>Toko Pertanian MERTANI · Saprotan &amp; Hasil Tani</small></span>
             </span>
             <span id="receiptStatus" class="receipt-status">Memuat…</span>
           </div>
@@ -105,7 +105,7 @@
     <div class="container">
       <div class="footer-grid">
         <div>
-          <div class="footer-brand"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani"><strong>Toko Mertani</strong></div>
+          <div class="footer-brand"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Pertanian MERTANI"><strong>TOKO MERTANI</strong></div>
           <p>Toko pertanian di Wonosobo yang menyediakan benih, pupuk, obat pertanian, alat tani, pakan, dan hasil panen.</p>
         </div>
         <div>
@@ -198,7 +198,7 @@
     function shippingText(data) {
       var shipping = data.shipping || {};
       var parts = [shipping.courierName || shipping.courier, shipping.service].filter(Boolean);
-      if (shipping.internal) parts.unshift('Kurir internal Toko Mertani');
+      if (shipping.internal) parts.unshift('Kurir internal Toko Pertanian MERTANI');
       return parts.join(' · ') || 'Belum dipilih';
     }
 
@@ -393,7 +393,7 @@
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.2);
       doc.setTextColor(196, 230, 209);
-      doc.text('Toko Mertani - Saprotan & Hasil Tani', MX + 18, 20.4);
+      doc.text('Toko Pertanian MERTANI - Saprotan & Hasil Tani', MX + 18, 20.4);
       doc.setFont('helvetica', 'bold');
       doc.setFontSize(7.8);
       doc.text('DIGITAL RECEIPT', PW - MX, 13, { align: 'right' });
@@ -578,7 +578,7 @@
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(7);
         doc.setTextColor(130, 148, 138);
-        doc.text('Struk digital Sahabat AI - Toko Mertani. Dokumen ini dihasilkan otomatis dari database transaksi.', MX, PH - 11);
+        doc.text('Struk digital Sahabat AI - Toko Pertanian MERTANI. Dokumen ini dihasilkan otomatis dari database transaksi.', MX, PH - 11);
         doc.text('Halaman ' + page + ' dari ' + pages, PW - MX, PH - 11, { align: 'right' });
       }
 

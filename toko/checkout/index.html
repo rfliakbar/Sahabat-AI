@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Checkout — Toko Mertani</title>
-  <meta name="description" content="Checkout pesanan Toko Mertani dengan alamat lengkap, cek ongkir RajaOngkir, dan validasi total oleh backend.">
+  <title>Checkout — Toko Pertanian MERTANI</title>
+  <meta name="description" content="Checkout pesanan Toko Pertanian MERTANI dengan alamat lengkap, cek ongkir RajaOngkir, dan validasi total oleh backend.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,12 +14,12 @@
   <script src="/toko/assets/storefront.js"></script>
 </head>
 <body>
-  <header class="site-header">
+  <header class="site-header header-store">
     <div class="container">
       <div class="header-inner">
-        <a class="brand" href="/toko/" aria-label="Toko Mertani - Home">
-          <img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani">
-          <span class="brand-text"><strong>Toko Mertani</strong><span>Saprotan &amp; Hasil Tani</span></span>
+        <a class="brand" href="/toko/" aria-label="TOKO MERTANI - Home">
+          <img src="/toko/assets/logo-mertani.png" alt="Logo Toko Pertanian MERTANI">
+          <span class="brand-text brand-text-store"><strong>TOKO MERTANI</strong><span>Solusi Pertanian &amp; Peternakan</span></span>
         </a>
         <nav class="main-nav" aria-label="Navigasi utama">
           <a href="/toko/">Home</a>
@@ -106,7 +106,7 @@
         <section class="panel panel-pad">
           <h2 style="margin:0 0 14px;font-size:17px;">D. Metode Pembayaran</h2>
           <div id="paymentList">Memuat metode pembayaran...</div>
-          <div class="alert alert-info">Tidak ada gateway pembayaran online otomatis. Status pembayaran diverifikasi oleh Kasir Toko Mertani.</div>
+          <div class="alert alert-info">Tidak ada gateway pembayaran online otomatis. Status pembayaran diverifikasi oleh Kasir Toko Pertanian MERTANI.</div>
         </section>
       </div>
 
@@ -150,7 +150,7 @@
     <div class="container">
       <div class="footer-grid">
         <div>
-          <div class="footer-brand"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani"><strong>Toko Mertani</strong></div>
+          <div class="footer-brand"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Pertanian MERTANI"><strong>TOKO MERTANI</strong></div>
           <p>Toko pertanian di Wonosobo yang menyediakan benih, pupuk, obat pertanian, alat tani, pakan, dan hasil panen.</p>
         </div>
         <div>
@@ -479,7 +479,7 @@
           el('shippingConfigNote').innerHTML = '<div class="alert alert-error">Cek ongkir belum tersedia: kunci API RajaOngkir belum dikonfigurasi pada server.</div>';
           el('checkShipping').disabled = true;
         } else {
-          el('shippingConfigNote').textContent = 'Ongkir dihitung dari alamat asal Toko Mertani dan berat produk di keranjang.';
+          el('shippingConfigNote').textContent = 'Ongkir dihitung dari alamat asal Toko Pertanian MERTANI dan berat produk di keranjang.';
         }
         updateQuota(shippingConfig.remaining, shippingConfig.dailyLimit);
         var catalogMethods = await Promise.all([M.fetchCatalog(), M.fetchPaymentMethods()]);

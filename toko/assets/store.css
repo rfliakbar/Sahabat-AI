@@ -682,3 +682,26 @@ button { cursor: pointer; }
   .receipt-page .receipt-status { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .receipt-page .receipt-copy { display: none !important; }
 }
+
+/* ---------------- Header brand: Beranda, Produk, Tentang Kami ---------------- */
+.brand-text-store { min-width: 0; }
+.brand-text-store strong { text-transform: uppercase; }
+.brand-text-store > span {
+  display: block;
+  max-width: 440px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.4;
+  text-transform: none;
+  color: var(--blue);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1023px) {
+  .brand-text-store > span { max-width: 240px; font-size: 10.5px; }
+}
+@media (max-width: 760px) {
+  .brand-text-store > span { max-width: 100%; }
+  .header-store .header-actions { margin-left: auto; }
+}

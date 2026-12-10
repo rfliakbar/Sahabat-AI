@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pesanan Saya — Toko Mertani</title>
-  <meta name="description" content="Pantau seluruh pesanan Toko Mertani: pembayaran, persiapan gudang, pengiriman, konfirmasi penerimaan, dan penilaian.">
+  <title>Pesanan Saya — Toko Pertanian MERTANI</title>
+  <meta name="description" content="Pantau seluruh pesanan Toko Pertanian MERTANI: pembayaran, persiapan gudang, pengiriman, konfirmasi penerimaan, dan penilaian.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,12 +14,12 @@
   <script src="/toko/assets/storefront.js"></script>
 </head>
 <body>
-  <header class="site-header">
+  <header class="site-header header-store">
     <div class="container">
       <div class="header-inner">
-        <a class="brand" href="/toko/" aria-label="Toko Mertani - Home">
-          <img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani">
-          <span class="brand-text"><strong>Toko Mertani</strong><span>Saprotan &amp; Hasil Tani</span></span>
+        <a class="brand" href="/toko/" aria-label="TOKO MERTANI - Home">
+          <img src="/toko/assets/logo-mertani.png" alt="Logo Toko Pertanian MERTANI">
+          <span class="brand-text brand-text-store"><strong>TOKO MERTANI</strong><span>Solusi Pertanian &amp; Peternakan</span></span>
         </a>
         <nav class="main-nav" aria-label="Navigasi utama">
           <a href="/toko/">Home</a>
@@ -67,7 +67,7 @@
     <div class="container">
       <div class="footer-grid">
         <div>
-          <div class="footer-brand"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Mertani"><strong>Toko Mertani</strong></div>
+          <div class="footer-brand"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Pertanian MERTANI"><strong>TOKO MERTANI</strong></div>
           <p>Toko pertanian di Wonosobo yang menyediakan benih, pupuk, obat pertanian, alat tani, pakan, dan hasil panen.</p>
         </div>
         <div>
@@ -148,7 +148,7 @@
 
     function shippingLabel(order) {
       var shipping = order.shipping || {};
-      if (shipping.internal) return 'Kurir internal Toko Mertani';
+      if (shipping.internal) return 'Kurir internal Toko Pertanian MERTANI';
       return [shipping.courierName || shipping.courier, shipping.service].filter(Boolean).join(' · ') || 'Belum dipilih';
     }
 
@@ -208,7 +208,7 @@
       var shipping = order.shipping || {};
       return '<article class="order-card">' +
         '<div class="order-card-head"><div><strong>' + M.esc(order.code) + '</strong>' +
-          '<div class="muted">Toko Mertani · ' + M.esc(new Date(order.createdAt).toLocaleString('id-ID')) + '</div></div>' +
+          '<div class="muted">Toko Pertanian MERTANI · ' + M.esc(new Date(order.createdAt).toLocaleString('id-ID')) + '</div></div>' +
           statusBadge(order) + '</div>' +
         '<div class="order-items">' + items + '</div>' +
         '<div class="order-meta">' +
@@ -352,7 +352,7 @@
           '<div class="stack">' +
             '<section class="detail-card"><h3>Ringkasan pesanan</h3>' +
               '<div class="order-card-head" style="margin:-18px -18px 14px;background:var(--green-soft);border:0;border-radius:14px 14px 0 0;">' +
-                '<div><strong>' + M.esc(order.code) + '</strong><div class="muted">Toko Mertani · ' + M.esc(new Date(order.createdAt).toLocaleString('id-ID')) + '</div></div>' + statusBadge(order) +
+                '<div><strong>' + M.esc(order.code) + '</strong><div class="muted">Toko Pertanian MERTANI · ' + M.esc(new Date(order.createdAt).toLocaleString('id-ID')) + '</div></div>' + statusBadge(order) +
               '</div>' +
               (order.items || []).map(function (line) {
                 return '<div class="order-item"><img src="' + M.esc(M.imageOf(line)) + '" alt="' + M.esc(line.name) + '">' +
