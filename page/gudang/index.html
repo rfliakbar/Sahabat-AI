@@ -89,7 +89,7 @@
             animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
         }
     </style>
-    <link rel="stylesheet" href="/page/erp/assets/mertani-brand.css">
+    <link rel="stylesheet" href="/assets/mertani-brand.css">
 </head>
 <body class="agri-pattern text-slate-800 font-sans antialiased min-h-screen flex flex-col lg:flex-row">
 
@@ -99,7 +99,7 @@
             <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-mobile">
             <div>
                 <p class="font-extrabold text-lg leading-none tracking-tight">Toko Mertani</p>
-                <p class="text-[10.5px] text-agri-300 mt-1">ERP · Kasir · Gudang</p>
+                <p id="brand-subtitle-mobile" class="text-[10.5px] text-agri-300 mt-1">ERP · Kasir · Gudang</p>
             </div>
         </a>
         <div class="flex items-center gap-2">
@@ -121,7 +121,7 @@
                     <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-sidebar">
                     <div class="min-w-0">
                         <span class="block truncate font-extrabold text-lg leading-none tracking-tight">Toko Mertani</span>
-                        <span class="block truncate text-xs font-medium text-agri-300">ERP · Kasir · Gudang</span>
+                        <span id="brand-subtitle-sidebar" class="block truncate text-xs font-medium text-agri-300">ERP · Kasir · Gudang</span>
                     </div>
                 </div>
                 <button onclick="toggleMobileMenu()" class="lg:hidden text-agri-300 hover:text-white">
@@ -2149,6 +2149,14 @@ posChannel.postMessage({
             location.replace('/login/?next=' + encodeURIComponent(location.pathname));
         }
 
+        function applyBrandIdentity(role) {
+            var subtitle = role === 'warehouse' ? 'Modul Gudang' : 'ERP · Kasir · Gudang';
+            var mobileSubtitle = document.getElementById('brand-subtitle-mobile');
+            if (mobileSubtitle) mobileSubtitle.textContent = subtitle;
+            var sidebarSubtitle = document.getElementById('brand-subtitle-sidebar');
+            if (sidebarSubtitle) sidebarSubtitle.textContent = subtitle;
+        }
+
         fetch('/api/auth/me', { credentials: 'same-origin' })
             .then(function (response) {
                 if (response.status === 401) {
@@ -2168,6 +2176,7 @@ posChannel.postMessage({
                     return;
                 }
 
+                applyBrandIdentity(user.role);
                 isRackAdmin = user.role === 'owner';
                 try {
                     if (isRackAdmin) {
