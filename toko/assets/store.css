@@ -252,6 +252,15 @@ button { cursor: pointer; }
 .phone-prefix { display: inline-flex; align-items: center; padding: 0 12px; background: var(--green-soft); color: var(--green-dark); border-right: 1px solid var(--line); font-size: 13px; font-weight: 800; }
 .phone-input .input { flex: 1; min-width: 0; border: 0; border-radius: 0; box-shadow: none; }
 .phone-input .input:focus { border: 0; box-shadow: none; }
+.password-input { position: relative; }
+.password-input .input { padding-right: 48px; }
+.password-toggle { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.password-toggle:hover { background: var(--green-soft); color: var(--green-dark); }
+.password-toggle:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
+.password-toggle svg { pointer-events: none; }
+.password-icon { display: none; align-items: center; justify-content: center; }
+.password-toggle[aria-pressed="false"] [data-password-icon="eye"] { display: inline-flex; }
+.password-toggle[aria-pressed="true"] [data-password-icon="eye-off"] { display: inline-flex; }
 .alert { padding: 12px 14px; border-radius: 11px; font-size: 12px; border: 1px solid; }
 .alert-warning { background: #fffaf0; color: #8a5a12; border-color: #f0d9a8; }
 .alert-error { background: #fff5f5; color: var(--danger); border-color: #fecaca; }

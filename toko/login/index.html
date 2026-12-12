@@ -81,7 +81,13 @@
             </div>
             <div class="field">
               <label for="password">Password</label>
-              <input class="input" id="password" type="password" autocomplete="current-password" required>
+              <div class="password-input">
+                <input class="input" id="password" type="password" autocomplete="current-password" required>
+                <button class="password-toggle" type="button" id="togglePassword" aria-controls="password" aria-pressed="false" aria-label="Tampilkan password" title="Tampilkan password">
+                  <span class="password-icon" data-password-icon="eye"><i data-lucide="eye" width="18" height="18" aria-hidden="true"></i></span>
+                  <span class="password-icon" data-password-icon="eye-off"><i data-lucide="eye-off" width="18" height="18" aria-hidden="true"></i></span>
+                </button>
+              </div>
               <p class="field-msg" id="passwordMsg" aria-live="polite"></p>
             </div>
             <button class="btn btn-primary btn-block" type="submit" id="submitBtn">Masuk</button>
@@ -338,6 +344,17 @@
 
     passwordInput.addEventListener('input', function () {
       if (mode === 'register') validatePasswordField(false);
+    });
+
+    var passwordToggle = document.getElementById('togglePassword');
+    passwordToggle.addEventListener('click', function () {
+      var revealed = passwordInput.type === 'password';
+      // Hanya mengganti tipe input; nilai password tidak disentuh.
+      passwordInput.type = revealed ? 'text' : 'password';
+      var label = revealed ? 'Sembunyikan password' : 'Tampilkan password';
+      passwordToggle.setAttribute('aria-pressed', revealed ? 'true' : 'false');
+      passwordToggle.setAttribute('aria-label', label);
+      passwordToggle.setAttribute('title', label);
     });
 
     document.getElementById('authForm').addEventListener('submit', async function (e) {
