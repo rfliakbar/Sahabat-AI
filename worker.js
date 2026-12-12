@@ -425,6 +425,20 @@ function normalizePhone(value) {
   return cleanText(value, 30).replace(/[^\d]/g, "");
 }
 
+/**
+ * Identitas nomor telepon untuk deteksi duplikasi akun.
+ * Menyeragamkan +62..., 62..., 0..., dan angka lokal menjadi digit inti
+ * sehingga nomor yang sama dengan format berbeda tetap dianggap satu nomor.
+ */
+function phoneIdentity(value) {
+  let digits = cleanText(value, 40).replace(/[^\d]/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("62")) digits = digits.slice(2);
+  digits = digits.replace(/^0+/, "");
+  return digits;
+}
+
 /** Alamat lengkap disimpan sebagai satu field, tapi komponennya tetap tersedia untuk Kasir. */
 function addressFields(input) {
   const source = input && typeof input === "object" ? input : {};
@@ -671,6 +685,7 @@ export class AuthStore extends DurableObject {
         "ALTER TABLE shop_orders ADD COLUMN client_id TEXT",
         "ALTER TABLE customers ADD COLUMN customer_type TEXT NOT NULL DEFAULT 'online'",
         "ALTER TABLE customers ADD COLUMN address TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE customers ADD COLUMN phone_key TEXT",
         "ALTER TABLE shop_orders ADD COLUMN shipping_cost INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE shop_orders ADD COLUMN shipping_courier TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE shop_orders ADD COLUMN shipping_service TEXT NOT NULL DEFAULT ''",
@@ -679,6 +694,27 @@ export class AuthStore extends DurableObject {
         "ALTER TABLE shop_orders ADD COLUMN shipping_destination TEXT NOT NULL DEFAULT ''",
       ]) {
         try { this.ctx.storage.sql.exec(sql); } catch { /* kolom sudah ada */ }
+      }
+      // Kunci nomor telepon ternormalisasi: mengisi ulang baris lama agar
+      // validasi duplikasi ikut memeriksa data yang sudah tersimpan, tanpa
+      // mengubah nomor asli yang ditampilkan ke pelanggan.
+      try {
+        const legacyPhoneRows = this.ctx.storage.sql
+          .exec("SELECT id, phone FROM customers WHERE phone_key IS NULL OR phone_key = ''")
+          .toArray();
+        for (const row of legacyPhoneRows) {
+          const key = phoneIdentity(row.phone);
+          if (key) {
+            this.ctx.storage.sql.exec("UPDATE customers SET phone_key = ? WHERE id = ?", key, row.id);
+          }
+        }
+        this.ctx.storage.sql.exec(`
+          CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_phone_key
+          ON customers(phone_key) WHERE phone_key IS NOT NULL AND phone_key <> ''
+        `);
+      } catch {
+        // Duplikasi data lama tidak boleh memblokir startup; validasi aplikasi
+        // tetap berjalan di registerCustomer.
       }
       this.ctx.storage.sql.exec(`
         CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_orders_client_id
@@ -1127,6 +1163,36 @@ export class AuthStore extends DurableObject {
       .toArray()[0];
   }
 
+  /** Cek duplikasi akun untuk validasi frontend; registerCustomer tetap otoritatif. */
+  async checkCustomerAvailability(input = {}) {
+    const email = normalizeEmail(input.email);
+    const whatsapp = normalizeWhatsapp(input.phone);
+    const emailTaken = email ? Boolean(await this.findCustomerByEmail(email)) : false;
+    const phoneTaken = whatsapp.ok
+      ? this.phoneKeyTaken(phoneIdentity(whatsapp.value)) || this.legacyPhoneTaken(whatsapp.value)
+      : false;
+    return { emailTaken, phoneTaken };
+  }
+
+  phoneKeyTaken(phoneKey) {
+    if (!phoneKey) return false;
+    return Boolean(
+      this.ctx.storage.sql
+        .exec("SELECT id FROM customers WHERE phone_key = ? LIMIT 1", phoneKey)
+        .toArray()[0],
+    );
+  }
+
+  /** Baris lama/offline bisa belum punya phone_key; bandingkan bentuk kanoniknya. */
+  legacyPhoneTaken(phone) {
+    const key = phoneIdentity(phone);
+    if (!key) return false;
+    return this.ctx.storage.sql
+      .exec("SELECT phone FROM customers WHERE phone_key IS NULL OR phone_key = ''")
+      .toArray()
+      .some((row) => phoneIdentity(row.phone) === key);
+  }
+
   async registerCustomer(input) {
     const name = cleanText(input.name, 100);
     const email = normalizeEmail(input.email);
@@ -1144,26 +1210,71 @@ export class AuthStore extends DurableObject {
         error: "Password kurang kuat. Gunakan minimal 8 karakter dengan huruf kapital, huruf kecil, angka, dan karakter spesial.",
       };
     }
+
+    const passwordHash = await hashPassword(password);
+    // blockConcurrencyWhile membuat pemeriksaan dan penyisipan berjalan atomik:
+    // dua pendaftaran bersamaan tidak dapat memakai email/nomor yang sama.
+    return this.ctx.blockConcurrencyWhile(() =>
+      this.insertCustomerLocked({
+        name,
+        email,
+        whatsapp,
+        phoneKey: phoneIdentity(whatsapp.value),
+        passwordHash,
+      }),
+    );
+  }
+
+  async insertCustomerLocked({ name, email, whatsapp, phoneKey, passwordHash }) {
     if (await this.findUserByEmail(email)) {
       return { ok: false, error: "Email tersebut dipakai akun staf. Gunakan email lain." };
     }
-    if (await this.findCustomerByEmail(email)) {
-      return { ok: false, error: "Email sudah terdaftar. Silakan masuk." };
+    const emailTaken = Boolean(await this.findCustomerByEmail(email));
+    const phoneTaken = this.phoneKeyTaken(phoneKey) || this.legacyPhoneTaken(whatsapp.value);
+    if (emailTaken && phoneTaken) {
+      return {
+        ok: false,
+        error: "Email dan nomor telepon sudah terdaftar. Silakan gunakan email dan nomor lain, atau masuk ke akun Anda.",
+      };
+    }
+    if (emailTaken) {
+      return {
+        ok: false,
+        error: "Email sudah terdaftar. Silakan gunakan email lain atau masuk ke akun Anda.",
+      };
+    }
+    if (phoneTaken) {
+      return { ok: false, error: "Nomor telepon sudah terdaftar. Silakan gunakan nomor lain." };
     }
 
     const id = "cus_" + crypto.randomUUID();
     const now = Date.now();
-    this.ctx.storage.sql.exec(
-      `INSERT INTO customers (id, name, email, phone, password_hash, active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
-      id,
-      name,
-      email,
-      whatsapp.value,
-      await hashPassword(password),
-      now,
-      now,
-    );
+    try {
+      this.ctx.storage.sql.exec(
+        `INSERT INTO customers (id, name, email, phone, phone_key, password_hash, active, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+        id,
+        name,
+        email,
+        whatsapp.value,
+        phoneKey || null,
+        passwordHash,
+        now,
+        now,
+      );
+    } catch (error) {
+      const message = String((error && error.message) || "");
+      if (/UNIQUE constraint failed: customers\.email/.test(message)) {
+        return {
+          ok: false,
+          error: "Email sudah terdaftar. Silakan gunakan email lain atau masuk ke akun Anda.",
+        };
+      }
+      if (/UNIQUE constraint failed: customers\.phone_key/.test(message)) {
+        return { ok: false, error: "Nomor telepon sudah terdaftar. Silakan gunakan nomor lain." };
+      }
+      throw error;
+    }
     return { ok: true, customer: publicCustomer(await this.findCustomerByEmail(email)) };
   }
 
@@ -3081,6 +3192,10 @@ async function handleApi(request, env, url) {
   }
 
   /* ---------------- Customer (Toko) ---------------- */
+
+  if (path === "/api/customer/check-availability" && method === "POST") {
+    return json(await store.checkCustomerAvailability(await readJson(request)));
+  }
 
   if (path === "/api/customer/register" && method === "POST") {
     const result = await store.registerCustomer(await readJson(request));

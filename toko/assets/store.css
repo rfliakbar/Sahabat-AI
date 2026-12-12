@@ -146,6 +146,8 @@ button { cursor: pointer; }
 .info-row:first-of-type { border-top: 0; }
 .info-row svg { color: var(--green); flex-shrink: 0; margin-top: 2px; }
 .info-row strong { display: block; color: var(--ink); margin-bottom: 2px; }
+.info-row > div { min-width: 0; }
+.info-value { overflow-wrap: anywhere; }
 
 /* ---------------- Tentang Kami ---------------- */
 .about-intro { background: #fff; }

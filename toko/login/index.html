@@ -141,6 +141,9 @@
     var mode = 'login';
 
     var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    var DUP_EMAIL = 'Email sudah terdaftar. Silakan gunakan email lain atau masuk ke akun Anda.';
+    var DUP_PHONE = 'Nomor telepon sudah terdaftar. Silakan gunakan nomor lain.';
+    var DUP_BOTH = 'Email dan nomor telepon sudah terdaftar. Silakan gunakan email dan nomor lain, atau masuk ke akun Anda.';
 
     function isValidEmailValue(value) {
       return EMAIL_RE.test(String(value || '').trim());
@@ -250,6 +253,15 @@
       return true;
     }
 
+    /** Tampilkan pesan duplikasi dari server pada field yang sesuai. */
+    function applyAvailability(result) {
+      var emailTaken = Boolean(result && result.emailTaken);
+      var phoneTaken = Boolean(result && result.phoneTaken);
+      if (emailTaken) setFieldMessage(document.getElementById('emailMsg'), DUP_EMAIL, 'error');
+      if (phoneTaken) setFieldMessage(document.getElementById('phoneMsg'), DUP_PHONE, 'error');
+      return { emailTaken: emailTaken, phoneTaken: phoneTaken };
+    }
+
     function target() {
       var next = new URLSearchParams(location.search).get('next') || '/toko/akun/';
       return next.indexOf('/toko/') === 0 ? next : '/toko/akun/';
@@ -286,8 +298,17 @@
     emailInput.addEventListener('input', function () {
       if (mode === 'register') validateEmailField(false);
     });
-    emailInput.addEventListener('blur', function () {
-      if (mode === 'register') validateEmailField(true);
+    emailInput.addEventListener('blur', async function () {
+      if (mode !== 'register' || !validateEmailField(true)) return;
+      var value = emailInput.value.trim();
+      try {
+        var result = await S.checkCustomerAvailability({ email: value });
+        // Abaikan hasil bila pengguna sudah mengubah isi atau berpindah mode.
+        if (mode !== 'register' || emailInput.value.trim() !== value) return;
+        if (result && result.emailTaken) {
+          setFieldMessage(document.getElementById('emailMsg'), DUP_EMAIL, 'error');
+        }
+      } catch (e) { /* backend tetap memvalidasi saat submit */ }
     });
 
     phoneInput.addEventListener('input', function () {
@@ -302,8 +323,17 @@
       }
       validatePhoneField(false);
     });
-    phoneInput.addEventListener('blur', function () {
-      if (mode === 'register' && phoneInput.value && !phoneInvalidChars) validatePhoneField(true);
+    phoneInput.addEventListener('blur', async function () {
+      if (mode !== 'register' || !phoneInput.value || phoneInvalidChars) return;
+      if (!validatePhoneField(true)) return;
+      var value = phoneInput.value;
+      try {
+        var result = await S.checkCustomerAvailability({ phone: whatsappIntl(value) });
+        if (mode !== 'register' || phoneInput.value !== value) return;
+        if (result && result.phoneTaken) {
+          setFieldMessage(document.getElementById('phoneMsg'), DUP_PHONE, 'error');
+        }
+      } catch (e) { /* backend tetap memvalidasi saat submit */ }
     });
 
     passwordInput.addEventListener('input', function () {
@@ -344,10 +374,31 @@
       btn.textContent = 'Memproses...';
       try {
         if (mode === 'register') {
+          var emailValue = document.getElementById('email').value.trim();
+          var phoneValue = whatsappIntl(document.getElementById('phone').value);
+          var availability = null;
+          try {
+            availability = await S.checkCustomerAvailability({ email: emailValue, phone: phoneValue });
+          } catch (e) {
+            availability = null; // backend tetap memeriksa saat mendaftar
+          }
+          if (availability) {
+            var taken = applyAvailability(availability);
+            if (taken.emailTaken || taken.phoneTaken) {
+              if (taken.emailTaken && taken.phoneTaken) {
+                err.textContent = DUP_BOTH;
+                err.classList.remove('hide');
+              } else {
+                err.textContent = 'Periksa kembali data pendaftaran Anda.';
+                err.classList.remove('hide');
+              }
+              return;
+            }
+          }
           await S.registerCustomer({
             name: document.getElementById('name').value.trim(),
-            email: document.getElementById('email').value.trim(),
-            phone: whatsappIntl(document.getElementById('phone').value),
+            email: emailValue,
+            phone: phoneValue,
             password: document.getElementById('password').value
           });
         } else {
@@ -356,7 +407,17 @@
         M.syncHeader();
         location.replace(target());
       } catch (error) {
-        err.textContent = error.message || 'Autentikasi gagal.';
+        var message = error.message || 'Autentikasi gagal.';
+        var bothTaken = /email dan nomor telepon sudah terdaftar/i.test(message);
+        if (bothTaken) {
+          setFieldMessage(document.getElementById('emailMsg'), DUP_EMAIL, 'error');
+          setFieldMessage(document.getElementById('phoneMsg'), DUP_PHONE, 'error');
+        } else if (/email sudah terdaftar|dipakai akun staf/i.test(message)) {
+          setFieldMessage(document.getElementById('emailMsg'), message, 'error');
+        } else if (/nomor telepon sudah terdaftar/i.test(message)) {
+          setFieldMessage(document.getElementById('phoneMsg'), message, 'error');
+        }
+        err.textContent = message;
         err.classList.remove('hide');
       } finally {
         btn.disabled = false;

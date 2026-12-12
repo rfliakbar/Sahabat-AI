@@ -355,6 +355,14 @@
     return u;
   }
 
+  /** Cek ketersediaan email/telepon sebelum submit; backend tetap memeriksa ulang. */
+  async function checkCustomerAvailability({ email, phone }) {
+    return apiRequest('/api/customer/check-availability', {
+      method: 'POST',
+      body: { email: email || '', phone: phone || '' }
+    });
+  }
+
   async function registerCustomer({ name, email, phone, password }) {
     const data = await apiRequest('/api/customer/register', {
       method: 'POST',
@@ -511,7 +519,7 @@
     login, isLoggedIn, logout,
     isAdminEmail, register, loginAccount, loginStaff, setSession, getSession, clearSession,
     logoutAll, logoutAllAsync, requireRole, landingFor, ordersOf,
-    customerMe, loginCustomer, registerCustomer, logoutCustomer,
+    customerMe, loginCustomer, registerCustomer, checkCustomerAvailability, logoutCustomer,
     fetchCatalog, pushCatalog, fetchOrders, createOrderRemote, updateOrderStatusRemote,
     orderActionRemote, updatePaymentStatusRemote, fetchPaymentMethods, recordPosSale, syncBackendSnapshot
   };
