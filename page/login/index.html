@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Masuk — Toko Mertani | AgriSuite</title>
-<meta name="description" content="Satu pintu masuk untuk customer dan admin Toko Mertani. Masuk atau daftar akun.">
+<title>Masuk — MertaniSuite | TOKO MERTANI</title>
+<meta name="description" content="Satu pintu masuk untuk customer dan admin TOKO MERTANI. Masuk atau daftar akun.">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -64,8 +64,8 @@
           <i data-lucide="sprout" class="w-6 h-6 text-agri-300"></i>
         </div>
         <div>
-          <p class="font-extrabold text-lg leading-none tracking-tight">Agri<span class="text-agri-300">Suite</span></p>
-          <p class="text-[10.5px] text-agri-200 mt-1">ERP · Kasir · Gudang</p>
+          <p class="font-extrabold text-lg leading-none tracking-tight">Mertani<span class="text-agri-300">Suite</span></p>
+          <p class="text-[10.5px] text-agri-200 mt-1">Integrated Business Management System</p>
         </div>
       </a>
     </div>
@@ -83,7 +83,7 @@
       </div>
     </div>
 
-    <p class="relative text-[11px] text-agri-200/70">© 2026 AgriSuite</p>
+    <p class="relative text-[11px] text-agri-200/70">© 2026 TOKO MERTANI · MertaniSuite</p>
   </aside>
 
   <!-- FORM PANEL -->
@@ -94,11 +94,12 @@
         <div class="w-13 h-13 inline-flex w-12 h-12 rounded-xl bg-agri-950 items-center justify-center">
           <i data-lucide="sprout" class="w-6 h-6 text-agri-300"></i>
         </div>
-        <p class="mt-3 font-extrabold text-lg text-agri-950">Agri<span class="text-agri-600">Suite</span></p>
+        <p class="mt-3 font-extrabold text-lg text-agri-950">Mertani<span class="text-agri-600">Suite</span></p>
+        <p class="mt-1 text-[10.5px] font-medium text-slate-500 tracking-wide">Integrated Business Management System</p>
       </div>
 
       <div id="wmsEntryHeading" class="hide mb-5">
-        <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700"><i data-lucide="warehouse" class="w-4 h-4"></i> Akses WMS</span>
+        <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700"><i data-lucide="warehouse" class="w-4 h-4"></i> Akses Mertani Stock</span>
         <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold leading-tight text-slate-900">Manajemen Gudang &amp; Kapasitas Rak Toko Mertani</h1>
         <p class="mt-2 text-sm leading-relaxed text-slate-600">Masuk dengan akun staf yang memiliki akses ke modul gudang.</p>
       </div>
@@ -126,7 +127,7 @@
       <div id="authCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 mt-4">
         <div id="authHeading" class="flex items-center justify-between gap-2">
           <div>
-            <h2 class="font-extrabold text-agri-950 text-lg">Masuk ke AgriSuite</h2>
+            <h2 id="authHeadingTitle" class="font-extrabold text-agri-950 text-lg">Masuk ke MertaniSuite</h2>
             <p class="text-[12px] text-slate-500 mt-0.5">Satu akun untuk belanja atau mengelola toko.</p>
           </div>
           <span id="roleBadge" class="badge inline-flex items-center gap-1 text-[10.5px] font-extrabold px-2 py-1 rounded-full bg-agri-50 text-agri-700 border border-agri-200">
@@ -226,6 +227,9 @@
   const params = new URLSearchParams(location.search);
   const next = params.get('next') || '';
   const isWarehouseEntry = /^\/(?:page\/)?gudang(?:\/|$)/.test(next);
+  const isKasirEntry = /^\/(?:page\/)?kasir(?:\/|$)/.test(next);
+  const isErpEntry = /^\/(?:page\/)?(?:erp|admin|analytics)(?:\/|$)/.test(next);
+  const moduleName = isWarehouseEntry ? 'Mertani Stock' : (isKasirEntry ? 'Mertani POS' : (isErpEntry ? 'Mertani ERP' : 'MertaniSuite'));
 
   // Semua modul pada origin ini memakai cookie sesi HttpOnly Path=/ yang sama.
   // Jika Worker mengarahkan sesi aktif ke halaman login, lanjutkan ke tujuan aman tanpa meminta kredensial lagi.
@@ -260,7 +264,7 @@
 
   if (isWarehouseEntry) {
     document.body.classList.add('wms-login');
-    document.title = 'Masuk WMS — Toko Mertani';
+    document.title = 'Masuk Mertani Stock — TOKO MERTANI';
     $('wmsEntryHeading').classList.remove('hide');
     $('authHeading').classList.add('hide');
     $('authTabs').classList.add('hide');
@@ -268,6 +272,12 @@
     $('loginMode').value = 'staff';
     $('loginHelp').classList.add('hide');
     $('wmsLoginHelp').classList.remove('hide');
+  } else if (isKasirEntry) {
+    document.title = 'Masuk Mertani POS — TOKO MERTANI';
+    $('authHeadingTitle').textContent = 'Masuk ke Mertani POS';
+  } else if (isErpEntry) {
+    document.title = 'Masuk Mertani ERP — TOKO MERTANI';
+    $('authHeadingTitle').textContent = 'Masuk ke Mertani ERP';
   }
 
   function show(el, on) { el.classList.toggle('hide', !on); }
@@ -422,11 +432,11 @@
     const staff = $('loginMode').value === 'staff';
     const badge = $('roleBadge');
     badge.innerHTML = staff
-      ? '<i data-lucide="shield-check" class="w-3 h-3"></i> Staff ERP'
+      ? '<i data-lucide="shield-check" class="w-3 h-3"></i> Staf'
       : '<i data-lucide="user-round" class="w-3 h-3"></i> Customer';
     badge.className = 'inline-flex items-center gap-1 text-[10.5px] font-extrabold px-2 py-1 rounded-full border ' +
       (staff ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-agri-50 text-agri-700 border-agri-200');
-    $('loginBtnText').textContent = staff ? 'Masuk ke ERP' : 'Masuk sebagai customer';
+    $('loginBtnText').textContent = staff ? ('Masuk ke ' + moduleName) : 'Masuk sebagai customer';
     icons();
   }
   $('loginMode').addEventListener('change', refreshRole);
@@ -519,7 +529,7 @@
   }
 
   refreshRole();
-  if (isWarehouseEntry) $('loginBtnText').textContent = 'Masuk ke WMS';
+  if (isWarehouseEntry) $('loginBtnText').textContent = 'Masuk ke Mertani Stock';
   icons();
 })();
 </script>
