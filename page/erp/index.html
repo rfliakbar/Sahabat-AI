@@ -741,207 +741,231 @@
     <section id="view-pengaturan" class="view space-y-5">
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
         <!-- Identitas Toko -->
-        <div class="card p-5 xl:col-span-5 flex flex-col">
-          <div class="flex items-start gap-3 mb-4">
-            <span class="w-9 h-9 rounded-xl bg-agri-50 border border-agri-100 flex items-center justify-center text-agri-700 flex-shrink-0"><i data-lucide="store" class="w-4 h-4"></i></span>
-            <div>
-              <h3 class="font-bold text-sm text-agri-950 leading-tight">Identitas Toko</h3>
-              <p class="text-[11px] text-slate-500 mt-1">Digunakan pada laporan dan konteks analisis AI.</p>
+        <div class="card settings-card xl:col-span-5 flex flex-col">
+          <div class="settings-card-head">
+            <div class="settings-head-main">
+              <span class="settings-icon"><i data-lucide="store"></i></span>
+              <div>
+                <h3 class="settings-title">Identitas Toko</h3>
+                <p class="settings-desc">Digunakan pada laporan dan konteks analisis AI.</p>
+              </div>
             </div>
           </div>
 
-          <label for="set-store" class="block text-[11px] font-bold text-slate-600 mb-1">Nama Toko</label>
-          <input id="set-store" type="text" autocomplete="organization" class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-agri-500 focus:bg-white transition" placeholder="Nama toko Anda">
-          <p class="text-[10.5px] text-slate-400 mt-1.5 mb-4">Nama ini tampil sebagai identitas toko pada laporan dan analisis AI.</p>
+          <label for="set-store" class="settings-label">Nama Toko</label>
+          <input id="set-store" type="text" autocomplete="organization" class="settings-input" placeholder="Nama toko Anda">
+          <p class="settings-hint">Nama ini tampil sebagai identitas toko pada laporan dan analisis AI.</p>
 
-          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
-            <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="settings-demo">
+            <div class="settings-demo-head">
               <div>
-                <p class="text-xs font-bold text-slate-700 flex items-center gap-1.5"><i data-lucide="database" class="w-3.5 h-3.5 text-agri-700"></i> Data Demo</p>
-                <p class="text-[10.5px] text-slate-500 mt-0.5">Ringkasan data contoh yang tersimpan di browser ini.</p>
+                <p class="settings-demo-title"><i data-lucide="database"></i> Data Demo</p>
+                <p class="settings-demo-sub">Ringkasan data contoh yang tersimpan di browser ini.</p>
               </div>
-              <button id="reset-data-btn" type="button" onclick="App.resetData()" class="px-3 py-1.5 rounded-lg bg-white text-rose-700 border border-rose-200 text-[11px] font-bold hover:bg-rose-50 transition inline-flex items-center gap-1.5">
-                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> Reset Data
+              <button id="reset-data-btn" type="button" onclick="App.resetData()" class="settings-btn settings-btn-danger">
+                <i data-lucide="rotate-ccw"></i> Reset Data
               </button>
             </div>
-            <div id="set-data-info" class="grid grid-cols-3 gap-2 mt-3"></div>
+            <div id="set-data-info" class="settings-stat-grid"></div>
           </div>
 
-          <div class="mt-4 flex flex-wrap items-center gap-3">
-            <button type="button" onclick="App.saveStoreIdentity()" class="px-4 py-2.5 rounded-xl bg-agri-700 hover:bg-agri-800 text-white text-xs font-bold inline-flex items-center gap-2 transition">
-              <i data-lucide="save" class="w-4 h-4"></i> Simpan Perubahan
+          <div class="settings-actions">
+            <button type="button" onclick="App.saveStoreIdentity()" class="settings-btn settings-btn-primary">
+              <i data-lucide="save"></i> Simpan Perubahan
             </button>
-            <span id="store-saved" role="status" aria-live="polite" class="text-[11px] text-agri-700 font-bold hidden">Identitas toko tersimpan ✓</span>
+            <span id="store-saved" role="status" aria-live="polite" class="settings-note hidden">Identitas toko tersimpan ✓</span>
           </div>
         </div>
 
         <!-- Konfigurasi Mesin AI -->
-        <div class="card p-5 xl:col-span-7 flex flex-col">
-          <div class="flex items-start justify-between gap-3 mb-4">
-            <div class="flex items-start gap-3">
-              <span class="w-9 h-9 rounded-xl bg-agri-50 border border-agri-100 flex items-center justify-center text-agri-700 flex-shrink-0"><i data-lucide="bot" class="w-4 h-4"></i></span>
+        <div class="card settings-card xl:col-span-7 flex flex-col">
+          <div class="settings-card-head">
+            <div class="settings-head-main">
+              <span class="settings-icon"><i data-lucide="bot"></i></span>
               <div>
-                <h3 class="font-bold text-sm text-agri-950 leading-tight">Konfigurasi Mesin AI</h3>
-                <p class="text-[11px] text-slate-500 mt-1">Pilih penyedia AI untuk insight naratif. Mode lokal selalu tersedia.</p>
+                <h3 class="settings-title">Konfigurasi Mesin AI</h3>
+                <p class="settings-desc">Pilih penyedia AI untuk insight naratif. Mode lokal selalu tersedia.</p>
               </div>
             </div>
-            <span id="ai-settings-mode" class="badge bg-agri-50 text-agri-700 border border-agri-200 flex-shrink-0">Analitik Lokal</span>
+            <span id="ai-settings-mode" class="settings-badge is-active">Analitik Lokal</span>
           </div>
 
-          <label for="set-ai-provider" class="block text-[11px] font-bold text-slate-600 mb-1">Penyedia AI</label>
-          <select id="set-ai-provider" class="w-full text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-agri-500 focus:bg-white transition">
+          <label for="set-ai-provider" class="settings-label">Penyedia AI</label>
+          <select id="set-ai-provider" class="settings-select">
             <option value="local">Analitik Lokal (offline, tanpa API key)</option>
             <option value="openai">OpenAI-compatible API (OpenAI / OpenRouter / Groq)</option>
             <option value="ollama">Ollama (model lokal)</option>
           </select>
-          <p id="ai-provider-note" class="text-[10.5px] text-slate-500 mt-1.5 mb-3"></p>
+          <p id="ai-provider-note" class="settings-provider-note"></p>
 
           <div id="ai-cloud-fields" class="space-y-3 transition-opacity">
             <div>
-              <label for="set-ai-endpoint" class="block text-[11px] font-bold text-slate-600 mb-1">Endpoint API</label>
-              <input id="set-ai-endpoint" type="url" autocomplete="off" class="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-agri-500 focus:bg-white transition" placeholder="https://api.openai.com/v1/chat/completions">
+              <label for="set-ai-endpoint" class="settings-label">Endpoint API</label>
+              <input id="set-ai-endpoint" type="url" autocomplete="off" class="settings-input settings-input-mono" placeholder="https://api.openai.com/v1/chat/completions">
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label for="set-ai-model" class="block text-[11px] font-bold text-slate-600 mb-1">Model AI</label>
-                <input id="set-ai-model" type="text" autocomplete="off" class="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-agri-500 focus:bg-white transition" placeholder="gpt-4o-mini">
+                <label for="set-ai-model" class="settings-label">Model AI</label>
+                <input id="set-ai-model" type="text" autocomplete="off" class="settings-input settings-input-mono" placeholder="gpt-4o-mini">
               </div>
               <div>
-                <label for="set-ai-key" class="block text-[11px] font-bold text-slate-600 mb-1">API Key <span class="font-normal text-slate-400">(disimpan lokal di browser)</span></label>
-                <div class="relative">
-                  <input id="set-ai-key" type="password" autocomplete="off" spellcheck="false" class="w-full text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-11 py-2.5 focus:outline-none focus:ring-2 focus:ring-agri-500 focus:bg-white transition" placeholder="sk-…">
-                  <button id="toggle-ai-key" type="button" aria-label="Tampilkan API key" title="Tampilkan API key" class="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-agri-700 transition">
-                    <i data-lucide="eye" class="w-4 h-4"></i>
+                <label for="set-ai-key" class="settings-label">
+                  <span>API Key</span>
+                  <span class="settings-label-note">(disimpan lokal di browser)</span>
+                </label>
+                <div class="settings-key-wrap">
+                  <input id="set-ai-key" type="password" autocomplete="off" spellcheck="false" class="settings-input settings-input-mono" placeholder="sk-…">
+                  <button id="toggle-ai-key" type="button" aria-label="Tampilkan API key" title="Tampilkan API key" class="settings-key-toggle">
+                    <i data-lucide="eye"></i>
                   </button>
                 </div>
               </div>
             </div>
           </div>
 
-          <div id="ai-test-result" role="status" aria-live="polite" class="hidden mt-3 rounded-xl border px-3.5 py-2.5 text-[11px] font-semibold"></div>
+          <div id="ai-test-result" role="status" aria-live="polite" class="settings-alert is-loading hidden"></div>
 
-          <div class="mt-4 flex flex-wrap items-center gap-2.5">
-            <button id="btn-test-ai" type="button" onclick="App.testAiConnection()" class="px-4 py-2.5 rounded-xl bg-white border border-agri-200 text-agri-700 text-xs font-bold inline-flex items-center gap-2 hover:bg-agri-50 transition">
-              <i data-lucide="plug" class="w-4 h-4"></i> Tes Koneksi
+          <div class="settings-actions">
+            <button id="btn-test-ai" type="button" onclick="App.testAiConnection()" class="settings-btn settings-btn-secondary">
+              <i data-lucide="plug"></i> Tes Koneksi
             </button>
-            <button type="button" onclick="App.saveSettings()" class="px-4 py-2.5 rounded-xl bg-agri-700 hover:bg-agri-800 text-white text-xs font-bold inline-flex items-center gap-2 transition">
-              <i data-lucide="save" class="w-4 h-4"></i> Simpan Konfigurasi
+            <button type="button" onclick="App.saveSettings()" class="settings-btn settings-btn-primary">
+              <i data-lucide="save"></i> Simpan Konfigurasi
             </button>
-            <span id="settings-saved" role="status" aria-live="polite" class="text-[11px] text-agri-700 font-bold hidden">Konfigurasi tersimpan ✓</span>
+            <span id="settings-saved" role="status" aria-live="polite" class="settings-note hidden">Konfigurasi tersimpan ✓</span>
           </div>
         </div>
       </div>
 
       <!-- Integrasi Sistem -->
-      <div class="card p-5">
-        <div class="flex items-start gap-3 mb-4">
-          <span class="w-9 h-9 rounded-xl bg-agri-50 border border-agri-100 flex items-center justify-center text-agri-700 flex-shrink-0"><i data-lucide="plug-zap" class="w-4 h-4"></i></span>
-          <div>
-            <h3 class="font-bold text-sm text-agri-950 leading-tight">Integrasi Sistem</h3>
-            <p class="text-[11px] text-slate-500 mt-1">Kelola konektivitas dan sinkronisasi data antar modul Kasir, Gudang, dan ERP.</p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-          <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 flex items-center gap-3">
-            <span class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-agri-700 flex-shrink-0"><i data-lucide="wifi" class="w-4 h-4"></i></span>
-            <div class="min-w-0">
-              <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Koneksi Sistem</p>
-              <p id="integration-network-text" class="text-xs font-bold text-slate-700 truncate mt-0.5">Memeriksa…</p>
-            </div>
-          </div>
-          <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 flex items-center gap-3">
-            <span class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-agri-700 flex-shrink-0"><i data-lucide="refresh-cw" class="w-4 h-4"></i></span>
-            <div class="min-w-0">
-              <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Sinkronisasi Terakhir</p>
-              <p id="integration-last-sync" class="text-xs font-bold text-slate-700 truncate mt-0.5">Belum ada</p>
-            </div>
-          </div>
-          <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 flex items-center gap-3">
-            <span class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-agri-700 flex-shrink-0"><i data-lucide="activity" class="w-4 h-4"></i></span>
-            <div class="min-w-0">
-              <p class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Terakhir Diperiksa</p>
-              <p id="integration-last-check" class="text-xs font-bold text-slate-700 truncate mt-0.5">—</p>
+      <div class="card settings-card">
+        <div class="settings-card-head">
+          <div class="settings-head-main">
+            <span class="settings-icon"><i data-lucide="plug-zap"></i></span>
+            <div>
+              <h3 class="settings-title">Integrasi Sistem</h3>
+              <p class="settings-desc">Kelola konektivitas dan sinkronisasi data antar modul Kasir, Gudang, dan ERP.</p>
             </div>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
-          <div class="rounded-2xl border border-slate-200 bg-white p-4 flex flex-col" data-integration-module="kasir">
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex items-start gap-3 min-w-0">
-                <span class="w-10 h-10 rounded-xl bg-agri-50 border border-agri-100 flex items-center justify-center text-agri-700 flex-shrink-0"><i data-lucide="shopping-cart" class="w-5 h-5"></i></span>
+        <div class="settings-summary-grid">
+          <div class="settings-summary">
+            <span class="settings-summary-icon"><i data-lucide="wifi"></i></span>
+            <div class="min-w-0">
+              <p class="settings-summary-label">Koneksi Sistem</p>
+              <p id="integration-network-text" class="settings-summary-value">Memeriksa…</p>
+            </div>
+          </div>
+          <div class="settings-summary">
+            <span class="settings-summary-icon"><i data-lucide="refresh-cw"></i></span>
+            <div class="min-w-0">
+              <p class="settings-summary-label">Sinkronisasi Terakhir</p>
+              <p id="integration-last-sync" class="settings-summary-value">Belum ada</p>
+            </div>
+          </div>
+          <div class="settings-summary">
+            <span class="settings-summary-icon"><i data-lucide="activity"></i></span>
+            <div class="min-w-0">
+              <p class="settings-summary-label">Terakhir Diperiksa</p>
+              <p id="integration-last-check" class="settings-summary-value">—</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-modules-grid">
+          <div class="settings-module" data-integration-module="kasir">
+            <div class="settings-module-head">
+              <div class="settings-module-title-wrap">
+                <span class="settings-module-icon"><i data-lucide="shopping-cart"></i></span>
                 <div class="min-w-0">
-                  <h4 class="text-[13px] font-bold text-agri-950 leading-tight">Integrasi Kasir (POS)</h4>
-                  <p class="text-[11px] text-slate-500 mt-1">Transaksi, pembayaran, dan antrean penjualan.</p>
+                  <h4 class="settings-module-name">Integrasi Kasir (POS)</h4>
+                  <p class="settings-module-desc">Transaksi, pembayaran, dan antrean penjualan.</p>
                 </div>
               </div>
-              <span id="integration-status-kasir" class="badge bg-slate-100 text-slate-600 border border-slate-200 flex-shrink-0">Memeriksa…</span>
+              <span id="integration-status-kasir" class="settings-badge is-checking">Memeriksa…</span>
             </div>
-            <dl class="mt-4 space-y-2 text-[11px]">
-              <div class="flex items-center justify-between gap-2"><dt class="text-slate-500">Status koneksi</dt><dd id="integration-conn-kasir" class="font-semibold text-slate-700 text-right">—</dd></div>
-              <div class="flex items-center justify-between gap-2"><dt class="text-slate-500">Kanal</dt><dd class="font-mono text-[10px] text-slate-600">agristock_pos_sync</dd></div>
-              <div class="flex items-center justify-between gap-2"><dt class="text-slate-500">Sinkronisasi terakhir</dt><dd id="integration-sync-kasir" class="font-semibold text-slate-700 text-right">Belum ada</dd></div>
+            <dl class="settings-detail-list">
+              <div class="settings-detail-row"><dt>Status koneksi</dt><dd id="integration-conn-kasir">—</dd></div>
+              <div class="settings-detail-row"><dt>Kanal</dt><dd class="is-mono">agristock_pos_sync</dd></div>
+              <div class="settings-detail-row"><dt>Sinkronisasi terakhir</dt><dd id="integration-sync-kasir">Belum ada</dd></div>
             </dl>
-            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
-              <button type="button" data-reconnect-module="kasir" class="flex-1 min-w-[120px] px-3 py-2 rounded-xl bg-agri-50 text-agri-700 border border-agri-200 text-[11px] font-bold hover:bg-agri-100 transition inline-flex items-center justify-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Hubungkan Ulang</button>
-              <a href="../kasir/index.html" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-white text-slate-600 border border-slate-200 text-[11px] font-bold hover:bg-slate-50 transition inline-flex items-center justify-center gap-1">Kelola Modul <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
+            <div class="settings-module-actions">
+              <button type="button" data-reconnect-module="kasir" class="settings-btn settings-btn-secondary">
+                <i data-lucide="refresh-cw"></i> Hubungkan Ulang
+              </button>
+              <a href="../kasir/index.html" target="_blank" rel="noopener" class="settings-btn settings-btn-ghost">
+                Kelola Modul <i data-lucide="arrow-up-right"></i>
+              </a>
             </div>
           </div>
 
-          <div class="rounded-2xl border border-slate-200 bg-white p-4 flex flex-col" data-integration-module="gudang">
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex items-start gap-3 min-w-0">
-                <span class="w-10 h-10 rounded-xl bg-agri-50 border border-agri-100 flex items-center justify-center text-agri-700 flex-shrink-0"><i data-lucide="warehouse" class="w-5 h-5"></i></span>
+          <div class="settings-module" data-integration-module="gudang">
+            <div class="settings-module-head">
+              <div class="settings-module-title-wrap">
+                <span class="settings-module-icon"><i data-lucide="warehouse"></i></span>
                 <div class="min-w-0">
-                  <h4 class="text-[13px] font-bold text-agri-950 leading-tight">Integrasi Gudang (WMS)</h4>
-                  <p class="text-[11px] text-slate-500 mt-1">Stok, katalog, penerimaan, dan penyesuaian.</p>
+                  <h4 class="settings-module-name">Integrasi Gudang (WMS)</h4>
+                  <p class="settings-module-desc">Stok, katalog, penerimaan, dan penyesuaian.</p>
                 </div>
               </div>
-              <span id="integration-status-gudang" class="badge bg-slate-100 text-slate-600 border border-slate-200 flex-shrink-0">Memeriksa…</span>
+              <span id="integration-status-gudang" class="settings-badge is-checking">Memeriksa…</span>
             </div>
-            <dl class="mt-4 space-y-2 text-[11px]">
-              <div class="flex items-center justify-between gap-2"><dt class="text-slate-500">Status koneksi</dt><dd id="integration-conn-gudang" class="font-semibold text-slate-700 text-right">—</dd></div>
-              <div class="flex items-center justify-between gap-2"><dt class="text-slate-500">Kanal</dt><dd class="font-mono text-[10px] text-slate-600">agristock_pos_sync</dd></div>
-              <div class="flex items-center justify-between gap-2"><dt class="text-slate-500">Sinkronisasi terakhir</dt><dd id="integration-sync-gudang" class="font-semibold text-slate-700 text-right">Belum ada</dd></div>
+            <dl class="settings-detail-list">
+              <div class="settings-detail-row"><dt>Status koneksi</dt><dd id="integration-conn-gudang">—</dd></div>
+              <div class="settings-detail-row"><dt>Kanal</dt><dd class="is-mono">agristock_pos_sync</dd></div>
+              <div class="settings-detail-row"><dt>Sinkronisasi terakhir</dt><dd id="integration-sync-gudang">Belum ada</dd></div>
             </dl>
-            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
-              <button type="button" data-reconnect-module="gudang" class="flex-1 min-w-[120px] px-3 py-2 rounded-xl bg-agri-50 text-agri-700 border border-agri-200 text-[11px] font-bold hover:bg-agri-100 transition inline-flex items-center justify-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Hubungkan Ulang</button>
-              <a href="../gudang/index.html" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-white text-slate-600 border border-slate-200 text-[11px] font-bold hover:bg-slate-50 transition inline-flex items-center justify-center gap-1">Kelola Modul <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i></a>
+            <div class="settings-module-actions">
+              <button type="button" data-reconnect-module="gudang" class="settings-btn settings-btn-secondary">
+                <i data-lucide="refresh-cw"></i> Hubungkan Ulang
+              </button>
+              <a href="../gudang/index.html" target="_blank" rel="noopener" class="settings-btn settings-btn-ghost">
+                Kelola Modul <i data-lucide="arrow-up-right"></i>
+              </a>
             </div>
           </div>
 
-          <div class="rounded-2xl border border-slate-200 bg-white p-4 flex flex-col lg:col-span-2 xl:col-span-1" data-integration-module="sync">
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex items-start gap-3 min-w-0">
-                <span class="w-10 h-10 rounded-xl bg-agri-50 border border-agri-100 flex items-center justify-center text-agri-700 flex-shrink-0"><i data-lucide="database" class="w-5 h-5"></i></span>
+          <div class="settings-module settings-module-sync" data-integration-module="sync">
+            <div class="settings-module-head">
+              <div class="settings-module-title-wrap">
+                <span class="settings-module-icon"><i data-lucide="database"></i></span>
                 <div class="min-w-0">
-                  <h4 class="text-[13px] font-bold text-agri-950 leading-tight">Sinkronisasi Data</h4>
-                  <p class="text-[11px] text-slate-500 mt-1">Pertukaran katalog, stok, dan transaksi antar modul.</p>
+                  <h4 class="settings-module-name">Sinkronisasi Data</h4>
+                  <p class="settings-module-desc">Pertukaran katalog, stok, dan transaksi antar modul.</p>
                 </div>
               </div>
-              <span id="integration-status-sync" class="badge bg-slate-100 text-slate-600 border border-slate-200 flex-shrink-0">Memeriksa…</span>
+              <span id="integration-status-sync" class="settings-badge is-checking">Memeriksa…</span>
             </div>
-            <dl class="mt-4 space-y-2 text-[11px]">
-              <div class="flex items-center justify-between gap-2"><dt class="text-slate-500">Status sinkronisasi</dt><dd id="integration-conn-sync" class="font-semibold text-slate-700 text-right">—</dd></div>
-              <div class="flex items-center justify-between gap-2"><dt class="text-slate-500">Sinkronisasi terakhir</dt><dd id="integration-sync-all" class="font-semibold text-slate-700 text-right">Belum ada</dd></div>
-              <div class="flex items-center justify-between gap-2"><dt class="text-slate-500">Antrean data</dt><dd id="integration-queue-info" class="font-semibold text-slate-700 text-right">—</dd></div>
+            <dl class="settings-detail-list">
+              <div class="settings-detail-row"><dt>Status sinkronisasi</dt><dd id="integration-conn-sync">—</dd></div>
+              <div class="settings-detail-row"><dt>Sinkronisasi terakhir</dt><dd id="integration-sync-all">Belum ada</dd></div>
+              <div class="settings-detail-row"><dt>Antrean data</dt><dd id="integration-queue-info">—</dd></div>
             </dl>
-            <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
-              <button id="integration-sync-btn" type="button" data-sync-now class="flex-1 min-w-[120px] px-3 py-2 rounded-xl bg-agri-700 text-white text-[11px] font-bold hover:bg-agri-800 transition inline-flex items-center justify-center gap-1.5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sinkronkan Sekarang</button>
-              <button id="integration-check-btn" type="button" class="px-3 py-2 rounded-xl bg-white text-slate-600 border border-slate-200 text-[11px] font-bold hover:bg-slate-50 transition inline-flex items-center justify-center gap-1"><i data-lucide="link-2" class="w-3.5 h-3.5"></i> Periksa Koneksi</button>
+            <div class="settings-module-actions">
+              <button id="integration-sync-btn" type="button" data-sync-now class="settings-btn settings-btn-primary">
+                <i data-lucide="refresh-cw"></i> Sinkronkan Sekarang
+              </button>
+              <button id="integration-check-btn" type="button" class="settings-btn settings-btn-ghost">
+                <i data-lucide="link-2"></i> Periksa Koneksi
+              </button>
             </div>
           </div>
         </div>
       </div>
 
       <!-- Log Aktivitas -->
-      <div class="card p-5">
-        <div class="mb-3">
-          <h3 class="font-bold text-sm text-agri-950 flex items-center gap-1.5"><i data-lucide="history" class="w-4 h-4 text-agri-700"></i> Log Aktivitas Sistem</h3>
-          <p class="text-[11px] text-slate-500 mt-0.5">Catatan aktivitas sinkronisasi dan perubahan data terbaru.</p>
+      <div class="card settings-card">
+        <div class="settings-card-head">
+          <div class="settings-head-main">
+            <span class="settings-icon"><i data-lucide="history"></i></span>
+            <div>
+              <h3 class="settings-title">Log Aktivitas Sistem</h3>
+              <p class="settings-desc">Catatan aktivitas sinkronisasi dan perubahan data terbaru.</p>
+            </div>
+          </div>
         </div>
-        <div id="event-log" class="space-y-1.5 max-h-[260px] overflow-y-auto"></div>
+        <div id="event-log" class="settings-log-list"></div>
       </div>
     </section>
 

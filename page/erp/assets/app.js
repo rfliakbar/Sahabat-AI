@@ -1200,15 +1200,9 @@
   function setAiTestResult(tone, message) {
     const box = $('ai-test-result');
     if (!box) return;
-    const styles = {
-      loading: 'bg-slate-50 border-slate-200 text-slate-600',
-      ok: 'bg-emerald-50 border-emerald-200 text-emerald-700',
-      warn: 'bg-amber-50 border-amber-200 text-amber-700',
-      err: 'bg-rose-50 border-rose-200 text-rose-700'
-    };
-    box.className = `mt-3 rounded-xl border px-3.5 py-2.5 text-[11px] font-semibold ${styles[tone] || styles.loading}`;
+    const tones = { loading: true, ok: true, warn: true, err: true };
+    box.className = `settings-alert is-${tones[tone] ? tone : 'loading'}`;
     box.textContent = message;
-    box.classList.remove('hidden');
   }
 
   function applyAiProviderUI(provider, options = {}) {
@@ -1217,6 +1211,7 @@
     const endpoint = $('set-ai-endpoint');
     const model = $('set-ai-model');
     const key = $('set-ai-key');
+    const keyToggle = $('toggle-ai-key');
     if (fields) {
       fields.style.opacity = local ? '0.55' : '1';
       fields.style.pointerEvents = local ? 'none' : 'auto';
@@ -1232,7 +1227,16 @@
     if (key) {
       key.disabled = local;
       key.placeholder = provider === 'ollama' ? 'Tidak diperlukan untuk Ollama' : 'sk-…';
+      if (local && key.type !== 'password') {
+        key.type = 'password';
+        if (keyToggle) {
+          keyToggle.setAttribute('aria-label', 'Tampilkan API key');
+          keyToggle.setAttribute('title', 'Tampilkan API key');
+          keyToggle.innerHTML = '<i data-lucide="eye" class="w-4 h-4"></i>';
+        }
+      }
     }
+    if (keyToggle) keyToggle.disabled = local;
     const note = $('ai-provider-note');
     if (note) {
       note.textContent = local
@@ -1267,20 +1271,9 @@
   function setIntegrationBadge(id, tone, text) {
     const badge = $(id);
     if (!badge) return;
-    const tones = {
-      active: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-      inactive: 'bg-slate-100 text-slate-600 border border-slate-200',
-      down: 'bg-rose-50 text-rose-700 border border-rose-200',
-      checking: 'bg-amber-50 text-amber-700 border border-amber-200'
-    };
-    const dots = {
-      active: 'bg-emerald-500',
-      inactive: 'bg-slate-400',
-      down: 'bg-rose-500',
-      checking: 'bg-amber-500'
-    };
-    badge.className = `badge ${tones[tone] || tones.inactive} flex-shrink-0`;
-    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dots[tone] || dots.inactive}"></span>${esc(text)}`;
+    const tones = { active: true, inactive: true, down: true, checking: true };
+    badge.className = 'settings-badge is-' + (tones[tone] ? tone : 'inactive');
+    badge.textContent = text;
   }
 
   function readQueueState() {
@@ -1365,11 +1358,12 @@
     const box = $('event-log');
     if (!box) return;
     const rows = (db.liveLog || []).slice(0, 40);
+    const sourceTone = (source) => (source === 'Kasir' ? 'is-kasir' : source === 'Gudang' ? 'is-gudang' : 'is-sistem');
     box.innerHTML = rows.length ? rows.map((l) => `
-      <div class="flex items-start gap-2 text-[11px] border-b border-slate-100 pb-1.5 last:border-b-0">
-        <span class="badge ${l.source === 'Kasir' ? 'bg-blue-50 text-blue-700' : l.source === 'Gudang' ? 'bg-amber-50 text-amber-700' : 'bg-agri-50 text-agri-700'} flex-shrink-0">${esc(l.source)}</span>
-        <span class="text-slate-600 flex-1">${esc(l.message)}</span>
-        <span class="text-slate-400 font-mono text-[10px] flex-shrink-0 whitespace-nowrap">${esc(fmtDate(l.ts, true))}</span>
+      <div class="settings-log-row">
+        <span class="settings-log-source ${sourceTone(l.source)}">${esc(l.source)}</span>
+        <span class="settings-log-message">${esc(l.message)}</span>
+        <span class="settings-log-time">${esc(fmtDate(l.ts, true))}</span>
       </div>`).join('') : '<p class="text-[11.5px] text-slate-400">Belum ada aktivitas.</p>';
   }
 
@@ -1505,9 +1499,9 @@
     const info = $('set-data-info');
     if (info) {
       const tile = (label, value) => `
-        <div class="rounded-lg bg-white border border-slate-200 px-3 py-2 min-w-0">
-          <p class="text-[9.5px] font-bold uppercase tracking-wide text-slate-400">${label}</p>
-          <p class="text-[11.5px] font-extrabold text-agri-950 mt-0.5 leading-tight break-words">${esc(value)}</p>
+        <div class="settings-stat">
+          <p class="settings-stat-label">${label}</p>
+          <p class="settings-stat-value">${esc(value)}</p>
         </div>`;
       info.innerHTML = tile('Transaksi', db.sales.length.toLocaleString('id-ID'))
         + tile('Produk', db.products.length.toLocaleString('id-ID'))
