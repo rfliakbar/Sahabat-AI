@@ -147,7 +147,7 @@
             <option value="year">Per Tahun</option>
           </select>
 
-          <button onclick="App.refresh(true)" title="Muat ulang data" class="p-2 rounded-xl bg-agri-50 border border-agri-200 text-agri-700 hover:bg-agri-100 transition">
+          <button id="filter-refresh-btn" onclick="App.refresh(true)" title="Muat ulang data" class="p-2 rounded-xl bg-agri-50 border border-agri-200 text-agri-700 hover:bg-agri-100 transition">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
         </div>
@@ -157,13 +157,13 @@
           <button id="logoutBtn" title="Keluar" aria-label="Keluar dari akun" class="p-2 rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-50 transition">
             <i data-lucide="log-out" class="w-4 h-4"></i>
           </button>
-          <button onclick="App.exportCSV()" class="px-3 py-2 rounded-xl bg-agri-700 hover:bg-agri-800 text-white text-xs font-bold flex items-center gap-1.5 transition">
+          <button id="export-csv-btn" onclick="App.exportCSV()" class="px-3 py-2 rounded-xl bg-agri-700 hover:bg-agri-800 text-white text-xs font-bold flex items-center gap-1.5 transition">
             <i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor CSV
           </button>
         </div>
       </div>
     </div>
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 pb-2 -mt-1">
+    <div id="period-status" class="max-w-[1600px] mx-auto px-4 sm:px-6 pb-2 -mt-1">
       <p class="text-[11px] text-slate-500 flex items-center gap-1.5">
         <i data-lucide="calendar-range" class="w-3.5 h-3.5 text-agri-600"></i>
         Periode aktif: <span id="period-label" class="font-semibold text-agri-700">Bulan ini</span>

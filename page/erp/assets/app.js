@@ -102,6 +102,7 @@
     if (view === 'karyawan' && state.user && state.user.role !== 'owner') view = 'dashboard';
     if (view === 'analitik-ecommerce' && state.user && state.user.role !== 'owner') view = 'dashboard';
     state.view = view;
+    syncHeaderContext(view);
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     const target = $('view-' + view);
     if (target) target.classList.add('active');
@@ -304,7 +305,8 @@
     const srs = seriesForRange(range);
     const stock = D.stockStatus();
 
-    $('period-label').textContent = range.label;
+    const periodLabel = $('period-label');
+    if (periodLabel) periodLabel.textContent = range.label;
     const welcomePeriod = $('welcome-period');
     if (welcomePeriod) welcomePeriod.textContent = range.label;
     const activePreset = state.specificDate ? 'custom' : state.preset;
@@ -313,7 +315,8 @@
     if (granSelect && granSelect.value !== state.granularity) granSelect.value = state.granularity;
     renderDrillContext();
     const granLabel = { hour: 'Jam', day: 'Hari', month: 'Bulan', year: 'Tahun', week: 'Minggu' }[range.gran] || 'Hari';
-    $('data-meta').textContent = `${db.sales.length.toLocaleString('id-ID')} transaksi · ${db.products.length} SKU · agregasi ${granLabel.toLowerCase()}`;
+    const dataMeta = $('data-meta');
+    if (dataMeta) dataMeta.textContent = `${db.sales.length.toLocaleString('id-ID')} transaksi · ${db.products.length} SKU · agregasi ${granLabel.toLowerCase()}`;
     $('sidebar-sync-time').textContent = 'Sinkron terakhir ' + new Date().toLocaleTimeString('id-ID');
     $('footer-clock').textContent = new Date().toLocaleString('id-ID');
 
@@ -1511,6 +1514,31 @@
 
   /* ---------------- Event ---------------- */
   /* ---------------- Filter periode ---------------- */
+  const HEADER_CONTEXT_IDS = ['filter-toggle', 'filter-bar', 'period-status', 'user-role', 'export-csv-btn'];
+  const headerContextNodes = [];
+  let headerContextReady = false;
+
+  function syncHeaderContext(view) {
+    if (!headerContextReady) {
+      headerContextReady = true;
+      HEADER_CONTEXT_IDS.forEach((id) => {
+        const node = $(id);
+        if (!node || !node.parentNode) return;
+        const placeholder = document.createComment('erp-header:' + id);
+        node.parentNode.insertBefore(placeholder, node);
+        headerContextNodes.push({ node, placeholder });
+      });
+    }
+    const hiddenOnSettings = view === 'pengaturan';
+    headerContextNodes.forEach(({ node, placeholder }) => {
+      if (hiddenOnSettings) {
+        if (node.parentNode) node.remove();
+      } else if (!node.parentNode && placeholder.parentNode) {
+        placeholder.parentNode.insertBefore(node, placeholder.nextSibling);
+      }
+    });
+  }
+
   function setFilterActive(activeEl) {
     document.querySelectorAll('#preset-group [data-preset]').forEach((el) => {
       const active = el === activeEl;
