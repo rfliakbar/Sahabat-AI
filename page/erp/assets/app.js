@@ -78,7 +78,7 @@
     ai: ['AI Business Insight', 'Insight otomatis dan rekomendasi strategi bisnis'],
     karyawan: ['Manajemen Karyawan', 'Kelola akun kasir & gudang beserta hak aksesnya'],
     'analitik-ecommerce': ['Analitik E-Commerce', 'Performa dan aktivitas toko online'],
-    pengaturan: ['Pengaturan & Integrasi', 'Konfigurasi toko, mesin AI, dan status modul']
+    pengaturan: ['Pengaturan & Integrasi', 'Kelola identitas toko, konfigurasi AI, integrasi sistem, dan status modul']
   };
 
   function syncRoute(replace = false) {
@@ -118,6 +118,7 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (!options.skipRoute) syncRoute();
     render();
+    if (view === 'pengaturan') checkIntegrationStatus();
     if (view === 'analitik-ecommerce' && window.AgriERPAnalytics) window.AgriERPAnalytics.load();
   }
 
@@ -1173,40 +1174,456 @@
   }
 
   /* ---------------- Pengaturan ---------------- */
-  function renderSettings(db) {
-    $('set-store').value = db.settings.storeName || '';
-    $('set-ai-provider').value = db.settings.aiProvider || 'local';
-    $('set-ai-endpoint').value = db.settings.aiEndpoint || '';
-    $('set-ai-model').value = db.settings.aiModel || '';
-    $('set-ai-key').value = db.settings.aiKey || '';
-    $('set-data-info').textContent = `${db.sales.length.toLocaleString('id-ID')} transaksi · ${db.products.length} produk · dibuat ${fmtDate(db.createdAt)}`;
-    const provider = db.settings.aiProvider || 'local';
-    $('ai-mode-badge').innerHTML = provider === 'local'
-      ? '<i data-lucide="cpu" class="w-3 h-3"></i> Analitik Lokal (offline)'
-      : `<i data-lucide="bot" class="w-3 h-3"></i> ${provider === 'ollama' ? 'Ollama lokal' : 'Cloud AI'} · ${db.settings.aiModel || '—'}`;
-    $('ai-cloud-fields').style.opacity = provider === 'local' ? '0.55' : '1';
-    $('ai-cloud-fields').style.pointerEvents = provider === 'local' ? 'none' : 'auto';
+  const AI_DEFAULTS = {
+    openai: { endpoint: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini' },
+    ollama: { endpoint: 'http://localhost:11434', model: 'llama3.1' }
+  };
+  const integrationState = {
+    checkedAt: null,
+    online: typeof navigator === 'undefined' ? true : navigator.onLine !== false,
+    authOk: null,
+    catalogOk: null,
+    checking: false,
+    pendingCheck: null
+  };
+  const savedNoteTimers = {};
 
-    $('event-log').innerHTML = (db.liveLog || []).slice(0, 40).map((l) => `
-      <div class="flex items-start gap-2 text-[11px] border-b border-slate-100 pb-1.5">
-        <span class="badge ${l.source === 'Kasir' ? 'bg-blue-50 text-blue-700' : l.source === 'Gudang' ? 'bg-amber-50 text-amber-700' : 'bg-agri-50 text-agri-700'} flex-shrink-0">${l.source}</span>
-        <span class="text-slate-600 flex-1">${l.message}</span>
-        <span class="text-slate-400 font-mono text-[10px] flex-shrink-0">${new Date(l.ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
-      </div>`).join('') || '<p class="text-[11.5px] text-slate-400">Belum ada aktivitas.</p>';
+  function flashNote(id, message) {
+    const note = $(id);
+    if (!note) return;
+    if (message) note.textContent = message;
+    note.classList.remove('hidden');
+    clearTimeout(savedNoteTimers[id]);
+    savedNoteTimers[id] = setTimeout(() => note.classList.add('hidden'), 2600);
+  }
+
+  function setAiTestResult(tone, message) {
+    const box = $('ai-test-result');
+    if (!box) return;
+    const styles = {
+      loading: 'bg-slate-50 border-slate-200 text-slate-600',
+      ok: 'bg-emerald-50 border-emerald-200 text-emerald-700',
+      warn: 'bg-amber-50 border-amber-200 text-amber-700',
+      err: 'bg-rose-50 border-rose-200 text-rose-700'
+    };
+    box.className = `mt-3 rounded-xl border px-3.5 py-2.5 text-[11px] font-semibold ${styles[tone] || styles.loading}`;
+    box.textContent = message;
+    box.classList.remove('hidden');
+  }
+
+  function applyAiProviderUI(provider, options = {}) {
+    const local = provider === 'local';
+    const fields = $('ai-cloud-fields');
+    const endpoint = $('set-ai-endpoint');
+    const model = $('set-ai-model');
+    const key = $('set-ai-key');
+    if (fields) {
+      fields.style.opacity = local ? '0.55' : '1';
+      fields.style.pointerEvents = local ? 'none' : 'auto';
+    }
+    if (endpoint) {
+      endpoint.disabled = local;
+      endpoint.placeholder = provider === 'ollama' ? 'http://localhost:11434' : 'https://api.openai.com/v1/chat/completions';
+    }
+    if (model) {
+      model.disabled = local;
+      model.placeholder = provider === 'ollama' ? 'llama3.1' : 'gpt-4o-mini';
+    }
+    if (key) {
+      key.disabled = local;
+      key.placeholder = provider === 'ollama' ? 'Tidak diperlukan untuk Ollama' : 'sk-…';
+    }
+    const note = $('ai-provider-note');
+    if (note) {
+      note.textContent = local
+        ? 'Analitik Lokal berjalan offline di browser — tidak memerlukan endpoint, model, atau API key.'
+        : provider === 'ollama'
+          ? 'Ollama memanggil server lokal Anda. Pastikan server Ollama berjalan dan mengizinkan origin ini.'
+          : 'Mode cloud memakai endpoint OpenAI-compatible. API key hanya disimpan di browser ini.';
+    }
+    const modeBadge = $('ai-settings-mode');
+    if (modeBadge) {
+      modeBadge.textContent = local ? 'Analitik Lokal (offline)' : provider === 'ollama' ? 'Ollama (lokal)' : 'Cloud AI';
+    }
+    if (options.applyDefaults && !local) {
+      const def = AI_DEFAULTS[provider] || AI_DEFAULTS.openai;
+      const endpointValue = endpoint ? endpoint.value.trim() : '';
+      const modelValue = model ? model.value.trim() : '';
+      if (endpoint && (!endpointValue
+        || (/api\.openai\.com/.test(endpointValue) && provider === 'ollama')
+        || (/localhost:11434/.test(endpointValue) && provider === 'openai'))) {
+        endpoint.value = def.endpoint;
+      }
+      if (model && (!modelValue || ['gpt-4o-mini', 'llama3.1'].includes(modelValue))) {
+        model.value = def.model;
+      }
+    }
+  }
+
+  function formatSync(iso) {
+    return iso ? fmtDate(iso, true) : 'Belum ada';
+  }
+
+  function setIntegrationBadge(id, tone, text) {
+    const badge = $(id);
+    if (!badge) return;
+    const tones = {
+      active: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+      inactive: 'bg-slate-100 text-slate-600 border border-slate-200',
+      down: 'bg-rose-50 text-rose-700 border border-rose-200',
+      checking: 'bg-amber-50 text-amber-700 border border-amber-200'
+    };
+    const dots = {
+      active: 'bg-emerald-500',
+      inactive: 'bg-slate-400',
+      down: 'bg-rose-500',
+      checking: 'bg-amber-500'
+    };
+    badge.className = `badge ${tones[tone] || tones.inactive} flex-shrink-0`;
+    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${dots[tone] || dots.inactive}"></span>${esc(text)}`;
+  }
+
+  function readQueueState() {
+    let pending = 0;
+    let snapshotAt = null;
+    try {
+      const queue = JSON.parse(localStorage.getItem('agripos_pending_sales') || '[]');
+      pending = Array.isArray(queue) ? queue.length : 0;
+    } catch (e) { pending = 0; }
+    try {
+      const snap = JSON.parse(localStorage.getItem('agripos_catalog_snapshot') || 'null');
+      const ts = snap && snap.ts ? new Date(snap.ts) : null;
+      if (ts && !Number.isNaN(ts.getTime())) snapshotAt = ts.toISOString();
+    } catch (e) { snapshotAt = null; }
+    return { pending, snapshotAt };
+  }
+
+  function renderIntegrationStatus(db) {
+    const settings = db.settings || {};
+    const online = integrationState.online && (typeof navigator === 'undefined' || navigator.onLine !== false);
+    const supported = typeof BroadcastChannel !== 'undefined';
+
+    const netText = $('integration-network-text');
+    if (netText) {
+      netText.textContent = !online
+        ? 'Offline — perangkat tidak terhubung'
+        : integrationState.checking || integrationState.checkedAt === null
+          ? 'Memeriksa koneksi…'
+          : integrationState.authOk && integrationState.catalogOk
+            ? 'Terhubung · server & kanal siap'
+            : 'Terputus dari server';
+    }
+
+    const syncCandidates = [settings.lastSyncAt, settings.lastKasirSync, settings.lastGudangSync, settings.lastCatalogSync].filter(Boolean);
+    const lastSyncRaw = settings.lastSyncAt || (syncCandidates.length ? syncCandidates.slice().sort().pop() : null);
+    const lastSyncLabel = formatSync(lastSyncRaw);
+    const lastSyncEl = $('integration-last-sync');
+    if (lastSyncEl) { lastSyncEl.textContent = lastSyncLabel; lastSyncEl.title = lastSyncLabel; }
+
+    const lastCheckEl = $('integration-last-check');
+    if (lastCheckEl) {
+      lastCheckEl.textContent = integrationState.checkedAt
+        ? fmtDate(integrationState.checkedAt, true)
+        : (integrationState.checking ? 'Memeriksa…' : '—');
+      if (integrationState.checkedAt) lastCheckEl.title = new Date(integrationState.checkedAt).toLocaleString('id-ID');
+    }
+
+    function moduleState(ready) {
+      if (!online) return { tone: 'down', label: 'Terputus', conn: 'Perangkat offline' };
+      if (integrationState.checking || integrationState.checkedAt === null) return { tone: 'checking', label: 'Memeriksa…', conn: 'Menguji koneksi…' };
+      if (ready !== true) return { tone: 'down', label: 'Terputus', conn: 'Server tidak dapat dijangkau' };
+      if (!supported) return { tone: 'inactive', label: 'Tidak Aktif', conn: 'Browser tidak mendukung BroadcastChannel' };
+      return { tone: 'active', label: 'Aktif', conn: 'Kanal real-time & API aktif' };
+    }
+
+    function applyModuleStatus(prefix, status) {
+      setIntegrationBadge('integration-status-' + prefix, status.tone, status.label);
+      const conn = $('integration-conn-' + prefix);
+      if (conn) conn.textContent = status.conn;
+    }
+
+    applyModuleStatus('kasir', moduleState(integrationState.authOk === true));
+    applyModuleStatus('gudang', moduleState(integrationState.catalogOk === true));
+    applyModuleStatus('sync', moduleState(integrationState.authOk === true && integrationState.catalogOk === true));
+
+    const kasirSync = formatSync(settings.lastKasirSync);
+    const gudangSync = formatSync(settings.lastGudangSync);
+    [['integration-sync-kasir', kasirSync], ['integration-sync-gudang', gudangSync], ['integration-sync-all', lastSyncLabel]].forEach(([id, label]) => {
+      const el = $(id);
+      if (el) { el.textContent = label; el.title = label; }
+    });
+
+    const q = readQueueState();
+    const queueEl = $('integration-queue-info');
+    if (queueEl) {
+      queueEl.textContent = `${q.pending} transaksi · ${q.snapshotAt ? 'snapshot tersedia' : 'tanpa snapshot'}`;
+      queueEl.title = q.snapshotAt ? 'Snapshot katalog terakhir: ' + fmtDate(q.snapshotAt, true) : 'Belum ada snapshot katalog dari Gudang';
+    }
+  }
+
+  function renderEventLog(db) {
+    const box = $('event-log');
+    if (!box) return;
+    const rows = (db.liveLog || []).slice(0, 40);
+    box.innerHTML = rows.length ? rows.map((l) => `
+      <div class="flex items-start gap-2 text-[11px] border-b border-slate-100 pb-1.5 last:border-b-0">
+        <span class="badge ${l.source === 'Kasir' ? 'bg-blue-50 text-blue-700' : l.source === 'Gudang' ? 'bg-amber-50 text-amber-700' : 'bg-agri-50 text-agri-700'} flex-shrink-0">${esc(l.source)}</span>
+        <span class="text-slate-600 flex-1">${esc(l.message)}</span>
+        <span class="text-slate-400 font-mono text-[10px] flex-shrink-0 whitespace-nowrap">${esc(fmtDate(l.ts, true))}</span>
+      </div>`).join('') : '<p class="text-[11.5px] text-slate-400">Belum ada aktivitas.</p>';
+  }
+
+  async function checkIntegrationStatus(options = {}) {
+    if (integrationState.checking) return integrationState.pendingCheck;
+    integrationState.checking = true;
+    integrationState.online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+    const checkBtn = $('integration-check-btn');
+    if (checkBtn) { checkBtn.disabled = true; checkBtn.classList.add('opacity-60'); }
+    renderIntegrationStatus(D.get());
+    integrationState.pendingCheck = (async () => {
+      try {
+        if (!integrationState.online) {
+          integrationState.authOk = false;
+          integrationState.catalogOk = false;
+        } else {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 6000);
+          try {
+            const [authRes, catalogRes] = await Promise.allSettled([
+              fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store', signal: controller.signal }),
+              fetch('/api/catalog', { credentials: 'same-origin', cache: 'no-store', signal: controller.signal })
+            ]);
+            integrationState.authOk = authRes.status === 'fulfilled' && authRes.value.ok;
+            integrationState.catalogOk = catalogRes.status === 'fulfilled' && catalogRes.value.ok;
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+      } catch (e) {
+        integrationState.authOk = false;
+        integrationState.catalogOk = false;
+      } finally {
+        integrationState.checking = false;
+        integrationState.pendingCheck = null;
+        integrationState.checkedAt = new Date().toISOString();
+        if (checkBtn) { checkBtn.disabled = false; checkBtn.classList.remove('opacity-60'); }
+        renderIntegrationStatus(D.get());
+      }
+    })();
+    await integrationState.pendingCheck;
+    if (options && options.manual) {
+      const db = D.get();
+      D.log('Sistem', integrationState.authOk && integrationState.catalogOk
+        ? 'Pemeriksaan koneksi selesai — semua layanan terhubung.'
+        : 'Pemeriksaan koneksi selesai — ada layanan yang tidak terjangkau.');
+      D.save();
+      renderEventLog(db);
+    }
+  }
+
+  async function reconnectModule(module) {
+    const labels = { kasir: 'Kasir (POS)', gudang: 'Gudang (WMS)' };
+    const label = labels[module] || module;
+    const btn = document.querySelector(`[data-reconnect-module="${module}"]`);
+    if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+    try {
+      const channelOk = D.connectRealtime();
+      await checkIntegrationStatus();
+      const moduleOk = integrationState.online && channelOk && (module === 'gudang' ? integrationState.catalogOk : integrationState.authOk);
+      const db = D.get();
+      D.log('Sistem', moduleOk
+        ? `Koneksi ulang modul ${label} berhasil.`
+        : `Koneksi ulang modul ${label} gagal — periksa jaringan atau server.`);
+      D.save();
+      render();
+    } finally {
+      const currentBtn = document.querySelector(`[data-reconnect-module="${module}"]`);
+      if (currentBtn) { currentBtn.disabled = false; currentBtn.classList.remove('opacity-60'); }
+      if (window.lucide) window.lucide.createIcons();
+    }
+  }
+
+  async function syncNow() {
+    const btn = $('integration-sync-btn');
+    const original = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i> Menyinkronkan…';
+      if (window.lucide) window.lucide.createIcons();
+    }
+    try {
+      D.syncExternalSources();
+      const db = D.get();
+      db.settings.lastSyncAt = new Date().toISOString();
+      D.log('Sistem', 'Sinkronisasi data manual dijalankan.');
+      D.save();
+      await checkIntegrationStatus();
+      render();
+      if (btn) {
+        btn.innerHTML = '<i data-lucide="circle-check" class="w-3.5 h-3.5"></i> Sinkronisasi Selesai';
+        if (window.lucide) window.lucide.createIcons();
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.innerHTML = original;
+          if (window.lucide) window.lucide.createIcons();
+        }, 1800);
+      }
+    } catch (e) {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = original;
+        if (window.lucide) window.lucide.createIcons();
+      }
+      setAiTestResult('err', 'Sinkronisasi gagal: ' + (e.message || 'kesalahan tidak diketahui'));
+    }
+  }
+
+  function applyNetworkStatusChange() {
+    integrationState.online = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+    const db = D.get();
+    D.log('Sistem', integrationState.online ? 'Koneksi jaringan kembali online.' : 'Koneksi jaringan terputus.');
+    D.save();
+    renderIntegrationStatus(db);
+    renderEventLog(db);
+    if (integrationState.online) checkIntegrationStatus();
+  }
+
+  function renderSettings(db) {
+    const storeInput = $('set-store');
+    if (storeInput) storeInput.value = db.settings.storeName || '';
+    const provider = db.settings.aiProvider || 'local';
+    const providerSelect = $('set-ai-provider');
+    if (providerSelect) providerSelect.value = provider;
+    const endpointInput = $('set-ai-endpoint');
+    if (endpointInput) endpointInput.value = db.settings.aiEndpoint || '';
+    const modelInput = $('set-ai-model');
+    if (modelInput) modelInput.value = db.settings.aiModel || '';
+    const keyInput = $('set-ai-key');
+    if (keyInput) keyInput.value = db.settings.aiKey || '';
+    applyAiProviderUI(provider);
+
+    const info = $('set-data-info');
+    if (info) {
+      const tile = (label, value) => `
+        <div class="rounded-lg bg-white border border-slate-200 px-3 py-2 min-w-0">
+          <p class="text-[9.5px] font-bold uppercase tracking-wide text-slate-400">${label}</p>
+          <p class="text-[11.5px] font-extrabold text-agri-950 mt-0.5 leading-tight break-words">${esc(value)}</p>
+        </div>`;
+      info.innerHTML = tile('Transaksi', db.sales.length.toLocaleString('id-ID'))
+        + tile('Produk', db.products.length.toLocaleString('id-ID'))
+        + tile('Dibuat', fmtDate(db.createdAt));
+    }
+
+    const modeBadge = $('ai-mode-badge');
+    if (modeBadge) {
+      modeBadge.innerHTML = provider === 'local'
+        ? '<i data-lucide="cpu" class="w-3 h-3"></i> Analitik Lokal (offline)'
+        : `<i data-lucide="bot" class="w-3 h-3"></i> ${provider === 'ollama' ? 'Ollama lokal' : 'Cloud AI'} · ${esc(db.settings.aiModel || '—')}`;
+    }
+
+    renderIntegrationStatus(db);
+    renderEventLog(db);
+
+    if (state.view === 'pengaturan' && integrationState.checkedAt === null && !integrationState.checking) {
+      checkIntegrationStatus();
+    }
+  }
+
+  async function testAiConnection() {
+    const providerSelect = $('set-ai-provider');
+    const provider = providerSelect ? providerSelect.value : 'local';
+    const endpoint = $('set-ai-endpoint') ? $('set-ai-endpoint').value.trim() : '';
+    const model = $('set-ai-model') ? $('set-ai-model').value.trim() : '';
+    const key = $('set-ai-key') ? $('set-ai-key').value.trim() : '';
+    const btn = $('btn-test-ai');
+    const original = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Menguji…';
+      if (window.lucide) window.lucide.createIcons();
+    }
+    setAiTestResult('loading', 'Menguji koneksi…');
+    try {
+      if (provider === 'local') {
+        const range = state.range || computeRange();
+        AI.buildContext(range);
+        setAiTestResult('ok', 'Mode Analitik Lokal siap digunakan — berjalan offline tanpa API key.');
+        return;
+      }
+      if (!endpoint) throw new Error('Endpoint API belum diisi.');
+      if (!model) throw new Error('Model AI belum diisi.');
+      if (provider === 'openai' && !key) throw new Error('API key belum diisi.');
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      try {
+        if (provider === 'ollama') {
+          const base = endpoint.replace(/\/+$/, '').replace(/\/api\/chat$/, '');
+          const res = await fetch(base + '/api/tags', { signal: controller.signal });
+          if (!res.ok) throw new Error('Server Ollama merespons dengan status ' + res.status + '.');
+          const data = await res.json().catch(() => ({}));
+          const models = Array.isArray(data.models) ? data.models.map((m) => m.name || m.model).filter(Boolean) : [];
+          if (models.length && !models.some((n) => n === model || String(n).startsWith(model + ':'))) {
+            setAiTestResult('warn', `Server Ollama terhubung, tetapi model "${model}" tidak ditemukan. Model tersedia: ${models.slice(0, 4).join(', ')}`);
+            return;
+          }
+          setAiTestResult('ok', `Server Ollama terhubung · model ${model} siap digunakan.`);
+        } else {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+            body: JSON.stringify({ model, temperature: 0, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] }),
+            signal: controller.signal
+          });
+          if (!res.ok) {
+            const body = await res.text().catch(() => '');
+            let detail = body;
+            try {
+              const parsed = JSON.parse(body);
+              detail = (parsed.error && (parsed.error.message || parsed.error)) || parsed.message || body;
+            } catch (e) { detail = body; }
+            throw new Error('API merespons ' + res.status + (detail ? ' — ' + String(detail).slice(0, 160) : ''));
+          }
+          setAiTestResult('ok', `Koneksi berhasil · model ${model} dapat digunakan.`);
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    } catch (err) {
+      const message = err && err.name === 'AbortError' ? 'Waktu koneksi habis (12 detik).' : (err.message || 'Koneksi gagal.');
+      setAiTestResult('err', 'Tes koneksi gagal: ' + message);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = original;
+        if (window.lucide) window.lucide.createIcons();
+      }
+    }
+  }
+
+  function saveStoreIdentity() {
+    const db = D.get();
+    const input = $('set-store');
+    const name = input ? input.value.trim() : '';
+    db.settings.storeName = name || 'Toko Saprotan & Hasil Tani Sejahtera';
+    D.save();
+    render();
+    flashNote('store-saved', 'Identitas toko tersimpan ✓');
+    if (window.lucide) window.lucide.createIcons();
   }
 
   function saveSettings() {
     const db = D.get();
-    db.settings.storeName = $('set-store').value.trim() || 'Toko Saprotan & Hasil Tani Sejahtera';
-    db.settings.aiProvider = $('set-ai-provider').value;
-    db.settings.aiEndpoint = $('set-ai-endpoint').value.trim();
-    db.settings.aiModel = $('set-ai-model').value.trim();
-    db.settings.aiKey = $('set-ai-key').value.trim();
+    const providerSelect = $('set-ai-provider');
+    const endpointInput = $('set-ai-endpoint');
+    const modelInput = $('set-ai-model');
+    const keyInput = $('set-ai-key');
+    db.settings.aiProvider = providerSelect ? providerSelect.value : 'local';
+    db.settings.aiEndpoint = endpointInput ? endpointInput.value.trim() : '';
+    db.settings.aiModel = modelInput ? modelInput.value.trim() : '';
+    db.settings.aiKey = keyInput ? keyInput.value.trim() : '';
     D.save();
-    const note = $('settings-saved');
-    note.classList.remove('hidden');
-    setTimeout(() => note.classList.add('hidden'), 2200);
     render();
+    flashNote('settings-saved', 'Konfigurasi tersimpan ✓');
     if (window.lucide) window.lucide.createIcons();
   }
 
@@ -1214,7 +1631,12 @@
     if (!confirm('Reset seluruh data ERP? Data demo akan dibuat ulang dan transaksi tersimpan akan dihapus.')) return;
     D.reset();
     state.ai = null;
+    integrationState.checkedAt = null;
+    integrationState.authOk = null;
+    integrationState.catalogOk = null;
+    setAiTestResult('ok', 'Data demo berhasil direset.');
     render();
+    if (state.view === 'pengaturan') checkIntegrationStatus();
     if (window.lucide) window.lucide.createIcons();
   }
 
@@ -1677,11 +2099,36 @@
       render();
     });
 
-    $('set-ai-provider').addEventListener('change', (e) => {
-      const local = e.target.value === 'local';
-      $('ai-cloud-fields').style.opacity = local ? '0.55' : '1';
-      $('ai-cloud-fields').style.pointerEvents = local ? 'none' : 'auto';
+    const aiProviderSelect = $('set-ai-provider');
+    if (aiProviderSelect) {
+      aiProviderSelect.addEventListener('change', (e) => {
+        applyAiProviderUI(e.target.value, { applyDefaults: true });
+        const testBox = $('ai-test-result');
+        if (testBox) testBox.classList.add('hidden');
+      });
+    }
+    const toggleAiKey = $('toggle-ai-key');
+    if (toggleAiKey) {
+      toggleAiKey.addEventListener('click', () => {
+        const keyInput = $('set-ai-key');
+        if (!keyInput) return;
+        const show = keyInput.type === 'password';
+        keyInput.type = show ? 'text' : 'password';
+        toggleAiKey.setAttribute('aria-label', show ? 'Sembunyikan API key' : 'Tampilkan API key');
+        toggleAiKey.setAttribute('title', show ? 'Sembunyikan API key' : 'Tampilkan API key');
+        toggleAiKey.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+        if (window.lucide) window.lucide.createIcons();
+      });
+    }
+    const checkIntegrationBtn = $('integration-check-btn');
+    if (checkIntegrationBtn) checkIntegrationBtn.addEventListener('click', () => checkIntegrationStatus({ manual: true }));
+    const syncBtn = $('integration-sync-btn');
+    if (syncBtn) syncBtn.addEventListener('click', syncNow);
+    document.querySelectorAll('[data-reconnect-module]').forEach((btn) => {
+      btn.addEventListener('click', () => reconnectModule(btn.dataset.reconnectModule));
     });
+    window.addEventListener('online', applyNetworkStatusChange);
+    window.addEventListener('offline', applyNetworkStatusChange);
 
     $('ai-question').addEventListener('keydown', (e) => { if (e.key === 'Enter') askAI(); });
 
@@ -1750,10 +2197,13 @@
     restoreRoute();
     go(state.view, { skipRoute: true });
     setInterval(() => { $('footer-clock').textContent = new Date().toLocaleString('id-ID'); }, 30000);
+    setInterval(() => {
+      if (state.view === 'pengaturan' && !document.hidden) checkIntegrationStatus();
+    }, 60000);
     if (window.lucide) window.lucide.createIcons();
   }
 
-  window.App = { go, render, refresh, runAI, askAI, saveSettings, resetData, exportCSV, renderSalesTable, renderInventory, closeTransactionDetail, state };
+  window.App = { go, render, refresh, runAI, askAI, saveSettings, saveStoreIdentity, testAiConnection, resetData, reconnectModule, syncNow, checkIntegrationStatus, exportCSV, renderSalesTable, renderInventory, closeTransactionDetail, state };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

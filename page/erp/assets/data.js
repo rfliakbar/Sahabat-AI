@@ -257,7 +257,11 @@
         aiProvider: 'local',
         aiEndpoint: 'https://api.openai.com/v1/chat/completions',
         aiModel: 'gpt-4o-mini',
-        aiKey: ''
+        aiKey: '',
+        lastSyncAt: null,
+        lastKasirSync: null,
+        lastGudangSync: null,
+        lastCatalogSync: null
       },
       liveLog: [
         { ts: new Date().toISOString(), source: 'Sistem', message: 'ERP Agri terhubung dengan Kasir (AgriPOS) dan Gudang (AgriStock).' }
@@ -316,6 +320,8 @@
             if (typeof p.price === 'number') local.price = p.price;
           });
           d.settings.lastCatalogSync = snap.ts;
+          d.settings.lastGudangSync = new Date().toISOString();
+          d.settings.lastSyncAt = d.settings.lastGudangSync;
           save();
         }
       }
@@ -700,6 +706,9 @@
       }
     });
 
+    const syncAt = new Date().toISOString();
+    d.settings.lastKasirSync = syncAt;
+    d.settings.lastSyncAt = syncAt;
     log('Kasir', `Transaksi ${sale.invoice} tercatat — ${items.length} item, ${rupiah(total)}`);
     save();
     dispatchUpdate('sale');
@@ -719,6 +728,9 @@
     if (type === 'IN') p.warehouseStock += Number(qty);
     if (type === 'OUT') p.warehouseStock = Math.max(0, p.warehouseStock - Number(qty));
     if (type === 'ADJ') p.warehouseStock = Number(qty);
+    const syncAt = new Date().toISOString();
+    d.settings.lastGudangSync = syncAt;
+    d.settings.lastSyncAt = syncAt;
     log('Gudang', `${type === 'IN' ? 'Barang masuk' : type === 'OUT' ? 'Barang keluar' : 'Penyesuaian stok'} ${p.name} (${qty})`);
     save();
     dispatchUpdate('stock');
@@ -729,6 +741,9 @@
     const idx = d.products.findIndex((p) => p.sku === product.sku);
     if (idx >= 0) d.products[idx] = { ...d.products[idx], ...product };
     else d.products.push({ ...product, id: 'PRD-' + (1000 + d.products.length + 1) });
+    const syncAt = new Date().toISOString();
+    d.settings.lastGudangSync = syncAt;
+    d.settings.lastSyncAt = syncAt;
     log('Gudang', `Produk ${product.name} diperbarui dari modul gudang.`);
     save();
     dispatchUpdate('product');
@@ -740,8 +755,12 @@
 
   let channel = null;
   function connectRealtime() {
-    if (typeof BroadcastChannel === 'undefined') return;
+    if (typeof BroadcastChannel === 'undefined') return false;
     try {
+      if (channel) {
+        try { channel.close(); } catch (e) { /* abaikan */ }
+        channel = null;
+      }
       channel = new BroadcastChannel(CHANNEL_NAME);
       channel.onmessage = (ev) => {
         const data = ev.data || {};
@@ -763,13 +782,19 @@
               });
             }
           });
+          const syncAt = new Date().toISOString();
+          d.settings.lastGudangSync = syncAt;
+          d.settings.lastSyncAt = syncAt;
           log('Gudang', 'Sinkronisasi katalog diterima dari AgriStock WMS.');
           save();
           dispatchUpdate('catalog');
         }
       };
+      return true;
     } catch (e) {
       console.warn('[AgriERP] BroadcastChannel tidak tersedia.', e);
+      channel = null;
+      return false;
     }
   }
 
