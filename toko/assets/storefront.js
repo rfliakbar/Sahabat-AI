@@ -424,7 +424,11 @@
       var product = products.find(function (p) { return p.id === id; });
       var body = el(cfg.detailBody || 'detailBody');
       var modal = el(cfg.detailModal || 'detailModal');
-      if (!product || !body || !modal) return;
+      if (!product) return;
+      if (!body || !modal) {
+        location.href = '/toko/produk/?detail=' + encodeURIComponent(product.id);
+        return;
+      }
       var out = Number(product.stock) <= 0 || product.active === false;
       body.innerHTML =
         '<img class="detail-img" src="' + esc(imageOf(product)) + '" alt="' + esc(product.name) + '">' +
@@ -512,11 +516,26 @@
       if (e.target === modal) modal.classList.add('hide');
     });
 
+    var detailOpenedFromQuery = false;
+    function openDetailFromQuery() {
+      if (detailOpenedFromQuery) return;
+      var params = new URLSearchParams(location.search);
+      var detailId = params.get('detail');
+      if (!detailId) return;
+      var product = products.find(function (p) { return p.id === detailId; });
+      var modal = el(cfg.detailModal || 'detailModal');
+      var body = el(cfg.detailBody || 'detailBody');
+      if (!product || !modal || !body) return;
+      detailOpenedFromQuery = true;
+      openDetail(detailId);
+    }
+
     function renderAll() { renderFeatured(); renderCategories(); renderProducts(); }
     renderAll();
+    openDetailFromQuery();
 
     return {
-      setProducts: function (list) { products = Array.isArray(list) ? list : []; renderAll(); },
+      setProducts: function (list) { products = Array.isArray(list) ? list : []; renderAll(); openDetailFromQuery(); },
       render: renderAll
     };
   }
