@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/toko/assets/store.css">
+  <link rel="stylesheet" href="/toko/assets/categories.css">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="/toko/assets/storefront.js"></script>
 </head>
@@ -149,11 +150,49 @@
       </div>
     </section>
 
+    <section class="section home-categories" id="kategori-produk" aria-labelledby="categories-title">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 id="categories-title">Belanja Berdasarkan Kategori</h2>
+          </div>
+        </div>
+        <div class="category-rail" id="categoryRail" data-category-rail tabindex="0" role="group" aria-label="Daftar kategori produk, geser untuk melihat lainnya">
+          <a class="category-card" href="/toko/produk/?kategori=Alat%20Pertanian" data-category-card="Alat Pertanian">
+            <span class="category-illustration"><img src="/toko/assets/categories/alat-pertanian.jpg" alt="Ilustrasi alat pertanian" loading="lazy"></span>
+            <span class="category-name">Alat Pertanian</span>
+            <span class="category-desc">Peralatan untuk mendukung kegiatan pertanian.</span>
+          </a>
+          <a class="category-card" href="/toko/produk/?kategori=Benih" data-category-card="Benih">
+            <span class="category-illustration"><img src="/toko/assets/categories/benih.jpg" alt="Ilustrasi benih" loading="lazy"></span>
+            <span class="category-name">Benih</span>
+            <span class="category-desc">Benih untuk kebutuhan budidaya tanaman.</span>
+          </a>
+          <a class="category-card" href="/toko/produk/?kategori=Pestisida" data-category-card="Pestisida">
+            <span class="category-illustration"><img src="/toko/assets/categories/pestisida.jpg" alt="Ilustrasi pestisida" loading="lazy"></span>
+            <span class="category-name">Pestisida</span>
+            <span class="category-desc">Produk perlindungan tanaman.</span>
+          </a>
+          <a class="category-card" href="/toko/produk/?kategori=Pupuk" data-category-card="Pupuk">
+            <span class="category-illustration"><img src="/toko/assets/categories/pupuk.jpg" alt="Ilustrasi pupuk" loading="lazy"></span>
+            <span class="category-name">Pupuk</span>
+            <span class="category-desc">Produk nutrisi untuk tanaman.</span>
+          </a>
+          <span class="category-card category-card-unavailable" data-category-card="Pakan Ternak" aria-disabled="true" role="link" tabindex="0" title="Kategori belum tersedia di katalog">
+            <span class="category-illustration"><img src="/toko/assets/categories/pakan-ternak.jpg" alt="Ilustrasi pakan ternak" loading="lazy"></span>
+            <span class="category-name">Pakan Ternak</span>
+            <span class="category-desc">Kebutuhan pakan untuk hewan ternak.</span>
+            <span class="category-note">Belum tersedia</span>
+          </span>
+        </div>
+        <p class="category-scroll-hint" aria-hidden="true"><i data-lucide="move-horizontal" width="14" height="14"></i> Geser untuk melihat kategori lainnya</p>
+      </div>
+    </section>
+
     <section class="section-sm home-featured" style="background:#fff;">
       <div class="container">
         <div class="section-head">
-          <div><span class="kicker">Pilihan Toko</span><h2>Produk Unggulan</h2></div>
-          <a class="btn btn-primary" href="/toko/produk/">Lihat Semua Produk <i data-lucide="arrow-right" width="16" height="16"></i></a>
+          <div><h2>BEST SELLER</h2></div>
         </div>
         <div class="product-grid" id="featuredGrid"></div>
       </div>
@@ -162,7 +201,7 @@
     <section class="section home-store-info" id="informasi-toko">
       <div class="container hero-inner home-store-inner">
         <div>
-          <span class="eyebrow"><i data-lucide="sprout" width="14" height="14"></i> Toko Pertanian ? Wonosobo</span>
+          <span class="eyebrow"><i data-lucide="sprout" width="14" height="14"></i> Toko Pertanian · Wonosobo</span>
           <h2 class="home-store-title">TOKO PERTANIAN MERTANI</h2>
           <span class="hero-subtitle">Teman Setia Petani dari Masa Tanam hingga Panen Raya.</span>
           <p>Toko Pertanian MERTANI hadir mempermudah setiap langkah bertani Anda. Temukan beragam kebutuhan pertanian, mulai dari benih, pupuk, obat-obatan, sarana pertanian, pakan unggas, pakan ikan, hingga kebutuhan hasil panen berkualitas. Kami siap memenuhi kebutuhan lahan Anda dengan cepat dan terpercaya.</p>

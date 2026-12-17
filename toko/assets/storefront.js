@@ -350,8 +350,17 @@
     var cfg = config || {};
     var products = Array.isArray(cfg.products) ? cfg.products : [];
     var initialQ = '';
-    try { initialQ = (new URLSearchParams(location.search).get('q') || '').trim(); } catch (e) { initialQ = ''; }
-    var state = { q: initialQ, category: 'Semua', sort: 'name-asc' };
+    var initialCategory = 'Semua';
+    try {
+      var params = new URLSearchParams(location.search);
+      initialQ = (params.get('q') || '').trim();
+      var requestedCategory = (params.get('kategori') || '').trim();
+      // Hanya terapkan kategori yang benar-benar ada di katalog aktif.
+      if (requestedCategory && products.some(function (p) {
+        return p.active !== false && (p.category || 'Lainnya') === requestedCategory;
+      })) initialCategory = requestedCategory;
+    } catch (e) { initialQ = ''; initialCategory = 'Semua'; }
+    var state = { q: initialQ, category: initialCategory, sort: 'name-asc' };
     var searchTimer = null;
 
     function el(id) { return document.getElementById(id); }
