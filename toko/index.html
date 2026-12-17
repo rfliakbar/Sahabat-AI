@@ -16,11 +16,21 @@
 <body>
   <header class="site-header header-store">
     <div class="container">
-      <div class="header-inner">
+      <div class="header-inner header-home">
         <a class="brand" href="/toko/" aria-label="TOKO MERTANI - Home">
           <img src="/toko/assets/logo-mertani.png" alt="Logo Toko Pertanian MERTANI">
           <span class="brand-text brand-text-store"><strong>TOKO MERTANI</strong><span>Solusi Pertanian &amp; Peternakan</span></span>
         </a>
+
+        <form class="header-search" action="/toko/produk/" method="get" role="search">
+          <label class="sr-only" for="homeSearchInput">Cari produk</label>
+          <i data-lucide="search" width="18" height="18" aria-hidden="true"></i>
+          <input id="homeSearchInput" class="header-search-input" type="search" name="q" placeholder="Cari produk pertanian..." autocomplete="off">
+          <button class="header-search-btn" type="submit" aria-label="Cari produk">
+            <i data-lucide="arrow-right" width="16" height="16" aria-hidden="true"></i>
+          </button>
+        </form>
+
         <nav class="main-nav" aria-label="Navigasi utama">
           <a href="/toko/" data-nav="home" class="active">Home</a>
           <a href="/toko/produk/" data-nav="produk">Produk</a>
@@ -36,6 +46,18 @@
           <button class="icon-btn menu-btn" type="button" data-menu-btn aria-label="Buka menu"><i data-lucide="menu" width="19" height="19"></i></button>
         </div>
       </div>
+
+      <div class="header-search-mobile">
+        <form class="header-search" action="/toko/produk/" method="get" role="search">
+          <label class="sr-only" for="homeSearchInputMobile">Cari produk</label>
+          <i data-lucide="search" width="18" height="18" aria-hidden="true"></i>
+          <input id="homeSearchInputMobile" class="header-search-input" type="search" name="q" placeholder="Cari produk pertanian..." autocomplete="off">
+          <button class="header-search-btn" type="submit" aria-label="Cari produk">
+            <i data-lucide="arrow-right" width="16" height="16" aria-hidden="true"></i>
+          </button>
+        </form>
+      </div>
+
       <nav class="mobile-nav hide" data-mobile-nav aria-label="Navigasi mobile">
         <a href="/toko/" data-nav="home">Home</a>
         <a href="/toko/produk/" data-nav="produk">Produk</a>
@@ -48,16 +70,105 @@
   </header>
 
   <main>
-    <section class="hero" id="home">
-      <div class="container hero-inner">
+    <section class="home-banner" aria-label="Sorotan Toko MERTANI">
+      <div class="container">
+        <div class="promo-slider" data-slider>
+          <div class="promo-viewport">
+            <button class="promo-nav promo-nav-prev" type="button" data-slider-prev aria-label="Slide sebelumnya">
+              <i data-lucide="chevron-left" width="22" height="22" aria-hidden="true"></i>
+            </button>
+
+            <div class="promo-track" data-slider-track>
+              <article class="promo-slide promo-slide-image is-active" data-slide>
+                <div class="promo-image-frame">
+                  <img class="promo-banner-img" src="/toko/assets/banner-end-year-sale.png" alt="Banner End Year Sale MERTANI" loading="eager" fetchpriority="high" width="2720" height="1536">
+                </div>
+              </article>
+            </div>
+
+            <button class="promo-nav promo-nav-next" type="button" data-slider-next aria-label="Slide berikutnya">
+              <i data-lucide="chevron-right" width="22" height="22" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <div class="promo-controls">
+            <div class="promo-dots" aria-label="Indikator slide">
+              <button class="promo-dot is-active" type="button" data-slider-dot="0" aria-label="Ke slide 1" aria-current="true"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section home-benefits" aria-labelledby="benefits-title">
+      <div class="container">
+        <div class="section-head section-head-center">
+          <div>
+            <span class="kicker">Kenapa MERTANI</span>
+            <h2 id="benefits-title">Kenapa Belanja di MERTANI?</h2>
+          </div>
+        </div>
+        <div class="benefit-grid">
+          <article class="benefit-card">
+            <div class="benefit-icon">
+              <img src="/toko/assets/benefit-delivery.png" alt="Ikon Delivery" loading="lazy" width="96" height="96">
+            </div>
+            <div class="benefit-copy">
+              <h3>Delivery</h3>
+              <p>Kemudahan pengiriman kebutuhan pertanian.</p>
+            </div>
+          </article>
+          <article class="benefit-card">
+            <div class="benefit-icon">
+              <img src="/toko/assets/Untitled388_20261217150221.png" alt="Ikon Produk Terpercaya" loading="lazy" width="96" height="96">
+            </div>
+            <div class="benefit-copy">
+              <h3>Produk Terpercaya</h3>
+              <p>Pilihan produk untuk kebutuhan pertanian dan peternakan.</p>
+            </div>
+          </article>
+          <article class="benefit-card">
+            <div class="benefit-icon">
+              <img src="/toko/assets/Untitled388_20261217150226.png" alt="Ikon Belanja Praktis" loading="lazy" width="96" height="96">
+            </div>
+            <div class="benefit-copy">
+              <h3>Belanja Praktis</h3>
+              <p>Pesan kebutuhan melalui website dengan mudah.</p>
+            </div>
+          </article>
+          <article class="benefit-card">
+            <div class="benefit-icon">
+              <img src="/toko/assets/Untitled388_20261217150223.png" alt="Ikon Customer Support" loading="lazy" width="96" height="96">
+            </div>
+            <div class="benefit-copy">
+              <h3>Customer Support</h3>
+              <p>Hubungi toko untuk mendapatkan informasi produk.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-sm home-featured" style="background:#fff;">
+      <div class="container">
+        <div class="section-head">
+          <div><span class="kicker">Pilihan Toko</span><h2>Produk Unggulan</h2></div>
+          <a class="btn btn-primary" href="/toko/produk/">Lihat Semua Produk <i data-lucide="arrow-right" width="16" height="16"></i></a>
+        </div>
+        <div class="product-grid" id="featuredGrid"></div>
+      </div>
+    </section>
+
+    <section class="section home-store-info" id="informasi-toko">
+      <div class="container hero-inner home-store-inner">
         <div>
-          <span class="eyebrow"><i data-lucide="sprout" width="14" height="14"></i> Toko Pertanian · Wonosobo</span>
-          <h1>TOKO PERTANIAN MERTANI</h1>
+          <span class="eyebrow"><i data-lucide="sprout" width="14" height="14"></i> Toko Pertanian ? Wonosobo</span>
+          <h2 class="home-store-title">TOKO PERTANIAN MERTANI</h2>
           <span class="hero-subtitle">Teman Setia Petani dari Masa Tanam hingga Panen Raya.</span>
           <p>Toko Pertanian MERTANI hadir mempermudah setiap langkah bertani Anda. Temukan beragam kebutuhan pertanian, mulai dari benih, pupuk, obat-obatan, sarana pertanian, pakan unggas, pakan ikan, hingga kebutuhan hasil panen berkualitas. Kami siap memenuhi kebutuhan lahan Anda dengan cepat dan terpercaya.</p>
           <div class="hero-hours">
             <i data-lucide="clock-3" width="15" height="15"></i>
-            <span><strong>BUKA SETIAP HARI</strong> · 07.00–17.00 WIB</span>
+            <span><strong>BUKA SETIAP HARI</strong> ? 07.00-17.00 WIB</span>
           </div>
           <div class="hero-address">
             <i data-lucide="map-pin" width="18" height="18"></i>
@@ -65,21 +176,11 @@
           </div>
         </div>
         <div class="hero-card">
-          <img src="/toko/assets/foto-toko-mertani.jpeg" alt="Tampak depan Toko Pertanian MERTANI di Kaliwiro, Wonosobo">
+          <img src="/toko/assets/foto-toko-mertani.jpeg" alt="Tampak depan Toko Pertanian MERTANI di Kaliwiro, Wonosobo" loading="lazy" width="1200" height="800">
           <div>
             <div><strong>Toko Pertanian MERTANI</strong><br><span>Dari masa tanam hingga panen raya</span></div>
           </div>
         </div>
-      </div>
-    </section>
-
-    <section class="section-sm" style="background:#fff;">
-      <div class="container">
-        <div class="section-head">
-          <div><span class="kicker">Pilihan Toko</span><h2>Produk Unggulan</h2></div>
-          <a class="btn btn-primary" href="/toko/produk/">Lihat Semua Produk <i data-lucide="arrow-right" width="16" height="16"></i></a>
-        </div>
-        <div class="product-grid" id="featuredGrid"></div>
       </div>
     </section>
   </main>
@@ -98,7 +199,7 @@
         <div>
           <h4>Kontak &amp; Jam</h4>
           <p>WhatsApp<br>085259415631</p>
-          <p>Buka setiap hari<br>07.00–17.00 WIB</p>
+          <p>Buka setiap hari<br>07.00-17.00 WIB</p>
         </div>
         <div>
           <h4>Alamat Toko</h4>
@@ -107,7 +208,7 @@
         </div>
       </div>
       <div class="footer-bottom">
-        <span>© PT. MERTANI ID. All Rights Reserved. <span data-year>2026</span></span>
+        <span>? PT. MERTANI ID. All Rights Reserved. <span data-year>2026</span></span>
       </div>
     </div>
   </footer>
@@ -131,6 +232,54 @@
         document.getElementById('featuredGrid').innerHTML =
           '<div class="empty-state">Produk unggulan belum dapat dimuat.<br><small>' + M.esc(err.message) + '</small></div>';
       });
+
+      // Slider homepage (dibatasi ke halaman ini).
+      (function initHomeSlider() {
+        var root = document.querySelector('[data-slider]');
+        if (!root) return;
+        var track = root.querySelector('[data-slider-track]');
+        var slides = Array.prototype.slice.call(root.querySelectorAll('[data-slide]'));
+        var dots = Array.prototype.slice.call(root.querySelectorAll('[data-slider-dot]'));
+        var prev = root.querySelector('[data-slider-prev]');
+        var next = root.querySelector('[data-slider-next]');
+        if (!track || !slides.length) return;
+
+        function currentIndex() {
+          var w = track.clientWidth || 1;
+          return Math.max(0, Math.min(slides.length - 1, Math.round(track.scrollLeft / w)));
+        }
+        function goTo(index) {
+          var i = (index + slides.length) % slides.length;
+          track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
+          sync(i);
+        }
+        function sync(index) {
+          var i = typeof index === 'number' ? index : currentIndex();
+          slides.forEach(function (s, idx) { s.classList.toggle('is-active', idx === i); });
+          dots.forEach(function (d, idx) {
+            var active = idx === i;
+            d.classList.toggle('is-active', active);
+            if (active) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
+          });
+        }
+
+        if (prev) prev.addEventListener('click', function () { goTo(currentIndex() - 1); });
+        if (next) next.addEventListener('click', function () { goTo(currentIndex() + 1); });
+        dots.forEach(function (dot) {
+          dot.addEventListener('click', function () {
+            goTo(parseInt(dot.getAttribute('data-slider-dot'), 10) || 0);
+          });
+        });
+
+        var ticking = false;
+        track.addEventListener('scroll', function () {
+          if (ticking) return;
+          ticking = true;
+          window.requestAnimationFrame(function () { sync(); ticking = false; });
+        });
+        window.addEventListener('resize', function () { sync(); });
+        sync(0);
+      })();
     });
   })();
   </script>

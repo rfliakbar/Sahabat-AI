@@ -349,7 +349,9 @@
   function mountCatalog(config) {
     var cfg = config || {};
     var products = Array.isArray(cfg.products) ? cfg.products : [];
-    var state = { q: '', category: 'Semua', sort: 'name-asc' };
+    var initialQ = '';
+    try { initialQ = (new URLSearchParams(location.search).get('q') || '').trim(); } catch (e) { initialQ = ''; }
+    var state = { q: initialQ, category: 'Semua', sort: 'name-asc' };
     var searchTimer = null;
 
     function el(id) { return document.getElementById(id); }
@@ -485,7 +487,9 @@
     });
 
     var search = el(cfg.searchInput || 'searchInput');
-    if (search) search.addEventListener('input', function (e) {
+    if (search) {
+      if (state.q && !search.value) search.value = state.q;
+      search.addEventListener('input', function (e) {
       state.q = e.target.value;
       renderProducts();
       clearTimeout(searchTimer);
@@ -495,7 +499,8 @@
           track('search', { query: query.slice(0, 120), results: filtered().length });
         }, 500);
       }
-    });
+      });
+    }
     var filter = el(cfg.categoryFilter || 'categoryFilter');
     if (filter) filter.addEventListener('change', function (e) {
       state.category = e.target.value;
