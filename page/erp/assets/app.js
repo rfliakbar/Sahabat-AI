@@ -1743,6 +1743,8 @@
       if (sidebarName) sidebarName.textContent = res.user.name || 'Pengguna';
       const sidebarRole = $('sidebar-user-role');
       if (sidebarRole) sidebarRole.textContent = res.user.role_label || res.user.role || 'Akun';
+      const sidebarEmail = $('sidebar-user-email');
+      if (sidebarEmail) sidebarEmail.textContent = res.user.email || '';
       const welcomeName = $('welcome-name');
       if (welcomeName) welcomeName.textContent = (res.user.name || 'Pengguna').split(' ')[0];
       const nav = $('nav-karyawan');

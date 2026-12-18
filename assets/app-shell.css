@@ -1,0 +1,128 @@
+/*
+ * Shell layout bersama Toko Mertani (ERP, Kasir, Gudang).
+ * Urutan tetap: brand, kartu profil, navigasi (scroll), bawah terjepit
+ * (status sinkron + Keluar). Header sticky; hanya konten utama yang scroll
+ * pada layar desktop. Sidebar menjadi drawer pada layar sempit.
+ */
+
+.tm-shell {
+  display: flex;
+  align-items: stretch;
+}
+
+.tm-sidebar {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tm-sidebar-nav {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.tm-sidebar-bottom {
+  flex-shrink: 0;
+}
+
+.tm-maincol {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.tm-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  flex-shrink: 0;
+}
+
+.tm-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tm-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.75rem 1rem 0;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.85rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.tm-logout-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fecaca;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tm-logout-btn:hover {
+  background: rgba(220, 38, 38, 0.18);
+  color: #fff;
+}
+
+@media (min-width: 1024px) {
+  .tm-shell {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .tm-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    max-height: 100dvh;
+    flex-shrink: 0;
+  }
+
+  .tm-maincol {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .tm-content {
+    overflow-y: auto;
+    min-height: 0;
+  }
+
+  /* Kasir: sidebar dapat diciutkanke ikon saja agar ruang POS lega. */
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar {
+    width: 4.75rem !important;
+  }
+
+  .tm-shell.tm-sidebar-collapsed [data-shell-label] {
+    display: none !important;
+  }
+
+  .tm-shell.tm-sidebar-collapsed .tm-profile-card {
+    justify-content: center;
+    margin-left: 0.5rem;
+    margin-right: 0.5rem;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar nav a,
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar nav button {
+    justify-content: center;
+  }
+}

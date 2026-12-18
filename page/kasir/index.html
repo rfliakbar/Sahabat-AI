@@ -158,6 +158,7 @@
         }
     </style>
     <link rel="stylesheet" href="/assets/mertani-brand.css">
+    <link rel="stylesheet" href="/assets/app-shell.css">
     <style>
         /* Hijau aksi yang lebih gelap khusus halaman kasir agar teks putih tetap lolos kontras AA. */
         .bg-agri-600,
@@ -175,54 +176,66 @@
     <!-- Overlay sidebar (mobile) -->
     <div id="sidebar-overlay" class="fixed inset-0 z-40 hidden bg-slate-900/40 lg:hidden" onclick="closeSidebar()"></div>
 
-    <div class="flex min-h-screen">
+    <div id="kasir-shell" class="tm-shell flex min-h-screen">
 
         <!-- =====================================================================
              SIDEBAR: NAVIGASI FITUR KASIR
         ====================================================================== -->
-        <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-agri-900 text-white flex flex-col -translate-x-full lg:translate-x-0 lg:static lg:z-auto transition-transform duration-200 ease-out">
+        <aside id="app-sidebar" class="tm-sidebar fixed inset-y-0 left-0 z-50 w-64 bg-agri-900 text-white flex flex-col -translate-x-full lg:translate-x-0 lg:static lg:z-auto transition-transform duration-200 ease-out">
             <div class="px-5 py-5 flex items-center gap-3 border-b border-white/10">
                 <a href="/" class="flex items-center" aria-label="Kembali ke beranda Toko Mertani">
                     <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" width="44" height="44" class="mertani-logo mertani-logo-sidebar">
                 </a>
-                <div>
+                <div data-shell-label>
                     <p class="font-extrabold text-base leading-none tracking-tight">TOKO <span class="text-agri-300">MERTANI</span></p>
                     <p class="text-[10.5px] text-agri-300 mt-1">ERP &middot; Kasir &middot; Gudang</p>
                 </div>
+                <button type="button" onclick="toggleKasirSidebar()" aria-expanded="true" title="Ciutkan sidebar" aria-label="Ciutkan atau lebarkan sidebar" class="hidden lg:flex ml-auto p-1.5 rounded-lg hover:bg-white/10" data-collapse-toggle>
+                    <i data-lucide="chevrons-left" class="w-4 h-4"></i>
+                </button>
                 <button onclick="closeSidebar()" class="lg:hidden ml-auto p-1.5 rounded-lg hover:bg-white/10" aria-label="Tutup menu">
                     <i data-lucide="x" class="w-4 h-4"></i>
                 </button>
             </div>
 
-            <nav class="flex-1 px-3 py-4 overflow-y-auto" aria-label="Menu kasir">
+            <div class="tm-profile-card shrink-0 mx-3">
+                <div id="sidebar-avatar" class="w-9 h-9 rounded-full bg-agri-700 text-agri-100 flex items-center justify-center text-xs font-extrabold flex-shrink-0">K</div>
+                <div class="min-w-0 flex-1" data-shell-label>
+                    <p id="sidebar-user-name" class="truncate text-xs font-bold text-white">Kasir</p>
+                    <p id="sidebar-user-role" class="truncate text-[10px] text-agri-300">Memuat akun.</p>
+                    <p id="sidebar-user-email" class="truncate text-[10px] text-agri-400"></p>
+                </div>
+            </div>
+
+            <nav class="tm-sidebar-nav flex-1 px-3 py-4 overflow-y-auto" aria-label="Menu kasir">
                 <p class="px-2 mb-2 text-[10px] font-bold uppercase tracking-widest text-agri-300">Menu Kasir</p>
                 <div class="space-y-1">
                     <button onclick="showCashierTab('pos')" data-cashier-tab="pos" class="cashier-tab sidebar-link is-active" aria-current="page">
                         <i data-lucide="scan-line" class="w-4 h-4"></i>
-                        <span>Kasir (POS)</span>
+                        <span data-shell-label>Kasir (POS)</span>
                     </button>
                     <button onclick="showCashierTab('crm')" data-cashier-tab="crm" class="cashier-tab sidebar-link">
                         <i data-lucide="message-circle" class="w-4 h-4"></i>
-                        <span>CRM &amp; Broadcast</span>
+                        <span data-shell-label>CRM &amp; Broadcast</span>
                     </button>
                     <button onclick="showCashierTab('customers')" data-cashier-tab="customers" class="cashier-tab sidebar-link">
                         <i data-lucide="users" class="w-4 h-4"></i>
-                        <span>Database Pelanggan</span>
+                        <span data-shell-label>Database Pelanggan</span>
                     </button>
                     <button onclick="showCashierTab('orders')" data-cashier-tab="orders" class="cashier-tab sidebar-link">
                         <i data-lucide="clipboard-list" class="w-4 h-4"></i>
-                        <span>Status Pesanan</span>
+                        <span data-shell-label>Status Pesanan</span>
                     </button>
                     <button onclick="openHistoryModal(); closeSidebar()" class="sidebar-link">
                         <i data-lucide="receipt-text" class="w-4 h-4"></i>
-                        <span>Riwayat Transaksi</span>
+                        <span data-shell-label>Riwayat Transaksi</span>
                         <span id="sidebar-tx-count" class="ml-auto rounded-full bg-agri-700 px-1.5 py-0.5 font-mono text-[10px] font-bold text-agri-100">0</span>
                     </button>
                 </div>
             </nav>
 
-            <div class="px-3 pb-3 space-y-2">
-                <div class="rounded-xl bg-agri-950/60 border border-white/10 p-3">
+            <div class="px-3 pb-3 space-y-2 tm-sidebar-bottom shrink-0">
+                <div class="rounded-xl bg-agri-950/60 border border-white/10 p-3" data-shell-label>
                     <div class="flex items-center gap-2">
                         <span id="sync-dot" class="h-2 w-2 rounded-full bg-emerald-400"></span>
                         <span id="sync-status-label" class="text-xs font-semibold text-emerald-300 leading-none">Gudang Terhubung</span>
@@ -233,33 +246,26 @@
                     <p id="sync-last-time" class="mt-1.5 text-[10px] font-mono text-agri-300">Sinkron real-time</p>
                 </div>
 
-                <div class="flex items-center gap-2.5 rounded-xl bg-agri-950/60 border border-white/10 p-2.5">
-                    <div id="sidebar-avatar" class="w-9 h-9 rounded-full bg-agri-700 text-agri-100 flex items-center justify-center text-xs font-extrabold flex-shrink-0">K</div>
-                    <div class="min-w-0 flex-1">
-                        <p id="sidebar-user-name" class="truncate text-xs font-bold text-white">Kasir</p>
-                        <p id="sidebar-user-role" class="truncate text-[10px] text-agri-300">Memuat akun…</p>
-                    </div>
-                    <button id="sidebar-logout" class="rounded-lg p-1.5 text-agri-300 hover:bg-white/10 hover:text-white" title="Keluar" aria-label="Keluar dari akun">
-                        <i data-lucide="log-out" class="w-4 h-4"></i>
-                    </button>
-                </div>
+                <button id="sidebar-logout" type="button" class="tm-logout-btn" title="Keluar" aria-label="Keluar dari akun">
+                    <i data-lucide="log-out" class="w-4 h-4"></i><span data-shell-label>Keluar</span>
+                </button>
             </div>
         </aside>
 
         <!-- =====================================================================
              KONTEN UTAMA
         ====================================================================== -->
-        <div class="flex-1 min-w-0 flex flex-col">
+        <div class="tm-maincol flex-1 min-w-0 flex flex-col">
 
-            <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+            <header class="tm-topbar sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
                 <div class="max-w-[1600px] mx-auto flex items-center gap-3 px-4 sm:px-6 py-3">
                     <button id="menu-toggle" onclick="openSidebar()" aria-controls="app-sidebar" aria-expanded="false" class="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50" aria-label="Buka menu">
                         <i data-lucide="menu" class="w-4 h-4"></i>
                     </button>
 
                     <div class="hidden sm:block min-w-0">
-                        <p class="text-[11px] text-slate-500 leading-none">Selamat datang,</p>
-                        <h1 class="mt-0.5 text-base font-extrabold text-slate-900 leading-tight truncate"><span id="greeting-name">Kasir</span></h1>
+                        <p class="text-[11px] text-slate-500 leading-none">Kasir / Terminal Kasir</p>
+                        <h1 class="mt-0.5 text-base font-extrabold text-slate-900 leading-tight truncate">Selamat datang, <span id="greeting-name">Kasir</span></h1>
                     </div>
 
                     <div class="relative flex-1 max-w-xl mx-auto">
@@ -267,6 +273,8 @@
                         <input type="text" id="catalog-search-input" oninput="onCatalogSearch(this.value)" placeholder="Cari produk atau SKU…" aria-label="Cari produk atau SKU" class="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-16 text-sm focus:border-agri-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-agri-500/30 transition">
                         <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 hidden sm:block font-mono text-[10px] font-semibold text-slate-500">SKU</span>
                     </div>
+
+                    <span id="kasir-role-badge" class="badge bg-agri-50 text-agri-700 border border-agri-200 flex-shrink-0">Kasir</span>
 
                     <button onclick="openHistoryModal()" class="flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">
                         <i data-lucide="receipt" class="w-4 h-4"></i>
@@ -276,7 +284,7 @@
                 </div>
             </header>
 
-            <main class="flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-5">
+            <main class="tm-content flex-1 w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-5 space-y-5">
 
                 <!-- =================================================================
                      PANEL POS
@@ -1109,6 +1117,15 @@
             const posPanel = document.getElementById('cashier-pos-panel');
             if (posPanel && posPanel.classList.contains('hidden')) showCashierTab('pos');
             renderCatalog();
+        }
+
+        function toggleKasirSidebar() {
+            const shell = document.getElementById('kasir-shell');
+            const toggle = document.querySelector('[data-collapse-toggle]');
+            if (!shell) return;
+            const collapsed = shell.classList.toggle('tm-sidebar-collapsed');
+            if (toggle) toggle.setAttribute('aria-expanded', String(!collapsed));
+            try { localStorage.setItem('kasir_sidebar_collapsed', collapsed ? '1' : '0'); } catch (e) { /* abaikan */ }
         }
 
         function openSidebar() {
@@ -2023,6 +2040,15 @@
                 document.getElementById('sidebar-user-name').textContent = name;
                 document.getElementById('sidebar-user-role').textContent = role;
                 document.getElementById('sidebar-avatar').textContent = name.trim().charAt(0).toUpperCase() || 'K';
+                var emailEl = document.getElementById('sidebar-user-email');
+                if (emailEl) emailEl.textContent = user.email || '';
+                var roleBadge = document.getElementById('kasir-role-badge');
+                if (roleBadge) roleBadge.textContent = role;
+                try {
+                    if (localStorage.getItem('kasir_sidebar_collapsed') === '1' && window.innerWidth >= 1024) {
+                        document.getElementById('kasir-shell')?.classList.add('tm-sidebar-collapsed');
+                    }
+                } catch (e) { /* localStorage bisa diblokir */ }
 
                 document.getElementById('sidebar-logout').onclick = function () {
                     fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })

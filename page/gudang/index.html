@@ -90,8 +90,9 @@
         }
     </style>
     <link rel="stylesheet" href="/assets/mertani-brand.css">
+    <link rel="stylesheet" href="/assets/app-shell.css">
 </head>
-<body class="agri-pattern text-slate-800 font-sans antialiased min-h-screen flex flex-col lg:flex-row">
+<body class="agri-pattern text-slate-800 font-sans antialiased min-h-screen flex flex-col lg:flex-row tm-shell">
 
     <!-- MOBILE HEADER -->
     <header class="lg:hidden bg-agri-950 text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-40 shadow-lg shadow-agri-950/20 border-b border-agri-800">
@@ -113,8 +114,7 @@
     </header>
 
     <!-- SIDEBAR NAVIGATION -->
-    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 bg-agri-950 text-white transform -translate-x-full lg:translate-x-0 lg:static lg:flex-shrink-0 transition-transform duration-300 ease-in-out flex flex-col justify-between shadow-xl">
-        <div>
+    <aside id="sidebar" class="tm-sidebar fixed inset-y-0 left-0 z-40 w-72 bg-agri-950 text-white transform -translate-x-full lg:translate-x-0 lg:static lg:flex-shrink-0 transition-transform duration-300 ease-in-out flex flex-col shadow-xl">
             <!-- Brand Logo -->
             <div class="p-6 border-b border-agri-800/70 flex items-center justify-between">
                 <div class="flex min-w-0 items-center gap-3">
@@ -129,25 +129,18 @@
                 </button>
             </div>
 
-            <!-- POS Sync Status Card -->
-            <div class="mx-4 mt-5 p-3.5 rounded-xl bg-agri-900/90 border border-agri-700/60">
-                <div class="flex items-center justify-between mb-1.5">
-                    <span class="text-xs font-semibold text-agri-200 uppercase tracking-wider">Koneksi Kasir (POS)</span>
-                    <span class="relative flex h-2.5 w-2.5">
-                        <span class="pulse-dot relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
-                    </span>
-                </div>
-                <p class="text-xs text-agri-100/90 leading-relaxed">
-                    Sinkronisasi otomatis aktif via <code class="font-mono text-amber-300 bg-agri-950 px-1 py-0.5 rounded">BroadcastChannel</code> & API Hook.
-                </p>
-                <div class="mt-2.5 pt-2 border-t border-agri-800 flex items-center justify-between text-[11px] text-agri-300">
-                    <span>Sync Terakhir:</span>
-                    <span id="last-sync-time" class="font-mono text-white">Baru saja</span>
+            <!-- Kartu Profil Pengguna -->
+            <div class="tm-profile-card shrink-0">
+                <div id="tm-user-avatar" class="w-10 h-10 rounded-full bg-agri-700 flex items-center justify-center font-bold text-sm text-agri-100 flex-shrink-0">?</div>
+                <div class="min-w-0 text-xs">
+                    <p id="tm-user-name" class="font-bold text-white truncate">Memuat akun…</p>
+                    <p id="tm-user-role" class="text-agri-300 truncate">Memuat peran…</p>
+                    <p id="tm-user-email" class="text-agri-400 truncate">Memuat email…</p>
                 </div>
             </div>
 
             <!-- Navigation Links -->
-            <nav class="mt-6 px-3 space-y-1.5">
+            <nav class="tm-sidebar-nav mt-4 px-3 pb-4 space-y-1.5" aria-label="Menu gudang">
                 <button onclick="switchTab('inventory')" id="nav-inventory" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-semibold bg-agri-600 text-white shadow-sm transition">
                     <span class="flex items-center gap-3">
                         <i data-lucide="warehouse" class="w-4 h-4"></i>
@@ -181,22 +174,44 @@
                 </button>
 
             </nav>
-        </div>
 
-        <!-- Bottom account information -->
-        <div class="p-4 border-t border-agri-800/70 space-y-3">
-            <div class="flex items-center gap-3 px-2 py-1">
-                <div class="w-8 h-8 rounded-full bg-agri-700 flex items-center justify-center font-bold text-xs text-agri-100">SG</div>
-                <div class="text-xs">
-                    <p class="font-semibold text-white">Staff Gudang Utama</p>
-                    <p class="text-agri-400">Gudang Hasil Tani & Saprotan</p>
+        <!-- Bagian bawah terjepit: status sinkron dan keluar -->
+        <div class="p-4 border-t border-agri-800/70 space-y-3 tm-sidebar-bottom shrink-0">
+            <div class="p-3.5 rounded-xl bg-agri-900/90 border border-agri-700/60">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-semibold text-agri-200 uppercase tracking-wider">Koneksi Kasir (POS)</span>
+                    <span class="relative flex h-2.5 w-2.5">
+                        <span class="pulse-dot relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+                    </span>
+                </div>
+                <p class="text-xs text-agri-100/90 leading-relaxed">
+                    Sinkronisasi otomatis aktif via <code class="font-mono text-amber-300 bg-agri-950 px-1 py-0.5 rounded">BroadcastChannel</code> & API Hook.
+                </p>
+                <div class="mt-2.5 pt-2 border-t border-agri-800 flex items-center justify-between text-[11px] text-agri-300">
+                    <span>Sync Terakhir:</span>
+                    <span id="last-sync-time" class="font-mono text-white">Baru saja</span>
                 </div>
             </div>
+            <button type="button" id="gudang-logoutBtn" class="tm-logout-btn" title="Keluar" aria-label="Keluar dari akun">
+                <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+            </button>
         </div>
     </aside>
 
     <!-- MAIN CONTENT AREA -->
-    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+    <div class="tm-maincol flex-1 min-w-0 flex flex-col">
+        <header class="tm-topbar hidden lg:flex items-center justify-between gap-3 bg-white/95 backdrop-blur border-b border-slate-200 px-6 py-3 z-30">
+            <div class="min-w-0">
+                <nav aria-label="Breadcrumb" class="text-[11px] text-slate-400"><span>Gudang</span><span class="mx-1">/</span><span id="gudang-page-title" class="text-agri-700 font-semibold">Katalog &amp; Stok Gudang</span></nav>
+                <p class="text-base font-extrabold text-slate-900 leading-tight truncate">Manajemen Gudang</p>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <span id="gudang-role-badge" class="badge bg-agri-50 text-agri-700 border border-agri-200">Gudang</span>
+                <button type="button" onclick="refreshWeatherStatus(true)" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 flex items-center gap-1.5"><i data-lucide="cloud-sun" class="w-3.5 h-3.5"></i> Sinkronkan Cuaca</button>
+                <button type="button" onclick="openProductModal()" class="px-3 py-2 rounded-xl bg-agri-600 hover:bg-agri-700 text-white text-xs font-bold flex items-center gap-1.5"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Tambah Barang</button>
+            </div>
+        </header>
+    <main class="tm-content flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
 
         <!-- TOP BANNER ALERT (If any shelf needs replenishment) -->
         <div id="urgent-shelf-banner" class="hidden mb-6 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -536,6 +551,7 @@ posChannel.postMessage({
         </section>
 
     </main>
+    </div>
 
     <!-- =========================================================================
          MODAL 1: TAMBAH JENIS BARANG BARU (DENGAN AKSES KAMERA & GALERI)
@@ -2467,6 +2483,10 @@ posChannel.postMessage({
             if (tabName === 'prep') loadWarehousePrep();
             if (tabName === 'purchases') loadPurchases();
 
+            const titleMap = { inventory: 'Katalog & Stok Gudang', prep: 'Persiapan Pesanan Online', replenishment: 'Notifikasi Isi Rak', purchases: 'Bukti Pembelian' };
+            const crumb = document.getElementById('gudang-page-title');
+            if (crumb && titleMap[tabName]) crumb.textContent = titleMap[tabName];
+
             // Close mobile drawer if open
             const sidebar = document.getElementById('sidebar');
             if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
@@ -2904,6 +2924,7 @@ posChannel.postMessage({
             restoreProducts();
             loadWeatherStatus();
             loadPurchases();
+            if (location.hash === '#purchases') switchTab('purchases');
             const dropzone = document.getElementById('pur-dropzone');
             if (dropzone) {
                 ['dragenter', 'dragover'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add('border-agri-500', 'bg-agri-50'); }));
@@ -2970,17 +2991,22 @@ posChannel.postMessage({
                     console.warn('Inisialisasi UI rak dilewati:', error);
                 }
 
-                var box = document.createElement('div');
-                box.className = 'fixed top-3 right-3 z-[9999] flex items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 shadow-sm';
-                box.innerHTML = '<div class="text-right leading-tight"><p class="text-[11px] font-bold text-slate-700"></p><p class="text-[10px] text-slate-500"></p></div><button class="ml-1 rounded-lg border border-slate-200 px-2 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-50">Keluar</button>';
-                box.querySelectorAll('p')[0].textContent = user.name || 'Gudang';
-                box.querySelectorAll('p')[1].textContent = user.role_label || user.role;
-                box.querySelector('button').onclick = function () {
+                var avatarEl = document.getElementById('tm-user-avatar');
+                if (avatarEl) avatarEl.textContent = (user.name || '?').trim().charAt(0).toUpperCase() || '?';
+                var nameEl = document.getElementById('tm-user-name');
+                if (nameEl) nameEl.textContent = user.name || 'Gudang';
+                var roleEl = document.getElementById('tm-user-role');
+                if (roleEl) roleEl.textContent = user.role_label || user.role || '';
+                var emailEl = document.getElementById('tm-user-email');
+                if (emailEl) emailEl.textContent = user.email || '';
+                var badgeEl = document.getElementById('gudang-role-badge');
+                if (badgeEl) badgeEl.textContent = user.role_label || user.role || 'Gudang';
+                var logoutBtn = document.getElementById('gudang-logoutBtn');
+                if (logoutBtn) logoutBtn.onclick = function () {
                     fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' })
                         .then(function () { location.replace('/login/'); })
                         .catch(function () { location.replace('/login/'); });
                 };
-                document.body.appendChild(box);
             })
             .catch(function (error) {
                 console.error('Gagal memuat sesi WMS:', error);
