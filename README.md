@@ -190,7 +190,7 @@ Fitur ini menyesuaikan batas minimal rak (`effective_min_stock`) dari cuaca hari
 | --- | --- | --- |
 | `WEATHER_SAFETY_STOCK_MODE` | `dry_run` | `off`, `dry_run`, atau `live` |
 | `WEATHER_PROVIDER` | `bmkg` | `bmkg` (utama) atau `openmeteo` |
-| `BMKG_ADM4_CODE` | kosong | Kode wilayah BMKG lokasi toko, wajib untuk provider BMKG |
+| `BMKG_ADM4_CODE` | `33.07.09.1020` | Wonosobo Barat, Kec. Wonosobo, Kab. Wonosobo, Jawa Tengah. Endpoint yang dipakai: `https://www.bmkg.go.id/publik/cuaca/<kode>` |
 | `BMKG_API_KEY` | kosong | Opsional, simpan sebagai secret Worker bila dibutuhkan |
 | `WEATHER_CACHE_TTL_HOURS` | `4` | Cache snapshot di database, dibatasi 3 sampai 6 jam |
 | `WEATHER_FALLBACK_OPEN_METEO` | `false` | Aktifkan hanya bila fallback Open-Meteo diinginkan |

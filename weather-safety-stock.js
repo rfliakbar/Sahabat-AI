@@ -193,17 +193,40 @@ function firstObjectWithWeather(value, depth = 0) {
 }
 
 /**
+ * Estimasi curah hujan (mm) dari kode cuaca BMKG.
+ * Endpoint publik BMKG tidak menyediakan field tp, hanya kode cuaca dan
+ * deskripsinya. Nilai ini estimasi kasar untuk faktor risiko hujan:
+ * 61 hujan ringan, 63 hujan sedang, 65 hujan lebat, 95/97 hujan petir.
+ */
+export function estimateRainMmFromBmkgCode(weatherCode, weatherDesc = "") {
+  const desc = String(weatherDesc || "").toLowerCase();
+  if (desc.includes("hujan lebat")) return 50;
+  if (desc.includes("hujan petir")) return 60;
+  if (desc.includes("hujan sedang")) return 25;
+  if (desc.includes("hujan lokal")) return 5;
+  if (desc.includes("hujan ringan")) return 8;
+  if (desc.includes("hujan")) return 10;
+  const code = Number(weatherCode);
+  if (code === 65 || code === 95 || code === 97) return 50;
+  if (code === 63) return 25;
+  if (code === 61 || code === 80) return 8;
+  if (code === 60) return 5;
+  return 0;
+}
+
+/**
  * Normalisasi respons publik BMKG (berbagai schema) ke bentuk kanonis.
  * Mengembalikan null bila struktur tidak dikenali agar caller memakai fallback.
  */
 export function normalizeBmkgWeather(payload) {
   if (!payload || typeof payload !== "object") return null;
   const direct = normalizeWeather(payload);
-  // BMKG cuaca harian: data[0].cuaca[hari][slot] berisi { t, hu, tp, ... }
+  // BMKG cuaca harian: data[0].cuaca[hari][slot] berisi { t, hu, weather, weather_desc, ... }
   const candidate = firstObjectWithWeather(payload) || direct;
   if (!candidate) return null;
+  const explicitRain = candidate.tp ?? candidate.rr ?? candidate.rain_mm ?? candidate.rain ?? candidate.precipitation;
   const weather = normalizeWeather({
-    rain_mm: candidate.tp ?? candidate.rr ?? candidate.rain_mm ?? candidate.rain ?? candidate.precipitation,
+    rain_mm: explicitRain ?? estimateRainMmFromBmkgCode(candidate.weather, candidate.weather_desc),
     humidity_pct: candidate.hu ?? candidate.humidity_pct ?? candidate.humidity,
     temp_c: candidate.t ?? candidate.temp_c ?? candidate.temperature,
   });
@@ -236,7 +259,8 @@ async function fetchJsonWithTimeout(url, fetchFn, timeoutMs = 8000, headers = {}
 
 /**
  * Ambil cuaca dari provider terpilih.
- * BMKG: https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=<kode>
+ * BMKG: https://www.bmkg.go.id/publik/cuaca/<kode adm4>
+ * Contoh Wonosobo Barat, Jawa Tengah: 33.07.09.1020
  * Open-Meteo hanya dipakai bila caller memilih fallback secara eksplisit.
  */
 export async function fetchWeatherSnapshot({
@@ -262,7 +286,7 @@ export async function fetchWeatherSnapshot({
 
   const code = String(adm4Code || "").trim();
   if (!code) throw new Error("BMKG_ADM4_CODE belum diatur");
-  const url = `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=${encodeURIComponent(code)}`;
+  const url = `https://www.bmkg.go.id/publik/cuaca/${encodeURIComponent(code)}`;
   const headers = apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
   const payload = await fetchJsonWithTimeout(url, fetchFn, timeoutMs, headers);
   const weather = normalizeBmkgWeather(payload);

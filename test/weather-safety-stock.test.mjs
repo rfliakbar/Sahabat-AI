@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   calculateWeatherSafetyStock,
+  estimateRainMmFromBmkgCode,
   normalizeBmkgWeather,
   normalizeOpenMeteoWeather,
   fetchWeatherSnapshot,
@@ -180,6 +181,33 @@ test("mode env default dry_run dan nilai tidak valid menjadi dry_run", () => {
   assert.equal(weatherMode({}), "dry_run");
   assert.equal(weatherMode({ WEATHER_SAFETY_STOCK_MODE: "live" }), "live");
   assert.equal(weatherMode({ WEATHER_SAFETY_STOCK_MODE: "ngasal" }), "dry_run");
+});
+
+test("estimasi hujan dari kode cuaca BMKG untuk wilayah Wonosobo", () => {
+  assert.equal(estimateRainMmFromBmkgCode(63, "Hujan Sedang"), 25);
+  assert.equal(estimateRainMmFromBmkgCode(61, "Hujan Ringan"), 8);
+  assert.equal(estimateRainMmFromBmkgCode(65, "Hujan Lebat"), 50);
+  assert.equal(estimateRainMmFromBmkgCode(3, "Berawan"), 0);
+  // Payload nyata endpoint publik BMKG tidak punya tp, hanya t/hu/weather.
+  const w = normalizeBmkgWeather({
+    lokasi: { adm4: "33.07.09.1020", provinsi: "Jawa Tengah", kotkab: "Wonosobo", kecamatan: "Wonosobo", desa: "Wonosobo Barat" },
+    data: [{ cuaca: [[{ t: 21, hu: 99, weather: 63, weather_desc: "Hujan Sedang" }]] }],
+  });
+  assert.deepEqual(w, { rain_mm: 25, humidity_pct: 99, temp_c: 21 });
+});
+
+test("fetch BMKG memakai URL publik per kode wilayah", async () => {
+  let seenUrl = "";
+  const snap = await fetchWeatherSnapshot({
+    provider: "bmkg", adm4Code: "33.07.09.1020",
+    fetchFn: async (url) => {
+      seenUrl = url;
+      return { ok: true, status: 200, json: async () => ({ data: [{ cuaca: [[{ t: 20, hu: 97, weather: 61, weather_desc: "Hujan Ringan" }]] }] }) };
+    },
+  });
+  assert.equal(seenUrl, "https://www.bmkg.go.id/publik/cuaca/33.07.09.1020");
+  assert.equal(snap.location_key, "33.07.09.1020");
+  assert.equal(snap.rain_mm, 8);
 });
 
 test("tanpa kode BMKG, fetch BMKG menolak dengan pesan jelas", async () => {

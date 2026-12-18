@@ -27,6 +27,7 @@
     "INITIAL_OWNER_EMAIL": "admin@tokotani.id",
     "INITIAL_OWNER_NAME": "Pemilik Toko",
     "WEATHER_PROVIDER": "bmkg",
+    "BMKG_ADM4_CODE": "33.07.09.1020",
     "WEATHER_SAFETY_STOCK_MODE": "dry_run",
     "WEATHER_CACHE_TTL_HOURS": "4",
     "WEATHER_FALLBACK_OPEN_METEO": "false"
@@ -39,7 +40,7 @@
     // WHATSAPP_PHONE_NUMBER_ID  - ID nomor bisnis pengirim.
     // WHATSAPP_API_TOKEN        - token akses; tanpa ketiganya notifikasi manual.
     // Cuaca / safety stock:
-    // BMKG_ADM4_CODE            - kode wilayah BMKG lokasi toko, wajib untuk provider bmkg.
+    // BMKG_ADM4_CODE            - Wonosobo Barat, Kec. Wonosobo, Kab. Wonosobo, Jawa Tengah (33.07.09.1020).
     // BMKG_API_KEY              - opsional, simpan sebagai secret bila providermemintanya.
     // WEATHER_LATITUDE          - wajib hanya bila fallback Open-Meteo diaktifkan.
     // WEATHER_LONGITUDE         - wajib hanya bila fallback Open-Meteo diaktifkan.
