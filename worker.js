@@ -1556,7 +1556,8 @@ export class AuthStore extends DurableObject {
     return { ok: true, products };
   }
 
-  weatherLocationKey(env = {}) {
+  weatherLocationKey() {
+    const env = this.env || {};
     return cleanText(env.BMKG_ADM4_CODE || env.WEATHER_LOCATION_KEY || "default", 80) || "default";
   }
 
@@ -4106,7 +4107,7 @@ async function handleApi(request, env, url) {
   if (path === "/api/weather/status" && method === "GET") {
     const { response } = await requireRole(request, env, ["owner", "warehouse"]);
     if (response) return response;
-    const locationKey = await store.weatherLocationKey(env);
+    const locationKey = await store.weatherLocationKey();
     const latest = await store.latestWeatherSnapshot(locationKey);
     const stale = !latest || Date.now() - latest.fetched_at >= weatherCacheTtlMs(env);
     return json({
