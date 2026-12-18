@@ -147,13 +147,13 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
-  color: #cfe9db;
+  color: #d9e8dd !important;
 }
 
 .tm-sidebar nav a:hover,
 .tm-sidebar nav button:hover {
   background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+  color: #ffffff !important;
 }
 
 .tm-sidebar nav a.active,
@@ -163,7 +163,17 @@
 .tm-sidebar nav a.bg-agri-600,
 .tm-sidebar nav button.bg-agri-600 {
   background: #68ef3f;
-  color: #122314;
+  color: #122314 !important;
+}
+
+.tm-shell.tm-sidebar-collapsed .tm-sidebar nav a,
+.tm-shell.tm-sidebar-collapsed .tm-sidebar nav button {
+  font-size: 0;
+  justify-content: center;
+}
+
+.tm-shell.tm-sidebar-collapsed .tm-sidebar nav [id^="badge-"] {
+  display: none !important;
 }
 
 .tm-sidebar nav svg {

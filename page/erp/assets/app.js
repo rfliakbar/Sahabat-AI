@@ -106,7 +106,12 @@
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     const target = $('view-' + view);
     if (target) target.classList.add('active');
-    document.querySelectorAll('.nav-link[data-view]').forEach((a) => a.classList.toggle('active', a.dataset.view === view));
+    document.querySelectorAll('.nav-link[data-view]').forEach((a) => {
+      const isActive = a.dataset.view === view;
+      a.classList.toggle('active', isActive);
+      if (isActive) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
     const meta = VIEW_META[view] || VIEW_META.dashboard;
     $('page-title').textContent = meta[0];
     const subtitle = meta[1] || '';

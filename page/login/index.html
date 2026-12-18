@@ -22,12 +22,20 @@
 <style>
   ::-webkit-scrollbar{width:8px;height:8px}
   ::-webkit-scrollbar-thumb{background:#96deaf;border-radius:9999px}
-  .field{width:100%;padding:.68rem .85rem;border:1px solid #e2e8f0;border-radius:.8rem;font-size:.875rem;background:#fff;transition:box-shadow .15s,border-color .15s}
-  .field:focus{outline:none;border-color:#5fc684;box-shadow:0 0 0 3px #c4edd2aa}
-  .tabbtn{flex:1;padding:.6rem;border-radius:.7rem;font-size:.8rem;font-weight:800;color:#475569;transition:all .15s}
-  .tabbtn.on{background:#216e3f;color:#fff;box-shadow:0 8px 18px -12px rgb(13 39 24/.7)}
+  body{background:#f2f5eb !important}
+  .field{width:100%;padding:.68rem .85rem;border:1px solid #d9deca;border-radius:12px;font-size:.875rem;background:#fff;transition:box-shadow .15s,border-color .15s}
+  .field:focus{outline:none;border-color:#26a200;box-shadow:0 0 0 3px #e7f9dd}
+  .tabbtn{flex:1;padding:.6rem;border-radius:999px;font-size:.8rem;font-weight:700;color:#475569;transition:all .15s}
+  .tabbtn.on{background:#68ef3f;color:#122314}
   .hide{display:none !important}
-  .agri-grad{background:radial-gradient(circle at 20% 15%, #278b4d 0%, #1a482d 45%, #0d2718 100%)}
+  .agri-grad{background:#122314}
+  #authCard,#resumeCard{background:#f2f5eb;border-color:#d9deca;border-radius:24px;box-shadow:none}
+  #authTabs{border-radius:999px;background:#e7f9dd}
+  #loginForm>button,#registerForm>button,#resumeGo{background:#68ef3f !important;color:#122314 !important;border-radius:28px}
+  #loginForm>button:hover,#registerForm>button:hover,#resumeGo:hover{background:#57d62f !important}
+  body.wms-login #loginForm>button,body.pos-login #loginForm>button{background:#68ef3f !important;color:#122314 !important}
+  body.wms-login #loginForm>button:hover,body.pos-login #loginForm>button:hover{background:#57d62f !important}
+  :focus-visible{outline:2px solid #26a200;outline-offset:2px}
   .ring{position:absolute;border-radius:9999px;border:1px solid rgba(150,222,175,.25)}
   body.wms-login > .min-h-screen{display:block!important;min-height:100vh}
   body.wms-login #brandPanel,body.wms-login #mobileBrand{display:none!important}
