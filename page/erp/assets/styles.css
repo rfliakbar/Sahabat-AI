@@ -171,7 +171,7 @@ table.data tbody tr:hover { background: #effaf3; }
   text-align: center;
 }
 .dash-stat-value {
-  font-family: "JetBrains Mono", monospace;
+  font-family: "Inter", sans-serif;
   font-size: .9rem;
   font-weight: 700;
   color: #007f3d;
@@ -324,7 +324,7 @@ table.data tbody tr:hover { background: #effaf3; }
   opacity: .8;
 }
 #view-pengaturan .settings-input-mono {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
   font-size: .72rem;
 }
 #view-pengaturan .settings-key-wrap { position: relative; }
@@ -642,7 +642,7 @@ table.data tbody tr:hover { background: #effaf3; }
   word-break: break-word;
 }
 #view-pengaturan .settings-detail-row dd.is-mono {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
   font-size: .625rem;
   color: #475569;
 }
@@ -705,7 +705,7 @@ table.data tbody tr:hover { background: #effaf3; }
 }
 #view-pengaturan .settings-log-time {
   flex-shrink: 0;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
   font-size: .594rem;
   color: #94a3b8;
   white-space: nowrap;

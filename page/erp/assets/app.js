@@ -227,23 +227,23 @@
     maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
     plugins: {
-      legend: { labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 11 } } },
+      legend: { labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, font: { family: 'Inter', size: 11 } } },
       tooltip: {
         backgroundColor: '#003f1f',
         padding: 10,
-        titleFont: { family: 'Plus Jakarta Sans', size: 11 },
-        bodyFont: { family: 'JetBrains Mono', size: 11 },
+        titleFont: { family: 'Inter', size: 11 },
+        bodyFont: { family: 'Inter', size: 11 },
         callbacks: {
           label: (c) => ' ' + c.dataset.label + ': ' + (currency && typeof c.parsed.y === 'number' ? short(c.parsed.y) : c.parsed.y)
         }
       }
     },
     scales: {
-      x: { grid: { display: false }, ticks: { font: { family: 'Plus Jakarta Sans', size: 10 }, maxRotation: 0, autoSkip: true } },
+      x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 }, maxRotation: 0, autoSkip: true } },
       y: {
         grid: { color: '#eef2f0' },
         ticks: {
-          font: { family: 'JetBrains Mono', size: 10 },
+          font: { family: 'Inter', size: 10 },
           callback: (v) => (currency ? short(v) : v)
         }
       }
@@ -445,8 +445,8 @@
         }),
         scales: {
           x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true } },
-          y: { grid: { color: '#eef2f0' }, ticks: { callback: (v) => short(v), font: { family: 'JetBrains Mono', size: 10 } } },
-          y1: { position: 'right', grid: { display: false }, ticks: { callback: (v) => short(v), font: { family: 'JetBrains Mono', size: 10 } } }
+          y: { grid: { color: '#eef2f0' }, ticks: { callback: (v) => short(v), font: { family: 'Inter', size: 10 } } },
+          y1: { position: 'right', grid: { display: false }, ticks: { callback: (v) => short(v), font: { family: 'Inter', size: 10 } } }
         }
       }
     });
@@ -500,7 +500,7 @@
         ...baseOpts(), indexAxis: 'y',
         plugins: { ...baseOpts().plugins, legend: { display: false } },
         scales: {
-          x: { grid: { color: '#eef2f0' }, ticks: { callback: (v) => short(v), font: { family: 'JetBrains Mono', size: 10 } } },
+          x: { grid: { color: '#eef2f0' }, ticks: { callback: (v) => short(v), font: { family: 'Inter', size: 10 } } },
           y: { grid: { display: false }, ticks: { font: { size: 10 } } }
         }
       }, (index) => { const product = tops[index]; if (product) drillTo('product', product.sku, product.name, 'penjualan', state.range); })
@@ -552,7 +552,7 @@
         maintainAspectRatio: false,
         cutout: '64%',
         plugins: {
-          legend: { position: 'right', labels: { boxWidth: 9, boxHeight: 9, usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 10 } } },
+          legend: { position: 'right', labels: { boxWidth: 9, boxHeight: 9, usePointStyle: true, font: { family: 'Inter', size: 10 } } },
           tooltip: {
             backgroundColor: '#003f1f',
             callbacks: { label: (c) => ' ' + c.label + ': ' + short(c.parsed) }
@@ -774,8 +774,8 @@
         ...baseOpts(),
         scales: {
           x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, font: { size: 10 } } },
-          y: { grid: { color: '#eef2f0' }, ticks: { callback: (v) => short(v), font: { family: 'JetBrains Mono', size: 10 } } },
-          y1: { position: 'right', grid: { display: false }, ticks: { font: { family: 'JetBrains Mono', size: 10 }, callback: (v) => v } }
+          y: { grid: { color: '#eef2f0' }, ticks: { callback: (v) => short(v), font: { family: 'Inter', size: 10 } } },
+          y1: { position: 'right', grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 }, callback: (v) => v } }
         }
       }, (index) => { const point = srs[index]; if (point) drillTo('date', point.key, point.label, 'penjualan', bucketRange(point.key, range.gran)); })
     });

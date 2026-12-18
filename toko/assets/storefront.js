@@ -299,8 +299,8 @@
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450">' +
       '<rect width="600" height="450" fill="#e8f7ef"/>' +
       '<circle cx="300" cy="180" r="72" fill="#009345" opacity=".14"/>' +
-      '<text x="300" y="215" text-anchor="middle" font-family="Arial,sans-serif" font-size="92" font-weight="bold" fill="#009345">' + esc(initial) + '</text>' +
-      '<text x="300" y="330" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" fill="#056fb5">MERTANI</text></svg>';
+      '<text x="300" y="215" text-anchor="middle" font-family="Inter,sans-serif" font-size="92" font-weight="bold" fill="#009345">' + esc(initial) + '</text>' +
+      '<text x="300" y="330" text-anchor="middle" font-family="Inter,sans-serif" font-size="24" fill="#056fb5">MERTANI</text></svg>';
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 

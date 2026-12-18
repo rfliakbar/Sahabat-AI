@@ -29,7 +29,7 @@
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--ink);
   background: var(--bg);
   line-height: 1.6;
@@ -368,7 +368,7 @@ button { cursor: pointer; }
 .payment-option input { margin-top: 3px; accent-color: var(--green); }
 .order-card { padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 12px; }
 .order-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.order-code { font-family: ui-monospace, monospace; font-weight: 800; font-size: 12px; color: var(--green); }
+.order-code { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; font-weight: 800; font-size: 12px; color: var(--green); }
 .badge { display: inline-flex; padding: 4px 9px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: 0.04em; }
 .badge-green { background: var(--green-soft); color: var(--green); }
 .badge-blue { background: var(--blue-soft); color: var(--blue-dark); }
@@ -851,7 +851,7 @@ main.section .cart-layout > aside.panel[style*="linear-gradient"] {
   margin-top: 24px; padding-top: 20px; border-top: 1px dashed rgba(255, 255, 255, 0.24);
 }
 .receipt-code-row span { font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(232, 245, 238, 0.78); }
-.receipt-code-row strong { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 17px; letter-spacing: 0.01em; }
+.receipt-code-row strong { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; font-size: 17px; letter-spacing: 0.01em; }
 .receipt-copy {
   display: inline-grid; place-items: center; width: 32px; height: 32px; margin-left: auto;
   border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.32);
