@@ -172,6 +172,14 @@
                     <span id="badge-alert-count" class="text-xs bg-rose-500 text-white px-2 py-0.5 rounded-full font-mono hidden">0</span>
                 </button>
 
+                <button onclick="switchTab('purchases')" id="nav-purchases" class="nav-btn w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium text-agri-200 hover:bg-agri-900 hover:text-white transition">
+                    <span class="flex items-center gap-3">
+                        <i data-lucide="receipt-text" class="w-4 h-4"></i>
+                        Bukti Pembelian
+                    </span>
+                    <span id="badge-purchase-count" class="text-xs bg-amber-500 text-white px-2 py-0.5 rounded-full font-mono hidden">0</span>
+                </button>
+
             </nav>
         </div>
 
@@ -373,6 +381,94 @@
                     <!-- Logs populated here -->
                 </div>
             </div>
+        </section>
+
+        <!-- =====================================================================
+             TAB: BUKTI PEMBELIAN STOK
+        ====================================================================== -->
+        <section id="tab-purchases" class="hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-agri-100 text-agri-800 text-xs font-semibold mb-2">
+                        <i data-lucide="receipt-text" class="w-3.5 h-3.5 text-agri-600"></i> Transparansi Pembelian Stok
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Bukti Pembelian</h2>
+                    <p class="text-sm text-slate-600 mt-1">Catatan pembelian stok lengkap dengan bukti bayar dan jejak verifikasi. Total dihitung ulang oleh server.</p>
+                </div>
+                <button onclick="openPurchaseModal()" class="px-5 py-3 bg-agri-600 hover:bg-agri-700 text-white font-semibold text-sm rounded-xl shadow-md shadow-agri-600/20 transition flex items-center justify-center gap-2">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i><span>Tambah Bukti Pembelian</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div class="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pembelian Bulan Ini</p>
+                    <p id="pur-kpi-month" class="mt-3 text-xl font-extrabold text-slate-900 font-mono break-words">-</p>
+                    <p id="pur-kpi-month-sub" class="mt-1 text-xs text-slate-500">0 transaksi</p>
+                </div>
+                <div class="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Terverifikasi</p>
+                    <p id="pur-kpi-verified" class="mt-3 text-xl font-extrabold text-agri-700 font-mono">-</p>
+                    <p class="mt-1 text-xs text-slate-500">Bulan ini oleh pemilik</p>
+                </div>
+                <div class="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Menunggu Cek / Kurang Bukti</p>
+                    <p id="pur-kpi-pending" class="mt-3 text-xl font-extrabold text-amber-600 font-mono">-</p>
+                    <p class="mt-1 text-xs text-slate-500">Perlu ditindaklanjuti</p>
+                </div>
+                <div class="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Nilai Bayar</p>
+                    <p id="pur-kpi-paid" class="mt-3 text-xl font-extrabold text-slate-900 font-mono break-words">-</p>
+                    <p class="mt-1 text-xs text-slate-500">Bulan ini, semua status</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-3">
+                    <div class="xl:col-span-2">
+                        <label for="pur-search" class="block text-xs font-bold text-slate-600 mb-1">Cari No. PO, Supplier, SKU</label>
+                        <input id="pur-search" type="search" placeholder="PB-2026..., nama supplier, SKU" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500 focus:bg-white">
+                    </div>
+                    <div>
+                        <label for="pur-from" class="block text-xs font-bold text-slate-600 mb-1">Dari Tanggal</label>
+                        <input id="pur-from" type="date" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500">
+                    </div>
+                    <div>
+                        <label for="pur-to" class="block text-xs font-bold text-slate-600 mb-1">Sampai Tanggal</label>
+                        <input id="pur-to" type="date" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500">
+                    </div>
+                    <div>
+                        <label for="pur-payment" class="block text-xs font-bold text-slate-600 mb-1">Metode Bayar</label>
+                        <select id="pur-payment" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500">
+                            <option value="">Semua Metode</option>
+                            <option value="transfer">Transfer</option>
+                            <option value="qris">QRIS</option>
+                            <option value="cash">Tunai</option>
+                            <option value="tempo">Tempo</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="pur-status" class="block text-xs font-bold text-slate-600 mb-1">Status Verifikasi</label>
+                        <select id="pur-status" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500">
+                            <option value="">Semua Status</option>
+                            <option value="draft">Draft</option>
+                            <option value="pending_verification">Menunggu Verifikasi</option>
+                            <option value="verified">Terverifikasi</option>
+                            <option value="rejected">Ditolak</option>
+                            <option value="missing_proof">Kurang Bukti</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <button onclick="loadPurchases()" class="px-4 py-2 bg-agri-600 hover:bg-agri-700 text-white text-xs font-bold rounded-xl">Terapkan Filter</button>
+                    <button onclick="resetPurchaseFilters()" class="px-4 py-2 bg-white border border-slate-200 text-slate-600 text-xs font-bold rounded-xl hover:bg-slate-50">Atur Ulang</button>
+                </div>
+            </div>
+
+            <div id="purchase-list" class="space-y-3">
+                <p class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">Memuat bukti pembelian...</p>
+            </div>
+            <p id="purchase-result-info" class="text-xs text-slate-400"></p>
         </section>
 
         <!-- =====================================================================
@@ -787,6 +883,114 @@ posChannel.postMessage({
             </div>
             <div class="px-5 py-4 bg-slate-50 border-t border-slate-100 flex justify-end gap-2"><button type="button" onclick="closeRackAssignmentModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-white">Batal</button><button id="rack-modal-submit" type="submit" class="px-4 py-2 rounded-xl bg-agri-600 hover:bg-agri-700 text-xs font-bold text-white">Simpan</button></div>
         </form>
+    </div>
+
+    <!-- MODAL TAMBAH BUKTI PEMBELIAN -->
+    <div id="purchase-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="purchase-modal-title">
+        <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="px-6 py-4 bg-agri-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 id="purchase-modal-title" class="font-bold text-base">Tambah Bukti Pembelian</h3>
+                    <p class="text-xs text-agri-300">Total dihitung ulang oleh server dari rincian barang</p>
+                </div>
+                <button type="button" onclick="closePurchaseModal()" aria-label="Tutup" class="p-1.5 rounded-lg hover:bg-agri-800 text-agri-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="purchase-form" onsubmit="handleSavePurchase(event)" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="pur-supplier" class="block text-xs font-bold text-slate-700 mb-1">Supplier *</label>
+                        <input id="pur-supplier" required type="text" placeholder="Nama supplier / distributor" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500">
+                    </div>
+                    <div>
+                        <label for="pur-receipt-number" class="block text-xs font-bold text-slate-700 mb-1">No. PO / Invoice Supplier</label>
+                        <input id="pur-receipt-number" type="text" placeholder="Otomatis bila kosong" class="w-full px-3.5 py-2.5 text-sm font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500">
+                    </div>
+                    <div>
+                        <label for="pur-purchase-date" class="block text-xs font-bold text-slate-700 mb-1">Tanggal Beli *</label>
+                        <input id="pur-purchase-date" required type="date" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500">
+                    </div>
+                    <div>
+                        <label for="pur-payment-method" class="block text-xs font-bold text-slate-700 mb-1">Metode Bayar *</label>
+                        <select id="pur-payment-method" onchange="toggleTempoHint()" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500">
+                            <option value="transfer">Transfer</option>
+                            <option value="qris">QRIS</option>
+                            <option value="cash">Tunai</option>
+                            <option value="tempo">Tempo (bayar nanti)</option>
+                        </select>
+                        <p id="pur-tempo-hint" class="text-[11px] text-slate-500 mt-1 hidden">Tempo tidak wajib bukti bayar untuk verifikasi.</p>
+                    </div>
+                    <div>
+                        <label for="pur-payment-reference" class="block text-xs font-bold text-slate-700 mb-1">Referensi Bayar</label>
+                        <input id="pur-payment-reference" type="text" placeholder="No. transaksi / keterangan transfer" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500">
+                    </div>
+                    <div>
+                        <label for="pur-payment-date" class="block text-xs font-bold text-slate-700 mb-1">Tanggal Bayar</label>
+                        <input id="pur-payment-date" type="date" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h4 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Rincian Barang Masuk</h4>
+                        <button type="button" onclick="addPurchaseItemRow()" class="text-xs font-bold text-agri-700 hover:underline flex items-center gap-1"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Baris</button>
+                    </div>
+                    <div id="purchase-items" class="space-y-2"></div>
+                    <datalist id="pur-sku-options"></datalist>
+                </div>
+
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div><label for="pur-discount" class="block text-xs font-bold text-slate-600 mb-1">Diskon (Rp)</label><input id="pur-discount" type="number" min="0" value="0" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl"></div>
+                    <div><label for="pur-tax" class="block text-xs font-bold text-slate-600 mb-1">Pajak (Rp)</label><input id="pur-tax" type="number" min="0" value="0" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl"></div>
+                    <div><label for="pur-shipping" class="block text-xs font-bold text-slate-600 mb-1">Ongkir (Rp)</label><input id="pur-shipping" type="number" min="0" value="0" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl"></div>
+                    <div><label for="pur-paid" class="block text-xs font-bold text-slate-600 mb-1">Dibayar (Rp)</label><input id="pur-paid" type="number" min="0" placeholder="Otomatis = total" class="w-full px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl"></div>
+                </div>
+
+                <div id="pur-dropzone" class="border-2 border-dashed border-agri-300 rounded-2xl p-5 text-center bg-agri-50/60">
+                    <i data-lucide="upload-cloud" class="w-7 h-7 text-agri-600 mx-auto mb-1"></i>
+                    <p class="text-sm font-bold text-slate-700">Seret &amp; letakkan bukti bayar di sini</p>
+                    <p class="text-xs text-slate-500 mt-0.5">JPG, PNG, WebP, atau PDF. Maksimal 5 MB per berkas.</p>
+                    <div class="mt-3 flex flex-wrap justify-center gap-2">
+                        <label class="px-3.5 py-2 bg-white border border-slate-300 text-xs font-bold rounded-xl cursor-pointer hover:bg-slate-50 flex items-center gap-1.5">
+                            <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Pilih File
+                            <input type="file" id="pur-file-input" accept="image/jpeg,image/png,image/webp,application/pdf" multiple class="hidden" onchange="handlePurchaseFiles(this.files)">
+                        </label>
+                        <button type="button" onclick="document.getElementById('pur-file-input').click()" class="px-3.5 py-2 bg-agri-600 text-white text-xs font-bold rounded-xl flex items-center gap-1.5"><i data-lucide="camera" class="w-3.5 h-3.5"></i> Kamera / Galeri</button>
+                    </div>
+                    <ul id="pur-file-list" class="mt-3 text-left space-y-1 text-xs text-slate-600"></ul>
+                </div>
+
+                <div>
+                    <label for="pur-notes" class="block text-xs font-bold text-slate-700 mb-1">Catatan</label>
+                    <textarea id="pur-notes" rows="2" placeholder="Keterangan tambahan pembelian" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500"></textarea>
+                </div>
+
+                <label class="flex items-start gap-2.5 bg-earth-50 border border-earth-200 rounded-xl p-3.5 cursor-pointer" for="pur-apply-stock">
+                    <input type="checkbox" id="pur-apply-stock" class="mt-0.5 w-4 h-4 accent-agri-600">
+                    <span><span class="block text-sm font-bold text-slate-800">Langsung terapkan ke stok gudang</span><span class="block text-[11px] text-slate-500">Jumlah barang masuk ditambahkan ke stok gudang sekarang. Tanpa bukti bayar (selain tempo) status menjadi Kurang Bukti.</span></span>
+                </label>
+
+                <div class="pt-2 flex items-center justify-end gap-3 border-t border-slate-100">
+                    <button type="button" onclick="closePurchaseModal()" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 bg-agri-600 hover:bg-agri-700 text-white text-sm font-bold rounded-xl shadow-md flex items-center gap-2"><i data-lucide="check" class="w-4 h-4"></i> Simpan Bukti Pembelian</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DETAIL BUKTI PEMBELIAN -->
+    <div id="purchase-detail-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="purchase-detail-title">
+        <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+            <div class="px-6 py-4 bg-agri-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 id="purchase-detail-title" class="font-bold text-base">Detail Bukti Pembelian</h3>
+                    <p id="purchase-detail-subtitle" class="text-xs text-agri-300 font-mono">-</p>
+                </div>
+                <button type="button" onclick="closePurchaseDetail()" aria-label="Tutup" class="p-1.5 rounded-lg hover:bg-agri-800 text-agri-200 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div id="purchase-detail-body" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto text-sm">
+                <p class="text-slate-400 text-center py-8">Memuat detail...</p>
+            </div>
+        </div>
     </div>
 
     <!-- TOAST NOTIFICATION CONTAINER -->
@@ -2248,7 +2452,7 @@ posChannel.postMessage({
          * 8. MODAL & NAVIGATION HELPERS
          */
         function switchTab(tabName) {
-            ['inventory', 'prep', 'replenishment'].forEach(name => {
+            ['inventory', 'prep', 'replenishment', 'purchases'].forEach(name => {
                 document.getElementById(`tab-${name}`).classList.add('hidden');
                 const btn = document.getElementById(`nav-${name}`);
                 btn.classList.remove('bg-agri-600', 'text-white', 'font-semibold', 'shadow-sm');
@@ -2261,6 +2465,7 @@ posChannel.postMessage({
             activeBtn.classList.remove('text-agri-200', 'font-medium');
 
             if (tabName === 'prep') loadWarehousePrep();
+            if (tabName === 'purchases') loadPurchases();
 
             // Close mobile drawer if open
             const sidebar = document.getElementById('sidebar');
@@ -2370,11 +2575,341 @@ posChannel.postMessage({
             document.getElementById('product-modal').classList.add('hidden');
         }
 
+        /* ---------------- Bukti Pembelian ---------------- */
+        const PURCHASE_STATUS_LABEL = {
+            draft: 'Draft',
+            pending_verification: 'Menunggu Verifikasi',
+            verified: 'Terverifikasi',
+            rejected: 'Ditolak',
+            missing_proof: 'Kurang Bukti'
+        };
+        const PURCHASE_STATUS_CLASS = {
+            draft: 'bg-slate-100 text-slate-600 border-slate-200',
+            pending_verification: 'bg-amber-50 text-amber-700 border-amber-200',
+            verified: 'bg-agri-50 text-agri-700 border-agri-200',
+            rejected: 'bg-rose-50 text-rose-700 border-rose-200',
+            missing_proof: 'bg-orange-50 text-orange-700 border-orange-200'
+        };
+        let pendingPurchaseFiles = [];
+        let currentPurchaseDetail = null;
+
+        function purchaseStatusBadge(status) {
+            return `<span class="badge border ${PURCHASE_STATUS_CLASS[status] || PURCHASE_STATUS_CLASS.draft}">${PURCHASE_STATUS_LABEL[status] || status}</span>`;
+        }
+
+        async function loadPurchases() {
+            const list = document.getElementById('purchase-list');
+            if (!list) return;
+            const params = new URLSearchParams();
+            const q = document.getElementById('pur-search')?.value.trim();
+            const from = document.getElementById('pur-from')?.value;
+            const to = document.getElementById('pur-to')?.value;
+            const payment = document.getElementById('pur-payment')?.value;
+            const status = document.getElementById('pur-status')?.value;
+            if (q) params.set('q', q);
+            if (from) params.set('from', from);
+            if (to) params.set('to', to);
+            if (payment) params.set('paymentMethod', payment);
+            if (status) params.set('status', status);
+            try {
+                const res = await fetch('/api/purchases?' + params.toString(), { credentials: 'same-origin' });
+                if (!res.ok) throw new Error('Status ' + res.status);
+                const data = await res.json();
+                renderPurchaseKpi(data.summary || {});
+                renderPurchaseList(data.purchases || []);
+                const badge = document.getElementById('badge-purchase-count');
+                const pending = Number(data.summary?.pendingOrMissingCount) || 0;
+                if (badge) {
+                    badge.textContent = pending;
+                    badge.classList.toggle('hidden', pending <= 0);
+                }
+                const info = document.getElementById('purchase-result-info');
+                if (info) info.textContent = `${data.total || 0} transaksi · halaman ${data.page || 1} dari ${data.pages || 1}`;
+            } catch (e) {
+                list.innerHTML = `<div class="bg-white rounded-2xl border border-rose-200 p-8 text-center text-sm text-rose-600">Gagal memuat bukti pembelian. Periksa koneksi lalu coba lagi.</div>`;
+            }
+        }
+
+        function renderPurchaseKpi(summary) {
+            const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+            set('pur-kpi-month', formatRupiah(summary.monthTotalAmount ?? summary.monthTotal ?? 0));
+            set('pur-kpi-month-sub', `${summary.monthCount || 0} transaksi`);
+            set('pur-kpi-verified', String(summary.verifiedCount || 0));
+            set('pur-kpi-pending', String(summary.pendingOrMissingCount ?? summary.pendingCount ?? 0));
+            set('pur-kpi-paid', formatRupiah(summary.totalPaidAmount ?? summary.totalPaid ?? 0));
+        }
+
+        function renderPurchaseList(items) {
+            const list = document.getElementById('purchase-list');
+            if (!list) return;
+            if (!items.length) {
+                list.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+                    <div class="w-12 h-12 rounded-2xl bg-agri-50 text-agri-600 flex items-center justify-center mx-auto mb-3"><i data-lucide="receipt-text" class="w-6 h-6"></i></div>
+                    <h3 class="font-bold text-slate-800">Belum ada bukti pembelian</h3>
+                    <p class="text-xs text-slate-500 mt-1">Ubah filter pencarian atau tambahkan bukti pembelian pertama.</p></div>`;
+                lucide.createIcons();
+                return;
+            }
+            list.innerHTML = items.map(p => `
+                <button type="button" onclick="openPurchaseDetail('${p.id}')" class="w-full text-left bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 hover:border-agri-300 hover:shadow transition">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="font-mono font-bold text-sm text-slate-900">${escapeRackHtml(p.receiptNumber || p.receipt_number || p.id)}</p>
+                            <p class="text-sm font-semibold text-slate-700 truncate">${escapeRackHtml(p.supplierName || p.supplier_name || '-')}</p>
+                            <p class="text-[11px] text-slate-400">${escapeRackHtml(p.purchaseDate || p.purchase_date || '-')} · ${escapeRackHtml(p.paymentMethod || p.payment_method || '-')} · oleh ${escapeRackHtml(p.createdByName || p.created_by_name || '-')}</p>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                            ${purchaseStatusBadge(p.status)}
+                            <p class="font-mono font-extrabold text-agri-700 mt-1">${formatRupiah(p.totalAmount ?? p.total_amount ?? 0)}</p>
+                            <p class="text-[10px] text-slate-400">Dibayar ${formatRupiah(p.paidAmount ?? p.paid_amount ?? 0)}${p.stockApplied ? ' · Stok masuk' : ''}</p>
+                        </div>
+                    </div>
+                </button>`).join('');
+            lucide.createIcons();
+        }
+
+        function resetPurchaseFilters() {
+            ['pur-search', 'pur-from', 'pur-to'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            ['pur-payment', 'pur-status'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            loadPurchases();
+        }
+
+        async function openPurchaseDetail(id) {
+            const modal = document.getElementById('purchase-detail-modal');
+            const body = document.getElementById('purchase-detail-body');
+            modal.classList.remove('hidden');
+            body.innerHTML = '<p class="text-slate-400 text-center py-8">Memuat detail...</p>';
+            try {
+                const res = await fetch('/api/purchases/' + encodeURIComponent(id), { credentials: 'same-origin' });
+                if (!res.ok) throw new Error('Status ' + res.status);
+                const data = await res.json();
+                currentPurchaseDetail = data.purchase;
+                renderPurchaseDetail(data.purchase);
+            } catch (e) {
+                body.innerHTML = '<p class="text-rose-600 text-center py-8">Gagal memuat detail bukti pembelian.</p>';
+            }
+        }
+
+        function closePurchaseDetail() {
+            document.getElementById('purchase-detail-modal').classList.add('hidden');
+            currentPurchaseDetail = null;
+        }
+
+        function renderPurchaseDetail(p) {
+            document.getElementById('purchase-detail-subtitle').textContent = `${p.receiptNumber || ''} · ${p.supplierName || ''}`;
+            const attachmentsHtml = (p.attachments || []).length ? p.attachments.map(att => {
+                const url = att.url || att.downloadUrl;
+                const preview = att.mimeType === 'application/pdf'
+                    ? `<div class="rounded-xl border border-slate-200 bg-slate-50 h-44 flex flex-col items-center justify-center gap-2 text-slate-500"><i data-lucide="file-text" class="w-8 h-8"></i><span class="text-xs font-bold">PDF: ${escapeRackHtml(att.fileName)}</span></div>`
+                    : `<img src="${url}" alt="Bukti bayar ${escapeRackHtml(att.fileName)}" class="w-full h-52 object-contain rounded-xl border border-slate-200 bg-slate-50">`;
+                return `<div>${preview}
+                    <div class="flex items-center justify-between gap-2 mt-1.5">
+                        <span class="text-[11px] text-slate-500 truncate">${escapeRackHtml(att.fileName)} · ${Math.max(1, Math.round((att.fileSizeBytes || 0) / 1024))} KB</span>
+                        <span class="flex gap-1.5 flex-shrink-0">
+                            <a href="${url}" target="_blank" rel="noopener" class="text-[11px] font-bold text-agri-700 hover:underline">Pratinjau</a>
+                            <a href="${url}?download=1" class="text-[11px] font-bold text-agri-700 hover:underline">Unduh</a>
+                        </span>
+                    </div></div>`;
+            }).join('') : '<p class="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">Belum ada lampiran bukti bayar.</p>';
+
+            const itemsHtml = (p.items || []).map(it => `<tr>
+                <td class="px-3 py-2">${escapeRackHtml(it.productName || it.product_name || '')}<span class="block text-[10px] font-mono text-slate-400">${escapeRackHtml(it.productSku || it.product_sku || '')}</span></td>
+                <td class="px-3 py-2 text-right font-mono">${it.qtyUnits ?? it.qty_units ?? 0}</td>
+                <td class="px-3 py-2 text-right font-mono">${formatRupiah(it.unitCost ?? it.unit_cost ?? 0)}</td>
+                <td class="px-3 py-2 text-right font-mono font-bold">${formatRupiah(it.lineTotal ?? it.line_total ?? 0)}</td></tr>`).join('');
+
+            const auditHtml = (p.audit || []).map(a => `<li class="flex justify-between gap-3 py-1.5 border-b border-slate-100 last:border-0">
+                <span><b>${escapeRackHtml(a.action)}</b> oleh ${escapeRackHtml(a.by || '-')}</span>
+                <span class="text-slate-400 text-[11px] whitespace-nowrap">${a.at ? new Date(a.at).toLocaleString('id-ID') : '-'}</span></li>`).join('') || '<li class="text-slate-400">Tidak ada jejak audit.</li>';
+
+            const canAct = isRackAdmin && p.status !== 'verified' && p.status !== 'rejected';
+            document.getElementById('purchase-detail-body').innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div><p class="font-mono font-extrabold text-base text-slate-900">${escapeRackHtml(p.receiptNumber || '')}</p>
+                    <p class="text-xs text-slate-500">${escapeRackHtml(p.supplierName || '-')} · ${escapeRackHtml(p.purchaseDate || '-')}</p></div>
+                    ${purchaseStatusBadge(p.status)}
+                </div>
+                ${p.rejectionReason ? `<p class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">Ditolak: ${escapeRackHtml(p.rejectionReason)}</p>` : ''}
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-center">
+                    <div class="bg-slate-50 rounded-xl border border-slate-100 p-3"><p class="text-[10px] uppercase text-slate-400 font-bold">Subtotal</p><p class="font-mono font-bold">${formatRupiah(p.subtotalAmount ?? p.subtotal_amount ?? 0)}</p></div>
+                    <div class="bg-slate-50 rounded-xl border border-slate-100 p-3"><p class="text-[10px] uppercase text-slate-400 font-bold">Diskon/Pajak/Ongkir</p><p class="font-mono font-bold text-xs">${formatRupiah(p.discountAmount ?? p.discount_amount ?? 0)} / ${formatRupiah(p.taxAmount ?? p.tax_amount ?? 0)} / ${formatRupiah(p.shippingAmount ?? p.shipping_amount ?? 0)}</p></div>
+                    <div class="bg-slate-50 rounded-xl border border-slate-100 p-3"><p class="text-[10px] uppercase text-slate-400 font-bold">Total</p><p class="font-mono font-extrabold text-agri-700">${formatRupiah(p.totalAmount ?? p.total_amount ?? 0)}</p></div>
+                    <div class="bg-slate-50 rounded-xl border border-slate-100 p-3"><p class="text-[10px] uppercase text-slate-400 font-bold">Dibayar</p><p class="font-mono font-bold">${formatRupiah(p.paidAmount ?? p.paid_amount ?? 0)}</p></div>
+                </div>
+                <p class="text-xs text-slate-500">Pembayaran: <b>${escapeRackHtml(p.paymentMethod || '-')}</b>${p.paymentReference ? ' · ' + escapeRackHtml(p.paymentReference) : ''}${p.paymentDate ? ' · ' + escapeRackHtml(p.paymentDate) : ''} · Stok gudang: <b>${p.stockApplied ? 'Sudah masuk ' + new Date(p.stockAppliedAt).toLocaleString('id-ID') : 'Belum diterapkan'}</b></p>
+                ${p.notes ? `<p class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2">${escapeRackHtml(p.notes)}</p>` : ''}
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Lampiran Bukti Bayar</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${attachmentsHtml}</div>
+                </div>
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-sm"><thead><tr class="bg-slate-50 text-left text-[11px] uppercase text-slate-500"><th class="px-3 py-2">Barang</th><th class="px-3 py-2 text-right">Qty</th><th class="px-3 py-2 text-right">Harga Satuan</th><th class="px-3 py-2 text-right">Subtotal</th></tr></thead><tbody>${itemsHtml}</tbody></table>
+                </div>
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Jejak Audit</h4>
+                    <ul class="text-xs text-slate-600">${auditHtml}</ul>
+                    <p class="text-[11px] text-slate-400 mt-1">Inputter: ${escapeRackHtml(p.createdByName || '-')} · Verifier: ${escapeRackHtml(p.verifiedByName || '-')}</p>
+                </div>
+                ${canAct ? `<div class="flex flex-wrap gap-2 pt-1 border-t border-slate-100">
+                    <button type="button" onclick="actOnPurchase('${p.id}', 'verify')" class="px-4 py-2.5 bg-agri-600 hover:bg-agri-700 text-white text-xs font-bold rounded-xl flex items-center gap-1.5"><i data-lucide="badge-check" class="w-4 h-4"></i> Verifikasi</button>
+                    <button type="button" onclick="actOnPurchase('${p.id}', 'reject')" class="px-4 py-2.5 bg-white border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-bold rounded-xl flex items-center gap-1.5"><i data-lucide="x-circle" class="w-4 h-4"></i> Tolak</button>
+                </div>` : ''}`;
+            lucide.createIcons();
+        }
+
+        async function actOnPurchase(id, action) {
+            let reason = '';
+            if (action === 'reject') {
+                reason = window.prompt('Alasan penolakan wajib diisi:') || '';
+                if (!reason.trim()) { showToast('Penolakan dibatalkan: alasan wajib diisi.', 'error'); return; }
+            }
+            try {
+                const res = await fetch(`/api/purchases/${encodeURIComponent(id)}/${action}`, {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || 'Status ' + res.status);
+                showToast(action === 'verify' ? 'Bukti pembelian terverifikasi.' : 'Bukti pembelian ditolak.', 'success');
+                await openPurchaseDetail(id);
+                loadPurchases();
+            } catch (e) {
+                showToast(e.message || 'Aksi gagal dilakukan.', 'error');
+            }
+        }
+
+        function toggleTempoHint() {
+            const method = document.getElementById('pur-payment-method')?.value;
+            document.getElementById('pur-tempo-hint')?.classList.toggle('hidden', method !== 'tempo');
+        }
+
+        function refreshPurchaseSkuOptions() {
+            const dl = document.getElementById('pur-sku-options');
+            if (dl) dl.innerHTML = products.map(p => `<option value="${escapeRackHtml(p.sku)}" label="${escapeRackHtml(p.name)}"></option>`).join('');
+        }
+
+        function addPurchaseItemRow(sku = '', qty = 1, unitCost = 0) {
+            const wrap = document.getElementById('purchase-items');
+            const row = document.createElement('div');
+            row.className = 'grid grid-cols-12 gap-2 pur-item-row';
+            row.innerHTML = `
+                <input required list="pur-sku-options" placeholder="SKU" value="${escapeRackHtml(sku)}" class="pur-sku col-span-5 sm:col-span-4 px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500">
+                <input required type="number" min="1" step="1" placeholder="Qty" value="${qty}" class="pur-qty col-span-2 px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl">
+                <input required type="number" min="0" step="1" placeholder="Harga satuan" value="${unitCost || ''}" class="pur-cost col-span-3 sm:col-span-4 px-3 py-2 text-sm font-mono border border-slate-300 rounded-xl">
+                <button type="button" onclick="this.closest('.pur-item-row').remove()" aria-label="Hapus baris" class="col-span-2 sm:col-span-2 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs font-bold">Hapus</button>`;
+            wrap.appendChild(row);
+        }
+
+        function openPurchaseModal() {
+            document.getElementById('purchase-form').reset();
+            pendingPurchaseFiles = [];
+            renderPurchaseFileList();
+            document.getElementById('purchase-items').innerHTML = '';
+            refreshPurchaseSkuOptions();
+            addPurchaseItemRow();
+            document.getElementById('pur-purchase-date').value = new Date().toISOString().slice(0, 10);
+            toggleTempoHint();
+            document.getElementById('purchase-modal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closePurchaseModal() {
+            document.getElementById('purchase-modal').classList.add('hidden');
+        }
+
+        function renderPurchaseFileList() {
+            const ul = document.getElementById('pur-file-list');
+            if (ul) ul.innerHTML = pendingPurchaseFiles.map((f, i) => `<li class="flex justify-between gap-2 bg-white border border-slate-200 rounded-lg px-2.5 py-1.5"><span class="truncate">${escapeRackHtml(f.fileName)} (${Math.max(1, Math.round(f.fileSizeBytes / 1024))} KB)</span><button type="button" onclick="removePurchaseFile(${i})" class="font-bold text-rose-600 flex-shrink-0">Hapus</button></li>`).join('');
+        }
+
+        function removePurchaseFile(index) {
+            pendingPurchaseFiles.splice(index, 1);
+            renderPurchaseFileList();
+        }
+
+        async function handlePurchaseFiles(fileList) {
+            const allowed = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+            for (const file of Array.from(fileList || [])) {
+                if (!allowed.includes(file.type)) { showToast(`File "${file.name}" tidak diizinkan. Gunakan JPG, PNG, WebP, atau PDF.`, 'error'); continue; }
+                if (file.size > 5 * 1024 * 1024) { showToast(`File "${file.name}" melebihi 5 MB.`, 'error'); continue; }
+                const dataBase64 = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(String(reader.result || '').split(',')[1] || '');
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+                pendingPurchaseFiles.push({ fileName: file.name, mimeType: file.type, fileSizeBytes: file.size, dataBase64 });
+            }
+            renderPurchaseFileList();
+        }
+
+        async function handleSavePurchase(event) {
+            event.preventDefault();
+            const items = [...document.querySelectorAll('.pur-item-row')].map(row => ({
+                product_sku: row.querySelector('.pur-sku').value.trim(),
+                qty_units: Number(row.querySelector('.pur-qty').value),
+                unit_cost: Number(row.querySelector('.pur-cost').value)
+            })).filter(i => i.product_sku);
+            if (!items.length) { showToast('Tambahkan minimal satu baris barang.', 'error'); return; }
+            const paidRaw = document.getElementById('pur-paid').value;
+            const payload = {
+                supplier_name: document.getElementById('pur-supplier').value.trim(),
+                receipt_number: document.getElementById('pur-receipt-number').value.trim() || undefined,
+                purchase_date: document.getElementById('pur-purchase-date').value,
+                payment_method: document.getElementById('pur-payment-method').value,
+                payment_reference: document.getElementById('pur-payment-reference').value.trim(),
+                payment_date: document.getElementById('pur-payment-date').value,
+                discount_amount: Number(document.getElementById('pur-discount').value) || 0,
+                tax_amount: Number(document.getElementById('pur-tax').value) || 0,
+                shipping_amount: Number(document.getElementById('pur-shipping').value) || 0,
+                paid_amount: paidRaw === '' ? undefined : Number(paidRaw),
+                notes: document.getElementById('pur-notes').value.trim(),
+                apply_to_warehouse_stock: document.getElementById('pur-apply-stock').checked,
+                items
+            };
+            const idempotencyKey = 'pur-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+            try {
+                const res = await fetch('/api/purchases', {
+                    method: 'POST', credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || 'Status ' + res.status);
+                const purchase = data.purchase;
+                for (const file of pendingPurchaseFiles) {
+                    const up = await fetch(`/api/purchases/${encodeURIComponent(purchase.id)}/attachments`, {
+                        method: 'POST', credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(file)
+                    });
+                    if (!up.ok) {
+                        const err = await up.json().catch(() => ({}));
+                        throw new Error(`Bukti tersimpan (${purchase.receiptNumber}), tetapi lampiran "${file.fileName}" gagal: ${err.error || up.status}`);
+                    }
+                }
+                closePurchaseModal();
+                showToast(`Bukti pembelian ${purchase.receiptNumber} disimpan.`, 'success');
+                await syncFromBackendCatalog();
+                loadPurchases();
+            } catch (e) {
+                showToast(e.message || 'Gagal menyimpan bukti pembelian.', 'error');
+            }
+        }
+
         // Initialize on Window Load
         window.onload = async function() {
             products = products.map(withWeatherDefaults);
             restoreProducts();
             loadWeatherStatus();
+            loadPurchases();
+            const dropzone = document.getElementById('pur-dropzone');
+            if (dropzone) {
+                ['dragenter', 'dragover'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add('border-agri-500', 'bg-agri-50'); }));
+                ['dragleave', 'drop'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove('border-agri-500', 'bg-agri-50'); }));
+                dropzone.addEventListener('drop', e => handlePurchaseFiles(e.dataTransfer?.files));
+            }
             await syncFromBackendCatalog();
             if (isRackAdmin) await loadRackSettings();
             lucide.createIcons();

@@ -221,3 +221,13 @@ Test mencakup cuaca normal, hujan tinggi, kelembapan tinggi, suhu tinggi, cap ra
 - Mode `live` mengubah batas notifikasi rak di halaman Gudang. Jalankan `dry_run` minimal satu siklus cron penuh sebelum beralih.
 - Cron 4 jam membutuhkan cache TTL 3 sampai 6 jam di atas; refresh manual owner selalu mengambil data baru.
 - Field katalog baru dikirim ke `GET /api/catalog`. Field tersebut bukan rahasia, tetapi periksa kembali bila di masa depan ada field sensitif yang ditambahkan ke objek produk yang sama.
+
+### Bukti Pembelian Stok (Modul Gudang)
+
+Setiap pembelian stok dapat dicatat sebagai bukti pembelian dengan rincian barang masuk, informasi pembayaran, lampiran bukti bayar, dan jejak audit verifikasi di halaman Gudang, menu **Bukti Pembelian**.
+
+- Tabel additive di Durable Object SQLite: `purchase_receipts` (transaksi, status `draft|pending_verification|verified|rejected|missing_proof`, `stock_applied_at`, kolom `idempotency_key` unik), `purchase_receipt_items` (SKU, qty, harga satuan, total baris), dan `purchase_receipt_attachments` (metadata berkas plus data berkas sebagai BLOB di SQLite agar tidak perlu bucket eksternal). Migrasi berjalan otomatis saat worker pertama kali dibangun setelah deploy, tanpa mengubah data katalog lama.
+- Endpoint terproteksi: `GET /api/purchases` dan `GET /api/purchases/:id` (owner/warehouse, dengan filter pencarian, tanggal, metode bayar, status, dan ringkasan KPI), `POST /api/purchases` (header `Idempotency-Key` mencegah stok ganda; opsi `apply_to_warehouse_stock` menambahkan stok gudang berdasarkan SKU), `POST /api/purchases/:id/attachments` (JPG/PNG/WebP/PDF, maks 5 MB, dikirim sebagai JSON base64), `GET /api/purchases/:id/attachments/:attachmentId` untuk pratinjau/unduh, serta `POST /api/purchases/:id/verify` dan `POST /api/purchases/:id/reject` khusus owner.
+- Total (baris, subtotal, total) selalu dihitung ulang di server oleh `purchase-receipts.js`. Bila stok diterapkan, metode bukan `tempo`, dan belum ada lampiran, status menjadi `missing_proof`; lampiran pertama menaikkannya ke `pending_verification`. Transaksi `verified` bersifat immutable: nominal, SKU, dan lampiran tidak dapat diubah lagi.
+- Bila nanti volume lampiran besar, data berkas dapat dipindahkan ke R2: isi `file_key` dengan kunci objek R2 dan baca dari bucket pada endpoint unduhan. Binding R2 belum dikonfigurasi di project ini, dan tidak ada kredensial yang disimpan di kode.
+- Test: `node --test test/purchase-receipts.test.mjs` (perhitungan total, validasi item, `missing_proof`, immutability, validasi lampiran/MIME/ukuran, kontrak idempotency, dan penegasan RBAC owner pada endpoint verifikasi di `worker.js`).

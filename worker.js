@@ -16,6 +16,17 @@ import {
   weatherMode,
   DEFAULT_MAX_WEATHER_MULTIPLIER,
 } from "./weather-safety-stock.js";
+import {
+  computePurchaseTotals,
+  determineInitialStatus,
+  normalizePaymentMethod,
+  normalizePurchaseStatus,
+  statusAfterAttachment,
+  assertPurchaseMutable,
+  assertCanVerify,
+  validateAttachment,
+  MAX_ATTACHMENT_BYTES,
+} from "./purchase-receipts.js";
 
 const COOKIE_NAME = "sa_session";
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 jam
@@ -777,6 +788,79 @@ export class AuthStore extends DurableObject {
       this.ctx.storage.sql.exec(`
         CREATE INDEX IF NOT EXISTS idx_safety_adjustments_product
         ON safety_stock_adjustments(product_id, created_at DESC)
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS purchase_receipts (
+          id TEXT PRIMARY KEY,
+          receipt_number TEXT NOT NULL UNIQUE,
+          supplier_name TEXT NOT NULL DEFAULT '',
+          purchase_date TEXT NOT NULL DEFAULT '',
+          payment_method TEXT NOT NULL DEFAULT 'transfer',
+          payment_reference TEXT NOT NULL DEFAULT '',
+          payment_date TEXT NOT NULL DEFAULT '',
+          subtotal_amount INTEGER NOT NULL DEFAULT 0,
+          discount_amount INTEGER NOT NULL DEFAULT 0,
+          tax_amount INTEGER NOT NULL DEFAULT 0,
+          shipping_amount INTEGER NOT NULL DEFAULT 0,
+          total_amount INTEGER NOT NULL DEFAULT 0,
+          paid_amount INTEGER NOT NULL DEFAULT 0,
+          status TEXT NOT NULL DEFAULT 'pending_verification',
+          notes TEXT NOT NULL DEFAULT '',
+          rejection_reason TEXT NOT NULL DEFAULT '',
+          created_by TEXT NOT NULL DEFAULT '',
+          created_by_name TEXT NOT NULL DEFAULT '',
+          verified_by TEXT NOT NULL DEFAULT '',
+          verified_by_name TEXT NOT NULL DEFAULT '',
+          verified_at INTEGER,
+          stock_applied_at INTEGER,
+          idempotency_key TEXT,
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_purchase_receipts_idempotency
+        ON purchase_receipts(idempotency_key) WHERE idempotency_key IS NOT NULL AND idempotency_key <> ''
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE INDEX IF NOT EXISTS idx_purchase_receipts_status_date
+        ON purchase_receipts(status, purchase_date DESC, created_at DESC)
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS purchase_receipt_items (
+          id TEXT PRIMARY KEY,
+          receipt_id TEXT NOT NULL,
+          product_sku TEXT NOT NULL DEFAULT '',
+          product_name TEXT NOT NULL DEFAULT '',
+          qty_units INTEGER NOT NULL DEFAULT 0,
+          unit_cost INTEGER NOT NULL DEFAULT 0,
+          line_total INTEGER NOT NULL DEFAULT 0,
+          stock_ledger_id TEXT,
+          FOREIGN KEY (receipt_id) REFERENCES purchase_receipts(id)
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE INDEX IF NOT EXISTS idx_purchase_items_receipt
+        ON purchase_receipt_items(receipt_id)
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS purchase_receipt_attachments (
+          id TEXT PRIMARY KEY,
+          receipt_id TEXT NOT NULL,
+          file_key TEXT NOT NULL DEFAULT '',
+          file_name TEXT NOT NULL DEFAULT '',
+          mime_type TEXT NOT NULL DEFAULT '',
+          file_size_bytes INTEGER NOT NULL DEFAULT 0,
+          file_data BLOB,
+          uploaded_by TEXT NOT NULL DEFAULT '',
+          uploaded_by_name TEXT NOT NULL DEFAULT '',
+          uploaded_at INTEGER NOT NULL,
+          FOREIGN KEY (receipt_id) REFERENCES purchase_receipts(id)
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE INDEX IF NOT EXISTS idx_purchase_attachments_receipt
+        ON purchase_receipt_attachments(receipt_id, uploaded_at DESC)
       `);
       this.ctx.storage.sql.exec(`
         CREATE TABLE IF NOT EXISTS shop_orders (
@@ -1684,6 +1768,385 @@ export class AuthStore extends DurableObject {
     }
 
     return { mode, weather: weatherRow, stale, fetched, error, adjusted, products: savedProducts };
+  }
+
+  purchaseFromRow(row, includeItems = false) {
+    if (!row) return null;
+    const base = {
+      id: row.id,
+      receiptNumber: row.receipt_number,
+      receipt_number: row.receipt_number,
+      supplierName: row.supplier_name || "",
+      supplier_name: row.supplier_name || "",
+      purchaseDate: row.purchase_date || "",
+      purchase_date: row.purchase_date || "",
+      paymentMethod: row.payment_method || "transfer",
+      payment_method: row.payment_method || "transfer",
+      paymentReference: row.payment_reference || "",
+      payment_reference: row.payment_reference || "",
+      paymentDate: row.payment_date || "",
+      payment_date: row.payment_date || "",
+      subtotalAmount: Number(row.subtotal_amount) || 0,
+      subtotal_amount: Number(row.subtotal_amount) || 0,
+      discountAmount: Number(row.discount_amount) || 0,
+      discount_amount: Number(row.discount_amount) || 0,
+      taxAmount: Number(row.tax_amount) || 0,
+      tax_amount: Number(row.tax_amount) || 0,
+      shippingAmount: Number(row.shipping_amount) || 0,
+      shipping_amount: Number(row.shipping_amount) || 0,
+      totalAmount: Number(row.total_amount) || 0,
+      total_amount: Number(row.total_amount) || 0,
+      paidAmount: Number(row.paid_amount) || 0,
+      paid_amount: Number(row.paid_amount) || 0,
+      status: row.status || "draft",
+      notes: row.notes || "",
+      rejectionReason: row.rejection_reason || "",
+      rejection_reason: row.rejection_reason || "",
+      createdBy: row.created_by || "",
+      created_by: row.created_by || "",
+      createdByName: row.created_by_name || "",
+      created_by_name: row.created_by_name || "",
+      verifiedBy: row.verified_by || "",
+      verified_by: row.verified_by || "",
+      verifiedByName: row.verified_by_name || "",
+      verified_by_name: row.verified_by_name || "",
+      verifiedAt: row.verified_at ? new Date(row.verified_at).toISOString() : null,
+      verified_at: row.verified_at || null,
+      stockAppliedAt: row.stock_applied_at ? new Date(row.stock_applied_at).toISOString() : null,
+      stock_applied_at: row.stock_applied_at || null,
+      stockApplied: Boolean(row.stock_applied_at),
+      createdAt: new Date(row.created_at).toISOString(),
+      created_at: row.created_at,
+      updatedAt: new Date(row.updated_at).toISOString(),
+      updated_at: row.updated_at,
+    };
+    if (!includeItems) return base;
+    const items = this.ctx.storage.sql
+      .exec("SELECT * FROM purchase_receipt_items WHERE receipt_id = ? ORDER BY rowid ASC", row.id)
+      .toArray()
+      .map((item) => ({
+        id: item.id,
+        productSku: item.product_sku,
+        product_sku: item.product_sku,
+        productName: item.product_name,
+        product_name: item.product_name,
+        qtyUnits: Number(item.qty_units) || 0,
+        qty_units: Number(item.qty_units) || 0,
+        unitCost: Number(item.unit_cost) || 0,
+        unit_cost: Number(item.unit_cost) || 0,
+        lineTotal: Number(item.line_total) || 0,
+        line_total: Number(item.line_total) || 0,
+        stockLedgerId: item.stock_ledger_id || null,
+        stock_ledger_id: item.stock_ledger_id || null,
+      }));
+    const attachments = this.ctx.storage.sql
+      .exec("SELECT id, receipt_id, file_key, file_name, mime_type, file_size_bytes, uploaded_by, uploaded_by_name, uploaded_at FROM purchase_receipt_attachments WHERE receipt_id = ? ORDER BY uploaded_at DESC", row.id)
+      .toArray()
+      .map((att) => ({
+        id: att.id,
+        receiptId: att.receipt_id,
+        receipt_id: att.receipt_id,
+        fileKey: att.file_key,
+        file_key: att.file_key,
+        fileName: att.file_name,
+        file_name: att.file_name,
+        mimeType: att.mime_type,
+        mime_type: att.mime_type,
+        fileSizeBytes: Number(att.file_size_bytes) || 0,
+        file_size_bytes: Number(att.file_size_bytes) || 0,
+        uploadedBy: att.uploaded_by || "",
+        uploaded_by: att.uploaded_by || "",
+        uploadedByName: att.uploaded_by_name || "",
+        uploaded_by_name: att.uploaded_by_name || "",
+        uploadedAt: new Date(att.uploaded_at).toISOString(),
+        uploaded_at: att.uploaded_at,
+        downloadUrl: `/api/purchases/${row.id}/attachments/${att.id}`,
+        url: `/api/purchases/${row.id}/attachments/${att.id}`,
+      }));
+    const audit = [
+      { action: "created", by: base.createdByName || base.createdBy, byId: base.createdBy, at: base.createdAt, createdAt: base.createdAt },
+    ];
+    if (base.stockAppliedAt) audit.push({ action: "stock_applied", by: base.createdByName || base.createdBy, byId: base.createdBy, at: base.stockAppliedAt });
+    attachments.slice().reverse().forEach((att) => audit.push({ action: "attachment_uploaded", by: att.uploadedByName || att.uploadedBy, byId: att.uploadedBy, at: att.uploadedAt, fileName: att.fileName }));
+    if (base.verifiedAt) audit.push({ action: base.status === "rejected" ? "rejected" : "verified", by: base.verifiedByName || base.verifiedBy, byId: base.verifiedBy, at: base.verifiedAt, reason: base.rejectionReason });
+    return { ...base, items, attachments, audit };
+  }
+
+  findPurchaseByIdempotency(key) {
+    if (!key) return null;
+    const row = this.ctx.storage.sql
+      .exec("SELECT * FROM purchase_receipts WHERE idempotency_key = ? LIMIT 1", String(key).slice(0, 200))
+      .toArray()[0];
+    return row ? this.purchaseFromRow(row, true) : null;
+  }
+
+  nextPurchaseReceiptNumber(now = Date.now()) {
+    const d = new Date(now);
+    const prefix = `PB-${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}-`;
+    const row = this.ctx.storage.sql
+      .exec("SELECT COUNT(*) AS n FROM purchase_receipts WHERE receipt_number LIKE ?", `${prefix}%`)
+      .toArray()[0];
+    return `${prefix}${String((Number(row?.n) || 0) + 1).padStart(4, "0")}`;
+  }
+
+  listPurchases({ q = "", from = "", to = "", paymentMethod = "", status = "", page = 1, limit = 25 } = {}) {
+    const where = [];
+    const params = [];
+    if (from) { where.push("purchase_date >= ?"); params.push(from); }
+    if (to) { where.push("purchase_date <= ?"); params.push(to); }
+    if (paymentMethod) { where.push("payment_method = ?"); params.push(paymentMethod); }
+    if (status) { where.push("status = ?"); params.push(status); }
+    const needle = String(q || "").trim().toLowerCase();
+    if (needle) {
+      where.push("(LOWER(receipt_number) LIKE ? OR LOWER(supplier_name) LIKE ? OR EXISTS (SELECT 1 FROM purchase_receipt_items i WHERE i.receipt_id = purchase_receipts.id AND (LOWER(i.product_sku) LIKE ? OR LOWER(i.product_name) LIKE ?)))");
+      const like = `%${needle}%`;
+      params.push(like, like, like, like);
+    }
+    const whereSql = where.length ? ` WHERE ${where.join(" AND ")}` : "";
+    const totalRow = this.ctx.storage.sql
+      .exec(`SELECT COUNT(*) AS n FROM purchase_receipts${whereSql}`, ...params)
+      .toArray()[0];
+    const total = Number(totalRow?.n) || 0;
+    const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limit) || 25)));
+    const safePage = Math.max(1, Math.floor(Number(page) || 1));
+    const rows = this.ctx.storage.sql
+      .exec(`SELECT * FROM purchase_receipts${whereSql} ORDER BY created_at DESC LIMIT ? OFFSET ?`, ...params, safeLimit, (safePage - 1) * safeLimit)
+      .toArray();
+    const pages = Math.max(1, Math.ceil(total / safeLimit));
+
+    const monthStart = new Date();
+    monthStart.setUTCDate(1);
+    monthStart.setUTCHours(0, 0, 0, 0);
+    const monthTotal = this.ctx.storage.sql
+      .exec("SELECT COALESCE(SUM(total_amount), 0) AS v, COUNT(*) AS n FROM purchase_receipts WHERE created_at >= ?", monthStart.getTime())
+      .toArray()[0];
+    const verified = this.ctx.storage.sql
+      .exec("SELECT COUNT(*) AS n FROM purchase_receipts WHERE status = 'verified' AND created_at >= ?", monthStart.getTime())
+      .toArray()[0];
+    const pending = this.ctx.storage.sql
+      .exec("SELECT COUNT(*) AS n FROM purchase_receipts WHERE status IN ('pending_verification', 'missing_proof')")
+      .toArray()[0];
+    const paid = this.ctx.storage.sql
+      .exec("SELECT COALESCE(SUM(paid_amount), 0) AS v FROM purchase_receipts WHERE created_at >= ?", monthStart.getTime())
+      .toArray()[0];
+
+    return {
+      purchases: rows.map((row) => this.purchaseFromRow(row, false)),
+      total,
+      pages,
+      page: safePage,
+      summary: {
+        monthTotalAmount: Number(monthTotal?.v) || 0,
+        monthTotal: Number(monthTotal?.v) || 0,
+        monthCount: Number(monthTotal?.n) || 0,
+        verifiedCount: Number(verified?.n) || 0,
+        pendingCount: Number(pending?.n) || 0,
+        pendingOrMissingCount: Number(pending?.n) || 0,
+        totalPaidAmount: Number(paid?.v) || 0,
+        totalPaid: Number(paid?.v) || 0,
+      },
+    };
+  }
+
+  getPurchase(id) {
+    const row = this.ctx.storage.sql
+      .exec("SELECT * FROM purchase_receipts WHERE id = ? LIMIT 1", String(id))
+      .toArray()[0];
+    return row ? this.purchaseFromRow(row, true) : null;
+  }
+
+  async createPurchase(user, input = {}, idempotencyKey = "") {
+    const key = cleanText(idempotencyKey || input.idempotencyKey || "", 200);
+    if (key) {
+      const existing = this.findPurchaseByIdempotency(key);
+      if (existing) return { ok: true, purchase: existing, duplicate: true };
+    }
+
+    const paymentMethod = normalizePaymentMethod(input.payment_method ?? input.paymentMethod);
+    if (!paymentMethod) return { ok: false, error: "Metode pembayaran tidak valid." };
+    const requestedStatus = normalizePurchaseStatus(input.status);
+    if (input.status && !requestedStatus) return { ok: false, error: "Status verifikasi tidak valid." };
+
+    const totals = computePurchaseTotals(input);
+    if (!totals.ok) return { ok: false, error: totals.error };
+
+    const applyToStock = input.apply_to_warehouse_stock === true || input.applyToWarehouseStock === true;
+    const { products } = await this.getCatalog();
+    const bySku = new Map(products.map((p) => [String(p.sku || "").toLowerCase(), p]));
+    if (applyToStock) {
+      const missing = totals.items.filter((item) => !bySku.has(item.product_sku.toLowerCase()));
+      if (missing.length) {
+        return { ok: false, error: `SKU tidak ditemukan di katalog: ${missing.map((i) => i.product_sku).join(", ")}` };
+      }
+    }
+
+    const now = Date.now();
+    const id = crypto.randomUUID();
+    const receiptNumber = cleanText(input.receipt_number ?? input.receiptNumber ?? "", 80) || this.nextPurchaseReceiptNumber(now);
+    const dupNumber = this.ctx.storage.sql
+      .exec("SELECT id FROM purchase_receipts WHERE receipt_number = ? LIMIT 1", receiptNumber)
+      .toArray()[0];
+    if (dupNumber) return { ok: false, error: `Nomor bukti ${receiptNumber} sudah digunakan.` };
+
+    const paidRaw = input.paid_amount ?? input.paidAmount;
+    const paidAmount = paidRaw === undefined || paidRaw === null || paidRaw === ""
+      ? (paymentMethod === "tempo" ? 0 : totals.totalAmount)
+      : Math.max(0, Math.round(Number(paidRaw) || 0));
+    const status = determineInitialStatus({
+      paymentMethod,
+      applyToWarehouseStock: applyToStock,
+      attachmentCount: 0,
+      requestedStatus,
+    });
+
+    this.ctx.storage.sql.exec(
+      `INSERT INTO purchase_receipts
+       (id, receipt_number, supplier_name, purchase_date, payment_method, payment_reference, payment_date,
+        subtotal_amount, discount_amount, tax_amount, shipping_amount, total_amount, paid_amount,
+        status, notes, created_by, created_by_name, stock_applied_at, idempotency_key, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      id,
+      receiptNumber,
+      cleanText(input.supplier_name ?? input.supplierName ?? "", 160),
+      cleanText(input.purchase_date ?? input.purchaseDate ?? new Date(now).toISOString().slice(0, 10), 20),
+      paymentMethod,
+      cleanText(input.payment_reference ?? input.paymentReference ?? "", 160),
+      cleanText(input.payment_date ?? input.paymentDate ?? "", 20),
+      totals.subtotalAmount,
+      totals.discountAmount,
+      totals.taxAmount,
+      totals.shippingAmount,
+      totals.totalAmount,
+      paidAmount,
+      status,
+      cleanText(input.notes ?? "", 1000),
+      String(user?.id || ""),
+      cleanText(user?.name || "", 160),
+      applyToStock ? now : null,
+      key || null,
+      now,
+      now,
+    );
+
+    for (const item of totals.items) {
+      const itemId = crypto.randomUUID();
+      this.ctx.storage.sql.exec(
+        "INSERT INTO purchase_receipt_items (id, receipt_id, product_sku, product_name, qty_units, unit_cost, line_total, stock_ledger_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        itemId,
+        id,
+        item.product_sku,
+        item.product_name,
+        item.qty_units,
+        item.unit_cost,
+        item.line_total,
+        applyToStock ? id : null,
+      );
+    }
+
+    if (applyToStock) {
+      const qtyBySku = new Map();
+      totals.items.forEach((item) => {
+        const keySku = item.product_sku.toLowerCase();
+        qtyBySku.set(keySku, (qtyBySku.get(keySku) || 0) + item.qty_units);
+      });
+      const updated = products.map((product) => {
+        const add = qtyBySku.get(String(product.sku || "").toLowerCase()) || 0;
+        return add ? { ...product, stock: Math.max(0, Number(product.stock) || 0) + add } : product;
+      });
+      const saved = await this.setCatalog(updated);
+      if (!saved.ok) return { ok: false, error: saved.error || "Gagal menerapkan stok gudang." };
+    }
+
+    return { ok: true, purchase: this.getPurchase(id), duplicate: false };
+  }
+
+  addPurchaseAttachment(user, receiptId, input = {}) {
+    const receiptRow = this.ctx.storage.sql
+      .exec("SELECT * FROM purchase_receipts WHERE id = ? LIMIT 1", String(receiptId))
+      .toArray()[0];
+    if (!receiptRow) return { ok: false, error: "Bukti pembelian tidak ditemukan.", statusCode: 404 };
+    const mutable = assertPurchaseMutable({ status: receiptRow.status });
+    if (!mutable.ok) return { ok: false, error: mutable.error, statusCode: 409 };
+
+    const dataBase64 = String(input.dataBase64 ?? input.data_base64 ?? input.data ?? "");
+    const check = validateAttachment({
+      mimeType: input.mime_type ?? input.mimeType,
+      fileSizeBytes: input.file_size_bytes ?? input.fileSizeBytes,
+      dataBase64,
+    });
+    if (!check.ok) return { ok: false, error: check.error, statusCode: 400 };
+    if (!dataBase64) return { ok: false, error: "Isi file lampiran wajib ada.", statusCode: 400 };
+
+    const now = Date.now();
+    const id = crypto.randomUUID();
+    const fileName = cleanText(input.file_name ?? input.fileName ?? "bukti", 200) || "bukti";
+    let bytes;
+    try {
+      const binary = atob(dataBase64.replace(/^data:[^,]+,/, ""));
+      bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+    } catch {
+      return { ok: false, error: "Data file tidak valid (base64).", statusCode: 400 };
+    }
+    if (bytes.length > MAX_ATTACHMENT_BYTES) return { ok: false, error: "Ukuran file melebihi batas 5 MB.", statusCode: 400 };
+
+    this.ctx.storage.sql.exec(
+      "INSERT INTO purchase_receipt_attachments (id, receipt_id, file_key, file_name, mime_type, file_size_bytes, file_data, uploaded_by, uploaded_by_name, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      id,
+      receiptRow.id,
+      id,
+      fileName,
+      check.mimeType,
+      bytes.length,
+      bytes,
+      String(user?.id || ""),
+      cleanText(user?.name || "", 160),
+      now,
+    );
+
+    const nextStatus = statusAfterAttachment(receiptRow.status);
+    this.ctx.storage.sql.exec(
+      "UPDATE purchase_receipts SET status = ?, updated_at = ? WHERE id = ?",
+      nextStatus, now, receiptRow.id,
+    );
+    return { ok: true, attachmentId: id, purchase: this.getPurchase(receiptRow.id) };
+  }
+
+  getPurchaseAttachment(receiptId, attachmentId) {
+    const row = this.ctx.storage.sql
+      .exec("SELECT * FROM purchase_receipt_attachments WHERE id = ? AND receipt_id = ? LIMIT 1", String(attachmentId), String(receiptId))
+      .toArray()[0];
+    return row || null;
+  }
+
+  verifyPurchase(user, receiptId, { reject = false, reason = "" } = {}) {
+    const row = this.ctx.storage.sql
+      .exec("SELECT * FROM purchase_receipts WHERE id = ? LIMIT 1", String(receiptId))
+      .toArray()[0];
+    if (!row) return { ok: false, error: "Bukti pembelian tidak ditemukan.", statusCode: 404 };
+    const now = Date.now();
+
+    if (reject) {
+      const text = cleanText(reason, 500);
+      if (!text) return { ok: false, error: "Alasan penolakan wajib diisi.", statusCode: 400 };
+      if (row.status === "verified") return { ok: false, error: "Transaksi sudah terverifikasi dan tidak dapat ditolak.", statusCode: 409 };
+      this.ctx.storage.sql.exec(
+        "UPDATE purchase_receipts SET status = 'rejected', rejection_reason = ?, verified_by = ?, verified_by_name = ?, verified_at = ?, updated_at = ? WHERE id = ?",
+        text, String(user?.id || ""), cleanText(user?.name || "", 160), now, now, row.id,
+      );
+      return { ok: true, purchase: this.getPurchase(row.id) };
+    }
+
+    const countRow = this.ctx.storage.sql
+      .exec("SELECT COUNT(*) AS n FROM purchase_receipt_attachments WHERE receipt_id = ?", row.id)
+      .toArray()[0];
+    const can = assertCanVerify({ status: row.status, payment_method: row.payment_method }, Number(countRow?.n) || 0);
+    if (!can.ok) return { ok: false, error: can.error, statusCode: 409 };
+    this.ctx.storage.sql.exec(
+      "UPDATE purchase_receipts SET status = 'verified', rejection_reason = '', verified_by = ?, verified_by_name = ?, verified_at = ?, updated_at = ? WHERE id = ?",
+      String(user?.id || ""), cleanText(user?.name || "", 160), now, now, row.id,
+    );
+    return { ok: true, purchase: this.getPurchase(row.id) };
   }
 
   orderFromRow(row) {
@@ -3676,6 +4139,84 @@ async function handleApi(request, env, url) {
       error: result.error || null,
       adjusted: result.adjusted,
     });
+  }
+
+  const purchaseDetailMatch = path.match(/^\/api\/purchases\/([^/]+)$/);
+  const purchaseAttachmentMatch = path.match(/^\/api\/purchases\/([^/]+)\/attachments(?:\/([^/]+))?$/);
+  const purchaseActionMatch = path.match(/^\/api\/purchases\/([^/]+)\/(verify|reject)$/);
+
+  if (path === "/api/purchases" && method === "GET") {
+    const { response } = await requireRole(request, env, ["owner", "warehouse"]);
+    if (response) return response;
+    const result = store.listPurchases({
+      q: url.searchParams.get("q") || "",
+      from: cleanText(url.searchParams.get("from") || "", 20),
+      to: cleanText(url.searchParams.get("to") || "", 20),
+      paymentMethod: cleanText(url.searchParams.get("paymentMethod") || url.searchParams.get("payment_method") || "", 20),
+      status: cleanText(url.searchParams.get("status") || "", 30),
+      page: Number(url.searchParams.get("page")) || 1,
+      limit: Number(url.searchParams.get("limit")) || 25,
+    });
+    return json(result);
+  }
+
+  if (path === "/api/purchases" && method === "POST") {
+    const { user, response } = await requireRole(request, env, ["owner", "warehouse"]);
+    if (response) return response;
+    const body = await readJson(request);
+    const idempotencyKey = cleanText(request.headers.get("Idempotency-Key") || request.headers.get("idempotency-key") || "", 200);
+    const result = await store.createPurchase(user, body || {}, idempotencyKey);
+    if (!result.ok) return json({ error: result.error }, 400);
+    await store.log(user, result.duplicate ? "PURCHASE_CREATE_DUPLICATE" : "PURCHASE_CREATE", `${result.purchase.receiptNumber} ${result.purchase.status}`);
+    return json({ ok: true, purchase: result.purchase, duplicate: Boolean(result.duplicate) }, result.duplicate ? 200 : 201);
+  }
+
+  if (purchaseDetailMatch && method === "GET") {
+    const { response } = await requireRole(request, env, ["owner", "warehouse"]);
+    if (response) return response;
+    const purchase = store.getPurchase(decodeURIComponent(purchaseDetailMatch[1]));
+    if (!purchase) return json({ error: "Bukti pembelian tidak ditemukan." }, 404);
+    return json({ purchase });
+  }
+
+  if (purchaseAttachmentMatch && method === "GET" && purchaseAttachmentMatch[2]) {
+    const { response } = await requireRole(request, env, ["owner", "warehouse"]);
+    if (response) return response;
+    const row = store.getPurchaseAttachment(decodeURIComponent(purchaseAttachmentMatch[1]), decodeURIComponent(purchaseAttachmentMatch[2]));
+    if (!row) return json({ error: "Lampiran tidak ditemukan." }, 404);
+    const data = row.file_data instanceof Uint8Array ? row.file_data : new Uint8Array(row.file_data || []);
+    const download = url.searchParams.get("download") === "1";
+    return new Response(data, {
+      headers: {
+        "Content-Type": row.mime_type || "application/octet-stream",
+        "Content-Length": String(data.length),
+        ...(download ? { "Content-Disposition": `attachment; filename="${String(row.file_name || "bukti").replace(/"/g, "")}"` } : {}),
+        "Cache-Control": "private, max-age=60",
+      },
+    });
+  }
+
+  if (purchaseAttachmentMatch && method === "POST" && !purchaseAttachmentMatch[2]) {
+    const { user, response } = await requireRole(request, env, ["owner", "warehouse"]);
+    if (response) return response;
+    const body = await readJson(request);
+    const result = store.addPurchaseAttachment(user, decodeURIComponent(purchaseAttachmentMatch[1]), body || {});
+    if (!result.ok) return json({ error: result.error }, result.statusCode || 400);
+    await store.log(user, "PURCHASE_ATTACHMENT", `${result.purchase.receiptNumber}`);
+    return json({ ok: true, purchase: result.purchase }, 201);
+  }
+
+  if (purchaseActionMatch && method === "POST") {
+    const { user, response } = await requireRole(request, env, ["owner"]);
+    if (response) return response;
+    const body = await readJson(request).catch(() => ({}));
+    const result = store.verifyPurchase(user, decodeURIComponent(purchaseActionMatch[1]), {
+      reject: purchaseActionMatch[2] === "reject",
+      reason: body?.reason || body?.rejection_reason || body?.rejectionReason || "",
+    });
+    if (!result.ok) return json({ error: result.error }, result.statusCode || 400);
+    await store.log(user, purchaseActionMatch[2] === "reject" ? "PURCHASE_REJECT" : "PURCHASE_VERIFY", `${result.purchase.receiptNumber}`);
+    return json({ ok: true, purchase: result.purchase });
   }
 
   if (path === "/api/payment-methods" && method === "GET") {
