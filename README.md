@@ -179,3 +179,45 @@ npx wrangler deploy --name sahabat-ai
 Konfigurasi ada di `wrangler.jsonc` (`main: worker.js`, assets directory `.`, binding `AUTH_STORE`, `ASSETS`, `run_worker_first: true`, custom 404 page). File `.assetsignore` mengecualikan `.git`, `.github`, `node_modules`, `worker.js`, dan konfigurasi deploy dari publik.
 
 Panduan modul ERP selengkapnya: [`page/erp/README.md`](page/erp/README.md).
+
+## Safety Stock Berbasis Cuaca (Modul Gudang)
+
+Fitur ini menyesuaikan batas minimal rak (`effective_min_stock`) dari cuaca harian lokasi toko. Default mode adalah `dry_run`: sistem mencatat simulasi ke `safety_stock_adjustments` dengan `mode=dry_run` tanpa mengubah katalog. Ubah menjadi `live` hanya setelah hasil simulasi diperiksa.
+
+### Variabel lingkungan baru
+
+| Variabel | Default | Keterangan |
+| --- | --- | --- |
+| `WEATHER_SAFETY_STOCK_MODE` | `dry_run` | `off`, `dry_run`, atau `live` |
+| `WEATHER_PROVIDER` | `bmkg` | `bmkg` (utama) atau `openmeteo` |
+| `BMKG_ADM4_CODE` | kosong | Kode wilayah BMKG lokasi toko, wajib untuk provider BMKG |
+| `BMKG_API_KEY` | kosong | Opsional, simpan sebagai secret Worker bila dibutuhkan |
+| `WEATHER_CACHE_TTL_HOURS` | `4` | Cache snapshot di database, dibatasi 3 sampai 6 jam |
+| `WEATHER_FALLBACK_OPEN_METEO` | `false` | Aktifkan hanya bila fallback Open-Meteo diinginkan |
+| `WEATHER_LATITUDE` / `WEATHER_LONGITUDE` | kosong | Wajib bila fallback Open-Meteo aktif |
+
+Atur secret dengan `npx wrangler secret put BMKG_API_KEY`. Cron Trigger di `wrangler.jsonc` berjalan tiap 4 jam dan memanggil sinkronisasi yang sama dengan endpoint `POST /api/weather/refresh` (khusus owner). Status terakhir tersedia di `GET /api/weather/status` (owner/warehouse).
+
+### Migrasi database
+
+Tidak ada langkah manual. Saat Durable Object pertama kali dibangun setelah deploy, Worker menjalankan migrasi additive di SQLite:
+
+- Tabel baru `weather_snapshots` (`location_key`, `rain_mm`, `humidity_pct`, `temp_c`, `source`, `fetched_at`) sebagai cache cuaca.
+- Tabel baru `safety_stock_adjustments` (`product_id`, `old_min_stock`, `new_min_stock`, `multiplier`, `reason`, `mode`, `created_at`) sebagai jejak penyesuaian, terpisah antara simulasi dan live.
+- Field produk pada katalog JSON dinormalisasi secara lazy saat dibaca (`getCatalog`): `crop_type` default `umum`, `weather_sensitivity` default `medium`, `base_min_stock` dari batas minimal lama (`shelfMin`/`rackMinStock`), `effective_min_stock` awalnya sama dengan base, `max_weather_multiplier` default `1.6`, `manual_override_min_stock` dan `weather_override_expires_at` null. Data lama tetap terbaca tanpa downtime.
+
+### Menjalankan test
+
+```powershell
+node --test test/weather-safety-stock.test.mjs
+```
+
+Test mencakup cuaca normal, hujan tinggi, kelembapan tinggi, suhu tinggi, cap rak dan pengali, override manual dan kedaluwarsanya, cooldown 24 jam, normalisasi BMKG/Open-Meteo, schema mismatch, dan fallback saat fetch gagal.
+
+### Risiko saat deploy
+
+- Kode `BMKG_ADM4_CODE` harus benar untuk lokasi toko, bila tidak cuaca yang dipakai adalah wilayah lain.
+- Schema publik BMKG dapat berubah. Normalisasi dibuat defensif dan gagal dengan aman memakai snapshot terakhir, tetapi pantau log `WEATHER_REFRESH` setelah deploy pertama.
+- Mode `live` mengubah batas notifikasi rak di halaman Gudang. Jalankan `dry_run` minimal satu siklus cron penuh sebelum beralih.
+- Cron 4 jam membutuhkan cache TTL 3 sampai 6 jam di atas; refresh manual owner selalu mengambil data baru.
+- Field katalog baru dikirim ke `GET /api/catalog`. Field tersebut bukan rahasia, tetapi periksa kembali bila di masa depan ada field sensitif yang ditambahkan ke objek produk yang sama.

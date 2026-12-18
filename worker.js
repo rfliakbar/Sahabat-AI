@@ -7,6 +7,15 @@
  */
 
 import { DurableObject } from "cloudflare:workers";
+import {
+  calculateWeatherSafetyStock,
+  fetchWeatherSnapshot,
+  normalizeCropType,
+  normalizeSensitivity,
+  weatherCacheTtlMs,
+  weatherMode,
+  DEFAULT_MAX_WEATHER_MULTIPLIER,
+} from "./weather-safety-stock.js";
 
 const COOKIE_NAME = "sa_session";
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 jam
@@ -583,8 +592,87 @@ function allowedRolesFor(pathname) {
   return null;
 }
 
+const nullableIntText = (value) => {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+};
+
+/**
+ * Normalisasi field cuaca per produk.
+ * Data lama tanpa field ini memakai default aman:
+ * crop_type umum, base_min_stock dari batas minimal lama, effective = base.
+ */
+function normalizeWeatherProductFields(product = {}, old = {}) {
+  const pick = (...keys) => {
+    for (const key of keys) {
+      if (product && product[key] !== undefined) return product[key];
+    }
+    for (const key of keys) {
+      if (old && old[key] !== undefined) return old[key];
+    }
+    return undefined;
+  };
+
+  const legacyBase = old.rackMinStock ?? old.shelfMin ?? old.baseMinStock ?? old.base_min_stock;
+  const baseRaw = pick("baseMinStock", "base_min_stock", "shelfMin", "shelf_min");
+  const baseMinStock = Math.max(0, Math.min(1000000, Math.floor(Number(baseRaw ?? legacyBase) || 0)));
+  const rackRaw = pick("rackCapacity", "rack_capacity", "shelfMax", "shelf_max");
+  const rackCapacity = rackRaw === undefined || rackRaw === null ? null : Math.max(0, Math.floor(Number(rackRaw) || 0));
+  const effectiveRaw = pick("effectiveMinStock", "effective_min_stock");
+  let effectiveMinStock = effectiveRaw === undefined
+    ? baseMinStock
+    : Math.max(0, Math.min(1000000, Math.floor(Number(effectiveRaw) || 0)));
+  if (rackCapacity !== null && rackCapacity > 0) effectiveMinStock = Math.min(effectiveMinStock, rackCapacity);
+
+  const manualRaw = pick("manualOverrideMinStock", "manual_override_min_stock");
+  const maxRaw = Number(pick("maxWeatherMultiplier", "max_weather_multiplier"));
+  const maxWeatherMultiplier = Number.isFinite(maxRaw) && maxRaw > 0
+    ? Math.min(3, Math.max(1, maxRaw))
+    : DEFAULT_MAX_WEATHER_MULTIPLIER;
+
+  return {
+    cropType: normalizeCropType(pick("cropType", "crop_type")),
+    weatherSensitivity: normalizeSensitivity(pick("weatherSensitivity", "weather_sensitivity", "sensitivity")),
+    baseMinStock,
+    effectiveMinStock,
+    rackCapacity,
+    maxWeatherMultiplier,
+    manualOverrideMinStock: manualRaw === null || manualRaw === undefined || manualRaw === ""
+      ? null
+      : Math.max(0, Math.min(1000000, Math.floor(Number(manualRaw) || 0))),
+    weatherOverrideExpiresAt: (() => {
+      const v = pick("weatherOverrideExpiresAt", "weather_override_expires_at");
+      if (v === null || v === undefined || v === "") return null;
+      const d = new Date(v);
+      return Number.isFinite(d.getTime()) ? d.toISOString() : null;
+    })(),
+    weatherMultiplier: nullableIntText(pick("weatherMultiplier", "weather_multiplier")) ?? 1,
+    lastWeatherReason: cleanText(pick("lastWeatherReason", "last_weather_reason") ?? "", 300),
+    lastWeatherAdjustedAt: (() => {
+      const v = pick("lastWeatherAdjustedAt", "last_weather_adjusted_at");
+      if (!v) return null;
+      const d = new Date(v);
+      return Number.isFinite(d.getTime()) ? d.toISOString() : null;
+    })(),
+  };
+}
+
+function weatherFieldsSnake(fields) {
+  return {
+    crop_type: fields.cropType,
+    weather_sensitivity: fields.weatherSensitivity,
+    base_min_stock: fields.baseMinStock,
+    effective_min_stock: fields.effectiveMinStock,
+    max_weather_multiplier: fields.maxWeatherMultiplier,
+    manual_override_min_stock: fields.manualOverrideMinStock,
+    weather_override_expires_at: fields.weatherOverrideExpiresAt,
+  };
+}
+
 function publicProduct(row, catalogUpdatedAt) {
   if (!row) return null;
+  const weather = normalizeWeatherProductFields(row, {});
   return {
     id: row.id,
     sku: row.sku || "",
@@ -597,6 +685,8 @@ function publicProduct(row, catalogUpdatedAt) {
     image: typeof row.image === "string" ? row.image : "",
     active: row.active !== false,
     updatedAt: row.updatedAt || catalogUpdatedAt,
+    ...weather,
+    ...weatherFieldsSnake(weather),
   };
 }
 
@@ -656,6 +746,37 @@ export class AuthStore extends DurableObject {
           data TEXT NOT NULL,
           updated_at INTEGER NOT NULL
         )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS weather_snapshots (
+          id TEXT PRIMARY KEY,
+          location_key TEXT NOT NULL,
+          rain_mm REAL NOT NULL DEFAULT 0,
+          humidity_pct REAL NOT NULL DEFAULT 70,
+          temp_c REAL NOT NULL DEFAULT 28,
+          source TEXT NOT NULL DEFAULT 'bmkg',
+          fetched_at INTEGER NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE INDEX IF NOT EXISTS idx_weather_snapshots_location
+        ON weather_snapshots(location_key, fetched_at DESC)
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE TABLE IF NOT EXISTS safety_stock_adjustments (
+          id TEXT PRIMARY KEY,
+          product_id TEXT NOT NULL,
+          old_min_stock INTEGER NOT NULL DEFAULT 0,
+          new_min_stock INTEGER NOT NULL DEFAULT 0,
+          multiplier REAL NOT NULL DEFAULT 1,
+          reason TEXT NOT NULL DEFAULT '',
+          mode TEXT NOT NULL DEFAULT 'dry_run',
+          created_at INTEGER NOT NULL
+        )
+      `);
+      this.ctx.storage.sql.exec(`
+        CREATE INDEX IF NOT EXISTS idx_safety_adjustments_product
+        ON safety_stock_adjustments(product_id, created_at DESC)
       `);
       this.ctx.storage.sql.exec(`
         CREATE TABLE IF NOT EXISTS shop_orders (
@@ -1292,7 +1413,12 @@ export class AuthStore extends DurableObject {
       .toArray()[0];
     if (row) {
       try {
-        return { products: JSON.parse(row.data), updatedAt: row.updated_at };
+        const parsed = JSON.parse(row.data);
+        const products = (Array.isArray(parsed) ? parsed : []).map((product) => ({
+          ...product,
+          ...normalizeWeatherProductFields(product, product),
+        }));
+        return { products, updatedAt: row.updated_at };
       } catch {
         /* data rusak -> seed ulang */
       }
@@ -1333,6 +1459,7 @@ export class AuthStore extends DurableObject {
         active: p.active !== false,
           rackCategory: cleanText(p.rackCategory === undefined ? old?.rackCategory : p.rackCategory, 100),
           rackMinStock: Number.isFinite(Number(rawMin)) ? Math.max(0, Math.min(1000000, Math.floor(Number(rawMin)))) : 0,
+          ...normalizeWeatherProductFields(p, old || {}),
         updatedAt: Date.now(),
         };
       });
@@ -1342,6 +1469,221 @@ export class AuthStore extends DurableObject {
       Date.now(),
     );
     return { ok: true, products };
+  }
+
+  weatherLocationKey(env = {}) {
+    return cleanText(env.BMKG_ADM4_CODE || env.WEATHER_LOCATION_KEY || "default", 80) || "default";
+  }
+
+  weatherSnapshotFromRow(row) {
+    if (!row) return null;
+    return {
+      id: row.id,
+      locationKey: row.location_key,
+      location_key: row.location_key,
+      rain_mm: Number(row.rain_mm) || 0,
+      humidity_pct: Number(row.humidity_pct) || 0,
+      temp_c: Number(row.temp_c) || 0,
+      source: row.source || "bmkg",
+      fetchedAt: new Date(row.fetched_at).toISOString(),
+      fetched_at: row.fetched_at,
+    };
+  }
+
+  latestWeatherSnapshot(locationKey) {
+    const row = this.ctx.storage.sql
+      .exec("SELECT * FROM weather_snapshots WHERE location_key = ? ORDER BY fetched_at DESC LIMIT 1", locationKey)
+      .toArray()[0];
+    return this.weatherSnapshotFromRow(row);
+  }
+
+  saveWeatherSnapshot(snapshot) {
+    const now = Date.now();
+    const id = crypto.randomUUID();
+    this.ctx.storage.sql.exec(
+      "INSERT INTO weather_snapshots (id, location_key, rain_mm, humidity_pct, temp_c, source, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      id,
+      snapshot.location_key || snapshot.locationKey || "default",
+      Math.max(0, Number(snapshot.rain_mm) || 0),
+      Math.min(100, Math.max(0, Number(snapshot.humidity_pct) || 0)),
+      Number(snapshot.temp_c) || 0,
+      cleanText(snapshot.source || "bmkg", 40) || "bmkg",
+      now,
+    );
+    return this.weatherSnapshotFromRow({
+      id,
+      location_key: snapshot.location_key || snapshot.locationKey || "default",
+      rain_mm: snapshot.rain_mm,
+      humidity_pct: snapshot.humidity_pct,
+      temp_c: snapshot.temp_c,
+      source: snapshot.source || "bmkg",
+      fetched_at: now,
+    });
+  }
+
+  recordSafetyAdjustment({ productId, oldMinStock, newMinStock, multiplier, reason, mode }) {
+    const id = crypto.randomUUID();
+    const now = Date.now();
+    this.ctx.storage.sql.exec(
+      "INSERT INTO safety_stock_adjustments (id, product_id, old_min_stock, new_min_stock, multiplier, reason, mode, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      id,
+      String(productId),
+      Math.max(0, Math.floor(Number(oldMinStock) || 0)),
+      Math.max(0, Math.floor(Number(newMinStock) || 0)),
+      Math.max(0, Number(multiplier) || 1),
+      cleanText(reason || "", 300),
+      mode === "live" ? "live" : "dry_run",
+      now,
+    );
+    return { id, productId: String(productId), createdAt: new Date(now).toISOString() };
+  }
+
+  listSafetyAdjustments(productId = "", limit = 50) {
+    const safeLimit = Math.min(200, Math.max(1, Math.floor(Number(limit) || 50)));
+    const rows = productId
+      ? this.ctx.storage.sql.exec(
+          "SELECT * FROM safety_stock_adjustments WHERE product_id = ? ORDER BY created_at DESC LIMIT ?",
+          String(productId), safeLimit,
+        ).toArray()
+      : this.ctx.storage.sql.exec(
+          "SELECT * FROM safety_stock_adjustments ORDER BY created_at DESC LIMIT ?",
+          safeLimit,
+        ).toArray();
+    return rows.map((row) => ({
+      id: row.id,
+      productId: row.product_id,
+      product_id: row.product_id,
+      oldMinStock: row.old_min_stock,
+      old_min_stock: row.old_min_stock,
+      newMinStock: row.new_min_stock,
+      new_min_stock: row.new_min_stock,
+      multiplier: Number(row.multiplier) || 1,
+      reason: row.reason || "",
+      mode: row.mode || "dry_run",
+      createdAt: new Date(row.created_at).toISOString(),
+      created_at: row.created_at,
+    }));
+  }
+
+  /**
+   * Sinkronkan batas rak efektif dari cuaca terbaru.
+   * Mode dry_run hanya mencatat simulasi; live memperbarui katalog.
+   * Kegagalan provider tidak mengubah effective_min_stock terakhir.
+   */
+  async syncWeatherSafetyStock(env = {}, { force = false, fetchFn } = {}) {
+    const mode = weatherMode(env);
+    const locationKey = this.weatherLocationKey(env);
+    const { products } = await this.getCatalog();
+    const latest = this.latestWeatherSnapshot(locationKey);
+
+    if (mode === "off") {
+      return { mode, weather: latest, stale: false, fetched: false, adjusted: [], skipped: true, products };
+    }
+
+    const ttlMs = weatherCacheTtlMs(env);
+    const cacheFresh = latest && Date.now() - latest.fetched_at < ttlMs;
+    let weatherRow = latest;
+    let stale = false;
+    let fetched = false;
+    let error = null;
+
+    if (force || !cacheFresh) {
+      try {
+        const provider = cleanText(env.WEATHER_PROVIDER || "bmkg", 30).toLowerCase() || "bmkg";
+        let snapshot;
+        try {
+          snapshot = await fetchWeatherSnapshot({
+            provider,
+            adm4Code: locationKey,
+            latitude: env.WEATHER_LATITUDE,
+            longitude: env.WEATHER_LONGITUDE,
+            fetchFn,
+            apiKey: cleanText(env.BMKG_API_KEY || env.WEATHER_API_KEY || "", 200),
+          });
+        } catch (primaryError) {
+          const allowFallback = String(env.WEATHER_FALLBACK_OPEN_METEO || "").toLowerCase() === "true";
+          if (!allowFallback || provider === "openmeteo" || provider === "open-meteo") throw primaryError;
+          snapshot = await fetchWeatherSnapshot({
+            provider: "openmeteo",
+            latitude: env.WEATHER_LATITUDE,
+            longitude: env.WEATHER_LONGITUDE,
+            fetchFn,
+          });
+        }
+        weatherRow = this.saveWeatherSnapshot(snapshot);
+        fetched = true;
+        stale = false;
+      } catch (e) {
+        error = e?.message || "Gagal mengambil cuaca";
+        stale = Boolean(latest);
+        weatherRow = latest;
+      }
+    }
+
+    if (!weatherRow) {
+      return { mode, weather: null, stale: true, fetched: false, error, adjusted: [], products };
+    }
+
+    const weather = {
+      rain_mm: weatherRow.rain_mm,
+      humidity_pct: weatherRow.humidity_pct,
+      temp_c: weatherRow.temp_c,
+    };
+    const adjusted = [];
+    const updated = products.map((product) => {
+      const fields = normalizeWeatherProductFields(product, product);
+      const oldEffective = fields.effectiveMinStock;
+      const result = calculateWeatherSafetyStock({
+        cropType: fields.cropType,
+        sensitivity: fields.weatherSensitivity,
+        baseMinStock: fields.baseMinStock,
+        rackCapacity: fields.rackCapacity,
+        maxWeatherMultiplier: fields.maxWeatherMultiplier,
+        manualOverrideMinStock: fields.manualOverrideMinStock,
+        weatherOverrideExpiresAt: fields.weatherOverrideExpiresAt,
+        currentMinStock: oldEffective,
+        lastAdjustedAt: fields.lastWeatherAdjustedAt,
+        weather,
+      });
+      if (result.effectiveMinStock === oldEffective) return product;
+      const record = this.recordSafetyAdjustment({
+        productId: product.id,
+        oldMinStock: oldEffective,
+        newMinStock: result.effectiveMinStock,
+        multiplier: result.multiplier,
+        reason: result.reasonLabel || result.reason,
+        mode,
+      });
+      adjusted.push({
+        id: record.id,
+        productId: product.id,
+        productName: product.name,
+        oldMinStock: oldEffective,
+        old_min_stock: oldEffective,
+        newMinStock: result.effectiveMinStock,
+        new_min_stock: result.effectiveMinStock,
+        multiplier: result.multiplier,
+        reason: result.reasonLabel || result.reason,
+        mode,
+      });
+      if (mode !== "live") return product;
+      return {
+        ...product,
+        ...fields,
+        effectiveMinStock: result.effectiveMinStock,
+        weatherMultiplier: result.multiplier,
+        lastWeatherReason: result.reasonLabel || result.reason,
+        lastWeatherAdjustedAt: new Date().toISOString(),
+      };
+    });
+
+    let savedProducts = products;
+    if (mode === "live" && adjusted.length) {
+      const saved = await this.setCatalog(updated);
+      if (saved.ok) savedProducts = saved.products;
+    }
+
+    return { mode, weather: weatherRow, stale, fetched, error, adjusted, products: savedProducts };
   }
 
   orderFromRow(row) {
@@ -3296,6 +3638,46 @@ async function handleApi(request, env, url) {
     });
   }
 
+  if (path === "/api/weather/status" && method === "GET") {
+    const { response } = await requireRole(request, env, ["owner", "warehouse"]);
+    if (response) return response;
+    const locationKey = store.weatherLocationKey(env);
+    const latest = store.latestWeatherSnapshot(locationKey);
+    const stale = !latest || Date.now() - latest.fetched_at >= weatherCacheTtlMs(env);
+    return json({
+      mode: weatherMode(env),
+      provider: cleanText(env.WEATHER_PROVIDER || "bmkg", 30).toLowerCase() || "bmkg",
+      locationKey,
+      weather: latest,
+      stale,
+      adjustments: store.listSafetyAdjustments("", 10),
+    });
+  }
+
+  if (path === "/api/weather/adjustments" && method === "GET") {
+    const { response } = await requireRole(request, env, ["owner", "warehouse"]);
+    if (response) return response;
+    const productId = cleanText(url.searchParams.get("productId") || url.searchParams.get("product_id") || "", 120);
+    return json({ adjustments: store.listSafetyAdjustments(productId, Number(url.searchParams.get("limit")) || 50) });
+  }
+
+  if (path === "/api/weather/refresh" && method === "POST") {
+    const { user, response } = await requireRole(request, env, ["owner"]);
+    if (response) return response;
+    const body = await readJson(request).catch(() => ({}));
+    const result = await store.syncWeatherSafetyStock(env, { force: body?.force !== false });
+    await store.log(user, "WEATHER_REFRESH", `mode=${result.mode} disesuaikan=${result.adjusted.length} stale=${result.stale ? "1" : "0"}`);
+    return json({
+      ok: true,
+      mode: result.mode,
+      weather: result.weather,
+      stale: result.stale,
+      fetched: result.fetched,
+      error: result.error || null,
+      adjusted: result.adjusted,
+    });
+  }
+
   if (path === "/api/payment-methods" && method === "GET") {
     return json({ methods: STORE_PAYMENT_METHODS });
   }
@@ -3876,6 +4258,19 @@ export default {
       assetRequest = new Request(assetUrl, request);
     }
     return env.ASSETS.fetch(assetRequest);
+  },
+
+  async scheduled(controller, env, ctx) {
+    const store = authStub(env);
+    const run = async () => {
+      try {
+        await store.syncWeatherSafetyStock(env, { force: true });
+      } catch (e) {
+        console.warn("Sinkronisasi cuaca terjadwal gagal:", e?.message || e);
+      }
+    };
+    if (ctx?.waitUntil) ctx.waitUntil(run());
+    else await run();
   },
 };
 

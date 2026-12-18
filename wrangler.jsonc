@@ -20,9 +20,16 @@
       }
     ]
   },
+  "triggers": {
+    "crons": ["0 */4 * * *"]
+  },
   "vars": {
     "INITIAL_OWNER_EMAIL": "admin@tokotani.id",
-    "INITIAL_OWNER_NAME": "Pemilik Toko"
+    "INITIAL_OWNER_NAME": "Pemilik Toko",
+    "WEATHER_PROVIDER": "bmkg",
+    "WEATHER_SAFETY_STOCK_MODE": "dry_run",
+    "WEATHER_CACHE_TTL_HOURS": "4",
+    "WEATHER_FALLBACK_OPEN_METEO": "false"
     // Opsional (disarankan sebagai secret Worker, jangan taruh kunci di file ini):
     // RAJAONGKIR_API_KEY        - kunci RajaOngkir V2; tanpa ini cek ongkir 503.
     // SHIPPING_ORIGIN_ID        - ID wilayah asal; kosong = cari kode pos 56364 sekali.
@@ -31,6 +38,12 @@
     // WHATSAPP_API_URL          - endpoint Cloud API WhatsApp Business.
     // WHATSAPP_PHONE_NUMBER_ID  - ID nomor bisnis pengirim.
     // WHATSAPP_API_TOKEN        - token akses; tanpa ketiganya notifikasi manual.
+    // Cuaca / safety stock:
+    // BMKG_ADM4_CODE            - kode wilayah BMKG lokasi toko, wajib untuk provider bmkg.
+    // BMKG_API_KEY              - opsional, simpan sebagai secret bila providermemintanya.
+    // WEATHER_LATITUDE          - wajib hanya bila fallback Open-Meteo diaktifkan.
+    // WEATHER_LONGITUDE         - wajib hanya bila fallback Open-Meteo diaktifkan.
+    // WEATHER_SAFETY_STOCK_MODE - off | dry_run (default) | live.
   },
   "assets": {
     "directory": ".",
