@@ -708,6 +708,7 @@ function publicProduct(row, catalogUpdatedAt) {
 export class AuthStore extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.env = env;
     ctx.blockConcurrencyWhile(async () => {
       this.ctx.storage.sql.exec(`
         CREATE TABLE IF NOT EXISTS users (
@@ -1654,7 +1655,8 @@ export class AuthStore extends DurableObject {
    * Mode dry_run hanya mencatat simulasi; live memperbarui katalog.
    * Kegagalan provider tidak mengubah effective_min_stock terakhir.
    */
-  async syncWeatherSafetyStock(env = {}, { force = false, fetchFn } = {}) {
+  async syncWeatherSafetyStock({ force = false, fetchFn } = {}) {
+    const env = this.env || {};
     const mode = weatherMode(env);
     const locationKey = this.weatherLocationKey(env);
     const { products } = await this.getCatalog();
@@ -4104,8 +4106,8 @@ async function handleApi(request, env, url) {
   if (path === "/api/weather/status" && method === "GET") {
     const { response } = await requireRole(request, env, ["owner", "warehouse"]);
     if (response) return response;
-    const locationKey = store.weatherLocationKey(env);
-    const latest = store.latestWeatherSnapshot(locationKey);
+    const locationKey = await store.weatherLocationKey(env);
+    const latest = await store.latestWeatherSnapshot(locationKey);
     const stale = !latest || Date.now() - latest.fetched_at >= weatherCacheTtlMs(env);
     return json({
       mode: weatherMode(env),
@@ -4113,7 +4115,7 @@ async function handleApi(request, env, url) {
       locationKey,
       weather: latest,
       stale,
-      adjustments: store.listSafetyAdjustments("", 10),
+      adjustments: await store.listSafetyAdjustments("", 10),
     });
   }
 
@@ -4121,14 +4123,14 @@ async function handleApi(request, env, url) {
     const { response } = await requireRole(request, env, ["owner", "warehouse"]);
     if (response) return response;
     const productId = cleanText(url.searchParams.get("productId") || url.searchParams.get("product_id") || "", 120);
-    return json({ adjustments: store.listSafetyAdjustments(productId, Number(url.searchParams.get("limit")) || 50) });
+    return json({ adjustments: await store.listSafetyAdjustments(productId, Number(url.searchParams.get("limit")) || 50) });
   }
 
   if (path === "/api/weather/refresh" && method === "POST") {
     const { user, response } = await requireRole(request, env, ["owner"]);
     if (response) return response;
     const body = await readJson(request).catch(() => ({}));
-    const result = await store.syncWeatherSafetyStock(env, { force: body?.force !== false });
+    const result = await store.syncWeatherSafetyStock({ force: body?.force !== false });
     await store.log(user, "WEATHER_REFRESH", `mode=${result.mode} disesuaikan=${result.adjusted.length} stale=${result.stale ? "1" : "0"}`);
     return json({
       ok: true,
@@ -4148,7 +4150,7 @@ async function handleApi(request, env, url) {
   if (path === "/api/purchases" && method === "GET") {
     const { response } = await requireRole(request, env, ["owner", "warehouse"]);
     if (response) return response;
-    const result = store.listPurchases({
+    const result = await store.listPurchases({
       q: url.searchParams.get("q") || "",
       from: cleanText(url.searchParams.get("from") || "", 20),
       to: cleanText(url.searchParams.get("to") || "", 20),
@@ -4174,7 +4176,7 @@ async function handleApi(request, env, url) {
   if (purchaseDetailMatch && method === "GET") {
     const { response } = await requireRole(request, env, ["owner", "warehouse"]);
     if (response) return response;
-    const purchase = store.getPurchase(decodeURIComponent(purchaseDetailMatch[1]));
+    const purchase = await store.getPurchase(decodeURIComponent(purchaseDetailMatch[1]));
     if (!purchase) return json({ error: "Bukti pembelian tidak ditemukan." }, 404);
     return json({ purchase });
   }
@@ -4182,9 +4184,10 @@ async function handleApi(request, env, url) {
   if (purchaseAttachmentMatch && method === "GET" && purchaseAttachmentMatch[2]) {
     const { response } = await requireRole(request, env, ["owner", "warehouse"]);
     if (response) return response;
-    const row = store.getPurchaseAttachment(decodeURIComponent(purchaseAttachmentMatch[1]), decodeURIComponent(purchaseAttachmentMatch[2]));
+    const row = await store.getPurchaseAttachment(decodeURIComponent(purchaseAttachmentMatch[1]), decodeURIComponent(purchaseAttachmentMatch[2]));
     if (!row) return json({ error: "Lampiran tidak ditemukan." }, 404);
-    const data = row.file_data instanceof Uint8Array ? row.file_data : new Uint8Array(row.file_data || []);
+    const rawData = row.file_data;
+    const data = rawData instanceof Uint8Array ? rawData : rawData instanceof ArrayBuffer ? new Uint8Array(rawData) : Uint8Array.from(rawData || []);
     const download = url.searchParams.get("download") === "1";
     return new Response(data, {
       headers: {
@@ -4200,7 +4203,7 @@ async function handleApi(request, env, url) {
     const { user, response } = await requireRole(request, env, ["owner", "warehouse"]);
     if (response) return response;
     const body = await readJson(request);
-    const result = store.addPurchaseAttachment(user, decodeURIComponent(purchaseAttachmentMatch[1]), body || {});
+    const result = await store.addPurchaseAttachment(user, decodeURIComponent(purchaseAttachmentMatch[1]), body || {});
     if (!result.ok) return json({ error: result.error }, result.statusCode || 400);
     await store.log(user, "PURCHASE_ATTACHMENT", `${result.purchase.receiptNumber}`);
     return json({ ok: true, purchase: result.purchase }, 201);
@@ -4210,7 +4213,7 @@ async function handleApi(request, env, url) {
     const { user, response } = await requireRole(request, env, ["owner"]);
     if (response) return response;
     const body = await readJson(request).catch(() => ({}));
-    const result = store.verifyPurchase(user, decodeURIComponent(purchaseActionMatch[1]), {
+    const result = await store.verifyPurchase(user, decodeURIComponent(purchaseActionMatch[1]), {
       reject: purchaseActionMatch[2] === "reject",
       reason: body?.reason || body?.rejection_reason || body?.rejectionReason || "",
     });
@@ -4805,7 +4808,7 @@ export default {
     const store = authStub(env);
     const run = async () => {
       try {
-        await store.syncWeatherSafetyStock(env, { force: true });
+        await store.syncWeatherSafetyStock({ force: true });
       } catch (e) {
         console.warn("Sinkronisasi cuaca terjadwal gagal:", e?.message || e);
       }

@@ -87,6 +87,24 @@ test("idempotency: kunci yang sama mengembalikan transaksi yang sama tanpa stok 
   assert.equal(store.size, 1);
 });
 
+test("regresi: semua panggilan stub RPC pembelian dan cuaca memakai await", () => {
+  const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
+  for (const call of [
+    "await store.listPurchases(",
+    "await store.getPurchase(",
+    "await store.getPurchaseAttachment(",
+    "await store.addPurchaseAttachment(",
+    "await store.verifyPurchase(",
+    "await store.weatherLocationKey(",
+    "await store.latestWeatherSnapshot(",
+    "await store.listSafetyAdjustments(",
+    "await store.syncWeatherSafetyStock({",
+  ]) {
+    assert.ok(worker.includes(call), `worker.js harus memuat: ${call}`);
+  }
+  assert.ok(!worker.includes("store.syncWeatherSafetyStock(env"), "env tidak boleh diteruskan lewat RPC");
+});
+
 test("RBAC: endpoint verify/reject khusus owner di worker.js", () => {
   const worker = readFileSync(new URL("../worker.js", import.meta.url), "utf8");
   const verifyBlock = worker.slice(worker.indexOf("purchaseActionMatch && method"));
