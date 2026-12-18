@@ -1,13 +1,14 @@
 :root {
-  --mertani-green: #009345;
-  --mertani-green-dark: #00572b;
-  --mertani-green-deep: #003f1f;
-  --mertani-green-soft: #effaf3;
+  /* Token warna dari DESIGN.md (Tomorro), dipetakan ke variabel Mertani lama. */
+  --mertani-green: #68ef3f;
+  --mertani-green-dark: #122314;
+  --mertani-green-deep: #122314;
+  --mertani-green-soft: #e7f9dd;
   --mertani-blue: #056fb5;
   --mertani-blue-soft: #edf7fd;
-  --mertani-ink: #173b2a;
-  --mertani-line: #dce9e0;
-  --mertani-canvas: #f6faf7;
+  --mertani-ink: #30322a;
+  --mertani-line: #d9deca;
+  --mertani-canvas: #f2f5eb;
 }
 
 body {
@@ -18,8 +19,7 @@ body {
 .agri-pattern,
 .agri-bg {
   background-color: var(--mertani-canvas) !important;
-  background-image: radial-gradient(#00934510 1px, transparent 1px) !important;
-  background-size: 22px 22px !important;
+  background-image: none !important;
 }
 .pulse-dot::before { background-color: var(--mertani-green) !important; }
 
@@ -31,20 +31,21 @@ body {
 .bg-agri-900 { background-color: var(--mertani-green-dark) !important; }
 .bg-agri-800 { background-color: #006b34 !important; }
 .bg-agri-700,
-.bg-agri-600 { background-color: var(--mertani-green) !important; }
+.bg-agri-600 { background-color: var(--mertani-green) !important; color: #122314 !important; }
+.bg-agri-700 *, .bg-agri-600 * { color: inherit !important; }
 .bg-agri-500 { background-color: #14a85a !important; }
 .bg-agri-100 { background-color: #ddf4e6 !important; }
 .bg-agri-50 { background-color: var(--mertani-green-soft) !important; }
-.text-agri-950 { color: #003f1f !important; }
+.text-agri-950 { color: #122314 !important; }
 .text-agri-900,
-.text-agri-800,
+.text-agri-800 { color: #273f2b !important; }
 .text-agri-700,
 .text-agri-600 { color: #007f3d !important; }
 .text-agri-500,
 .text-agri-400 { color: #0b9950 !important; }
 .text-agri-300,
 .text-agri-200 { color: #bce8ca !important; }
-.border-agri-200 { border-color: #b9dfc7 !important; }
+.border-agri-200 { border-color: #d9deca !important; }
 .border-agri-700,
 .border-agri-800 { border-color: #0b6b36 !important; }
 .from-agri-400 { --tw-gradient-from: #14a85a var(--tw-gradient-from-position) !important; }

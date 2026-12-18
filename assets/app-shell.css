@@ -10,6 +10,46 @@
   align-items: stretch;
 }
 
+/* Token referensi Tomorro (DESIGN.md): permukaan datar, satu aksen hijau. */
+.tm-topbar {
+  background-color: #ffffff !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.tm-shell button,
+.tm-shell a,
+.tm-shell select,
+.tm-shell label,
+.tm-shell input[type="checkbox"],
+.tm-shell input[type="radio"],
+.tm-shell input[type="file"] {
+  cursor: pointer;
+}
+
+.tm-shell :focus-visible {
+  outline: 2px solid #26a200;
+  outline-offset: 2px;
+}
+
+.tm-shell .pulse-dot::before {
+  animation: none !important;
+}
+
+.tm-content .shadow-sm {
+  box-shadow: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tm-shell *,
+  .tm-shell *::before,
+  .tm-shell *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 .tm-sidebar {
   display: flex;
   flex-direction: column;

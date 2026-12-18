@@ -1,5 +1,5 @@
 /**
- * AgriERP — Logika Antarmuka
+ * AgriERP - Logika Antarmuka
  */
 (function () {
   'use strict';
@@ -56,7 +56,7 @@
   /* ------------------------------------------------------------------ */
   const short = D.rupiahShort;
   const money = D.rupiah;
-  const pctStr = (n) => (n === null || !isFinite(n) ? '—' : (n >= 0 ? '+' : '') + n.toFixed(1) + '%');
+  const pctStr = (n) => (n === null || !isFinite(n) ? '-' : (n >= 0 ? '+' : '') + n.toFixed(1) + '%');
   const fmtDate = (iso, withTime) =>
     new Date(iso).toLocaleString('id-ID', {
       timeZone: 'Asia/Jakarta',
@@ -720,11 +720,11 @@
           return `<tr>
             <td><div class="font-semibold text-slate-700">${p.name}</div><div class="text-[10.5px] text-slate-400 font-mono">${p.sku}</div></td>
             <td class="font-mono">${D.num(p.warehouseStock)} <span class="text-slate-400 text-[10px]">${p.unit}</span></td>
-            <td class="font-mono">${p.cover ? Math.round(p.cover) + ' hari' : '—'}</td>
+            <td class="font-mono">${p.cover ? Math.round(p.cover) + ' hari' : '-'}</td>
             <td><span class="badge ${st.cls}">${st.label}</span></td>
           </tr>`;
         }).join('')
-      : `<tr><td colspan="4" class="text-center text-slate-400 py-6">Semua stok dalam kondisi sehat ✓</td></tr>`;
+      : `<tr><td colspan="4" class="text-center text-slate-400 py-6">Semua stok dalam kondisi sehat</td></tr>`;
 
     const recent = [...sales].sort((a, b) => new Date(b.ts) - new Date(a.ts)).slice(0, 6);
     $('table-recent-sales').innerHTML = recent.map((s) => `
@@ -751,7 +751,7 @@
     $('sales-gran-label').textContent = granLabel;
 
     const best = srs.slice().sort((a, b) => b.revenue - a.revenue)[0];
-    $('sales-peak').textContent = best ? `Terbaik: ${best.label} — ${short(best.revenue)}` : 'Belum ada data';
+    $('sales-peak').textContent = best ? `Terbaik: ${best.label} - ${short(best.revenue)}` : 'Belum ada data';
 
     chart('chart-sales', {
       type: 'line',
@@ -822,11 +822,11 @@
       batal: ['Dibatalkan', 'bg-rose-50 text-rose-700 border-rose-200'],
       refund: ['Refund', 'bg-purple-50 text-purple-700 border-purple-200']
     };
-    return map[status] || [status || '—', 'bg-slate-100 text-slate-600 border-slate-200'];
+    return map[status] || [status || '-', 'bg-slate-100 text-slate-600 border-slate-200'];
   }
 
   function paymentStatusLabel(status) {
-    return ({ lunas: 'Lunas', belum_dibayar: 'Belum dibayar', menunggu_verifikasi: 'Menunggu verifikasi', gagal: 'Gagal' })[status] || status || '—';
+    return ({ lunas: 'Lunas', belum_dibayar: 'Belum dibayar', menunggu_verifikasi: 'Menunggu verifikasi', gagal: 'Gagal' })[status] || status || '-';
   }
 
   function paymentMethodLabel(value) {
@@ -888,7 +888,7 @@
       $('transaction-loading').classList.add('hidden');
       $('transaction-table-wrap').setAttribute('aria-busy', 'false');
       $('transaction-result-count').textContent = 'Filter tidak valid';
-      $('transaction-page-info').textContent = '—';
+      $('transaction-page-info').textContent = '-';
       $('transaction-prev').disabled = true;
       $('transaction-next').disabled = true;
       body.innerHTML = '<tr><td colspan="8" class="text-center text-rose-600 py-8">Filter belum valid.</td></tr>';
@@ -926,10 +926,10 @@
         return `<tr>
           <td><span class="font-mono text-[11px] font-bold text-agri-800">${esc(transaction.code || transaction.id)}</span><span class="block mt-1 text-[10px] text-slate-400">${transaction.channel === 'offline' ? 'Kasir offline' : 'Pesanan online'}</span></td>
           <td class="text-[11px] text-slate-500 whitespace-nowrap">${esc(fmtDate(transaction.createdAt, true))}</td>
-          <td><span class="font-semibold text-slate-700">${esc(transaction.customer?.name || 'Pelanggan Umum')}</span><span class="block mt-1 text-[10px] font-mono text-slate-400">${esc(transaction.customer?.phone || '—')}</span></td>
-          <td class="max-w-[240px]"><span class="block truncate text-[11px] text-slate-700" title="${esc(itemSummary)}">${itemSummary || '—'}${extra ? ` <span class="text-agri-700">+${extra} lainnya</span>` : ''}</span><span class="block mt-1 text-[10px] text-slate-400">${itemCount.toLocaleString('id-ID')} item</span></td>
+          <td><span class="font-semibold text-slate-700">${esc(transaction.customer?.name || 'Pelanggan Umum')}</span><span class="block mt-1 text-[10px] font-mono text-slate-400">${esc(transaction.customer?.phone || '-')}</span></td>
+          <td class="max-w-[240px]"><span class="block truncate text-[11px] text-slate-700" title="${esc(itemSummary)}">${itemSummary || '-'}${extra ? ` <span class="text-agri-700">+${extra} lainnya</span>` : ''}</span><span class="block mt-1 text-[10px] text-slate-400">${itemCount.toLocaleString('id-ID')} item</span></td>
           <td class="text-right whitespace-nowrap font-mono font-bold">${money(transaction.total)}</td>
-          <td><span class="badge bg-slate-100 text-slate-600">${esc(paymentMethodLabel(transaction.paymentLabel) || transaction.payment || '—')}</span></td>
+          <td><span class="badge bg-slate-100 text-slate-600">${esc(paymentMethodLabel(transaction.paymentLabel) || transaction.payment || '-')}</span></td>
           <td><span class="badge border ${statusClass}">${esc(statusLabel)}</span></td>
           <td><button type="button" data-transaction-detail="${esc(transaction.id)}" class="whitespace-nowrap rounded-lg border border-agri-200 bg-agri-50 px-2.5 py-1.5 text-[11px] font-bold text-agri-700 hover:bg-agri-100">Detail</button></td>
         </tr>`;
@@ -940,7 +940,7 @@
       errorBox.textContent = error.message || 'Terjadi kesalahan saat memuat transaksi.';
       errorBox.classList.remove('hidden');
       $('transaction-result-count').textContent = 'Pencarian gagal';
-      $('transaction-page-info').textContent = '—';
+      $('transaction-page-info').textContent = '-';
       $('transaction-prev').disabled = true;
       $('transaction-next').disabled = true;
       body.innerHTML = '<tr><td colspan="8" class="text-center text-rose-600 py-8">Riwayat transaksi gagal dimuat.</td></tr>';
@@ -961,7 +961,7 @@
     $('transaction-detail-content').innerHTML = `
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
         <div class="rounded-xl border border-slate-100 p-3"><p class="text-slate-400">Tanggal transaksi</p><p class="mt-1 font-semibold text-slate-800">${esc(fmtDate(transaction.createdAt, true))}</p></div>
-        <div class="rounded-xl border border-slate-100 p-3"><p class="text-slate-400">Pelanggan</p><p class="mt-1 font-semibold text-slate-800">${esc(transaction.customer?.name || 'Pelanggan Umum')}</p><p class="mt-1 text-slate-500">${esc(transaction.customer?.phone || '—')} · ${esc(transaction.customer?.email || '—')}</p>${transaction.customer?.address ? `<p class="mt-1 text-slate-500">${esc(transaction.customer.address)}</p>` : ''}</div>
+        <div class="rounded-xl border border-slate-100 p-3"><p class="text-slate-400">Pelanggan</p><p class="mt-1 font-semibold text-slate-800">${esc(transaction.customer?.name || 'Pelanggan Umum')}</p><p class="mt-1 text-slate-500">${esc(transaction.customer?.phone || '-')} · ${esc(transaction.customer?.email || '-')}</p>${transaction.customer?.address ? `<p class="mt-1 text-slate-500">${esc(transaction.customer.address)}</p>` : ''}</div>
       </div>
       <div class="overflow-x-auto rounded-xl border border-slate-100"><table class="data min-w-[540px]"><thead><tr><th>Produk</th><th class="text-right">Qty</th><th class="text-right">Harga satuan</th><th class="text-right">Subtotal</th></tr></thead><tbody>${items.map((item) => {
         const qty = Number(item.qty) || 0;
@@ -969,7 +969,7 @@
         return `<tr><td><span class="font-semibold text-slate-700">${esc(item.name || item.sku || 'Produk')}</span><span class="block text-[10px] text-slate-400">${esc(item.sku || item.id || '')}</span></td><td class="text-right font-mono">${qty.toLocaleString('id-ID')}</td><td class="text-right font-mono">${money(price)}</td><td class="text-right font-mono font-semibold">${money(Number(item.subtotal) || price * qty)}</td></tr>`;
       }).join('')}</tbody></table></div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="space-y-2 text-xs"><p><span class="text-slate-400">Status transaksi:</span> <span class="badge border ${statusClass}">${esc(statusLabel)}</span></p><p><span class="text-slate-400">Sumber transaksi:</span> <b>${esc(transaction.channel === 'offline' ? 'Kasir offline' : 'Pesanan online (Toko)')}</b></p><p><span class="text-slate-400">Metode pembayaran:</span> <b>${esc(paymentMethodLabel(transaction.paymentLabel) || transaction.payment || '—')}</b></p><p><span class="text-slate-400">Status pembayaran:</span> <b>${esc(paymentStatusLabel(transaction.paymentStatus))}</b></p><p><span class="text-slate-400">Kasir:</span> <b>${esc(transaction.cashier || '—')}</b></p></div>
+        <div class="space-y-2 text-xs"><p><span class="text-slate-400">Status transaksi:</span> <span class="badge border ${statusClass}">${esc(statusLabel)}</span></p><p><span class="text-slate-400">Sumber transaksi:</span> <b>${esc(transaction.channel === 'offline' ? 'Kasir offline' : 'Pesanan online (Toko)')}</b></p><p><span class="text-slate-400">Metode pembayaran:</span> <b>${esc(paymentMethodLabel(transaction.paymentLabel) || transaction.payment || '-')}</b></p><p><span class="text-slate-400">Status pembayaran:</span> <b>${esc(paymentStatusLabel(transaction.paymentStatus))}</b></p><p><span class="text-slate-400">Kasir:</span> <b>${esc(transaction.cashier || '-')}</b></p></div>
         <div class="space-y-1.5 text-xs sm:text-right"><p><span class="text-slate-500">Subtotal</span><b class="ml-3">${money(transaction.subtotal)}</b></p><p><span class="text-slate-500">Diskon</span><b class="ml-3">${money(transaction.discount)}</b></p><p><span class="text-slate-500">Pajak</span><b class="ml-3">${money(transaction.tax)}</b></p><p><span class="text-slate-500">Ongkos kirim</span><b class="ml-3">${transaction.shipping === null ? 'Tidak dicatat sistem' : money(transaction.shipping)}</b></p><p class="border-t border-slate-100 pt-2 text-sm"><span class="font-bold text-slate-700">Total pembayaran</span><b class="ml-3 text-agri-800">${money(transaction.total)}</b></p></div>
       </div>
       ${transaction.channel === 'online' ? `<div class="flex flex-wrap items-center gap-2 rounded-xl border border-agri-200 bg-agri-50 p-3">
@@ -1043,10 +1043,10 @@
     const groups = { critical: 0, warning: 0, overstock: 0, healthy: 0 };
     stock.forEach((p) => groups[p.status]++);
     const statusItems = [
-      { key: 'critical', label: 'Kritis — restock segera', color: 'bg-rose-500' },
-      { key: 'warning', label: 'Menipis — pantau ketat', color: 'bg-amber-500' },
-      { key: 'overstock', label: 'Berlebih — modal tertahan', color: 'bg-blue-500' },
-      { key: 'healthy', label: 'Sehat — stok ideal', color: 'bg-emerald-500' }
+      { key: 'critical', label: 'Kritis - restock segera', color: 'bg-rose-500' },
+      { key: 'warning', label: 'Menipis - pantau ketat', color: 'bg-amber-500' },
+      { key: 'overstock', label: 'Berlebih - modal tertahan', color: 'bg-blue-500' },
+      { key: 'healthy', label: 'Sehat - stok ideal', color: 'bg-emerald-500' }
     ];
     $('stock-status-list').innerHTML = statusItems.map((s) => `
       <div class="flex items-center justify-between text-[11.5px]">
@@ -1084,9 +1084,9 @@
         <td class="text-right font-mono">${D.num(p.warehouseStock)}</td>
         <td class="text-right font-mono ${p.shelfCurrent <= p.shelfMin ? 'text-rose-600 font-bold' : ''}">${D.num(p.shelfCurrent)}</td>
         <td class="text-right font-mono">${D.num(p.qty30)}</td>
-        <td class="text-right font-mono">${p.cover ? Math.round(p.cover) + 'h' : '—'}</td>
+        <td class="text-right font-mono">${p.cover ? Math.round(p.cover) + 'h' : '-'}</td>
         <td><span class="badge ${st.cls}">${st.label}</span></td>
-        <td class="text-right font-mono ${suggest ? 'text-agri-700 font-bold' : 'text-slate-400'}">${suggest ? '+' + D.num(suggest) : '—'}</td>
+        <td class="text-right font-mono ${suggest ? 'text-agri-700 font-bold' : 'text-slate-400'}">${suggest ? '+' + D.num(suggest) : '-'}</td>
       </tr>`;
     }).join('') || `<tr><td colspan="9" class="text-center text-slate-400 py-8">Tidak ada produk cocok</td></tr>`;
   }
@@ -1240,7 +1240,7 @@
     const note = $('ai-provider-note');
     if (note) {
       note.textContent = local
-        ? 'Analitik Lokal berjalan offline di browser — tidak memerlukan endpoint, model, atau API key.'
+        ? 'Analitik Lokal berjalan offline di browser - tidak memerlukan endpoint, model, atau API key.'
         : provider === 'ollama'
           ? 'Ollama memanggil server lokal Anda. Pastikan server Ollama berjalan dan mengizinkan origin ini.'
           : 'Mode cloud memakai endpoint OpenAI-compatible. API key hanya disimpan di browser ini.';
@@ -1299,7 +1299,7 @@
     const netText = $('integration-network-text');
     if (netText) {
       netText.textContent = !online
-        ? 'Offline — perangkat tidak terhubung'
+        ? 'Offline - perangkat tidak terhubung'
         : integrationState.checking || integrationState.checkedAt === null
           ? 'Memeriksa koneksi…'
           : integrationState.authOk && integrationState.catalogOk
@@ -1317,7 +1317,7 @@
     if (lastCheckEl) {
       lastCheckEl.textContent = integrationState.checkedAt
         ? fmtDate(integrationState.checkedAt, true)
-        : (integrationState.checking ? 'Memeriksa…' : '—');
+        : (integrationState.checking ? 'Memeriksa…' : '-');
       if (integrationState.checkedAt) lastCheckEl.title = new Date(integrationState.checkedAt).toLocaleString('id-ID');
     }
 
@@ -1408,8 +1408,8 @@
     if (options && options.manual) {
       const db = D.get();
       D.log('Sistem', integrationState.authOk && integrationState.catalogOk
-        ? 'Pemeriksaan koneksi selesai — semua layanan terhubung.'
-        : 'Pemeriksaan koneksi selesai — ada layanan yang tidak terjangkau.');
+        ? 'Pemeriksaan koneksi selesai - semua layanan terhubung.'
+        : 'Pemeriksaan koneksi selesai - ada layanan yang tidak terjangkau.');
       D.save();
       renderEventLog(db);
     }
@@ -1427,7 +1427,7 @@
       const db = D.get();
       D.log('Sistem', moduleOk
         ? `Koneksi ulang modul ${label} berhasil.`
-        : `Koneksi ulang modul ${label} gagal — periksa jaringan atau server.`);
+        : `Koneksi ulang modul ${label} gagal - periksa jaringan atau server.`);
       D.save();
       render();
     } finally {
@@ -1512,7 +1512,7 @@
     if (modeBadge) {
       modeBadge.innerHTML = provider === 'local'
         ? '<i data-lucide="cpu" class="w-3 h-3"></i> Analitik Lokal (offline)'
-        : `<i data-lucide="bot" class="w-3 h-3"></i> ${provider === 'ollama' ? 'Ollama lokal' : 'Cloud AI'} · ${esc(db.settings.aiModel || '—')}`;
+        : `<i data-lucide="bot" class="w-3 h-3"></i> ${provider === 'ollama' ? 'Ollama lokal' : 'Cloud AI'} · ${esc(db.settings.aiModel || '-')}`;
     }
 
     renderIntegrationStatus(db);
@@ -1541,7 +1541,7 @@
       if (provider === 'local') {
         const range = state.range || computeRange();
         AI.buildContext(range);
-        setAiTestResult('ok', 'Mode Analitik Lokal siap digunakan — berjalan offline tanpa API key.');
+        setAiTestResult('ok', 'Mode Analitik Lokal siap digunakan - berjalan offline tanpa API key.');
         return;
       }
       if (!endpoint) throw new Error('Endpoint API belum diisi.');
@@ -1575,7 +1575,7 @@
               const parsed = JSON.parse(body);
               detail = (parsed.error && (parsed.error.message || parsed.error)) || parsed.message || body;
             } catch (e) { detail = body; }
-            throw new Error('API merespons ' + res.status + (detail ? ' — ' + String(detail).slice(0, 160) : ''));
+            throw new Error('API merespons ' + res.status + (detail ? ' - ' + String(detail).slice(0, 160) : ''));
           }
           setAiTestResult('ok', `Koneksi berhasil · model ${model} dapat digunakan.`);
         }
@@ -1601,7 +1601,7 @@
     db.settings.storeName = name || 'Toko Saprotan & Hasil Tani Sejahtera';
     D.save();
     render();
-    flashNote('store-saved', 'Identitas toko tersimpan ✓');
+    flashNote('store-saved', 'Identitas toko tersimpan');
     if (window.lucide) window.lucide.createIcons();
   }
 
@@ -1617,7 +1617,7 @@
     db.settings.aiKey = keyInput ? keyInput.value.trim() : '';
     D.save();
     render();
-    flashNote('settings-saved', 'Konfigurasi tersimpan ✓');
+    flashNote('settings-saved', 'Konfigurasi tersimpan');
     if (window.lucide) window.lucide.createIcons();
   }
 
@@ -1811,7 +1811,7 @@
         <div class="flex items-start gap-2 border-b border-slate-100 pb-1.5">
           <span class="font-mono text-[10px] text-slate-400 w-28 flex-shrink-0">${esc(fmtDate(a.created_at, true))}</span>
           <span class="font-bold text-slate-600">${esc(a.actor_name || 'Sistem')}</span>
-          <span class="text-slate-500">${esc(String(a.action || '').replace(/_/g, ' ').toLowerCase())} — ${esc(a.detail || '-')}</span>
+          <span class="text-slate-500">${esc(String(a.action || '').replace(/_/g, ' ').toLowerCase())} - ${esc(a.detail || '-')}</span>
         </div>`).join('') : '<p>Belum ada aktivitas akun.</p>';
     } catch (e) {
       box.textContent = e.message;

@@ -1,4 +1,4 @@
-/* AgriERP — Gaya kustom pelengkap Tailwind */
+/* AgriERP - Gaya kustom pelengkap Tailwind */
 ::-webkit-scrollbar { width: 7px; height: 7px; }
 ::-webkit-scrollbar-track { background: #f3f8f4; }
 ::-webkit-scrollbar-thumb { background: #91cba7; border-radius: 9999px; }
@@ -23,7 +23,7 @@
   animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
 
-.card { background: #fff; border: 1px solid rgb(226 232 240 / 0.9); border-radius: 1rem; box-shadow: 0 1px 2px rgb(15 23 42 / 0.04); }
+.card { background: #f2f5eb; border: 1px solid #d9deca; border-radius: 1rem; box-shadow: none; }
 .drill-card { cursor: pointer; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
 .drill-card:hover, .drill-card:focus-visible { transform: translateY(-2px); border-color: #91cba7; box-shadow: 0 8px 24px -14px #007f3d; outline: none; }
 .drill-card:active { transform: translateY(0) scale(.995); }
@@ -41,7 +41,7 @@
   transition: all .15s ease; border: 1px solid transparent;
 }
 .nav-link:hover { background: #006b34; color: #fff; }
-.nav-link.active { background: #009345; color: #fff; border-color: #14a85a; box-shadow: 0 4px 14px -6px #009345; }
+.nav-link.active { background: #68ef3f; color: #122314; border-color: #68ef3f; box-shadow: none; }
 
 .view { display: none; }
 .view.active { display: block; animation: fadeUp .22s ease; }
@@ -147,9 +147,9 @@ table.data tbody tr:hover { background: #effaf3; }
   justify-content: space-between;
   gap: 1rem;
   padding: 1.1rem 1.25rem;
-  border: 1px solid #dce9e0;
+  border: 1px solid #d9deca;
   border-radius: 1rem;
-  background: linear-gradient(120deg, #ffffff 0%, #effaf3 100%);
+  background: #f2f5eb;
 }
 .dash-hero-period {
   display: flex;
