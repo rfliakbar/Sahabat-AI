@@ -166,16 +166,6 @@
   color: #122314 !important;
 }
 
-.tm-shell.tm-sidebar-collapsed .tm-sidebar nav a,
-.tm-shell.tm-sidebar-collapsed .tm-sidebar nav button {
-  font-size: 0;
-  justify-content: center;
-}
-
-.tm-shell.tm-sidebar-collapsed .tm-sidebar nav [id^="badge-"] {
-  display: none !important;
-}
-
 .tm-sidebar nav svg {
   width: 18px;
   height: 18px;
@@ -262,7 +252,10 @@
     min-height: 0;
   }
 
-  /* Kasir: sidebar dapat diciutkanke ikon saja agar ruang POS lega. */
+  /* Sidebar dapat diciutkan ke ikon saja agar ruang konten lega.
+     Semua aturan collapsed hanya berlaku di desktop: pada layar sempit
+     sidebar menjadi drawer selebar penuh dengan label utuh, sehingga
+     pilihan ciut di desktop tidak mengunci tampilan drawer. */
   .tm-shell.tm-sidebar-collapsed .tm-sidebar {
     width: 4.75rem !important;
   }
@@ -271,16 +264,90 @@
     display: none !important;
   }
 
+  /* Header brand ditumpuk vertikal di tengah. Tanpa aturan ini logo,
+     label tersembunyi, dan tombol toggle berebut lebar 76px sehingga
+     tombolnya terpotong overflow dan tidak bisa diklik lagi. */
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar-brand {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 8px !important;
+  }
+
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar-brand .mertani-logo-sidebar {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    max-width: 36px;
+    flex: 0 0 36px;
+  }
+
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar-brand [data-collapse-toggle] {
+    margin: 0 !important;
+    flex-shrink: 0;
+  }
+
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar-brand [data-collapse-toggle] svg {
+    transform: rotate(180deg);
+  }
+
   .tm-shell.tm-sidebar-collapsed .tm-profile-card {
     justify-content: center;
+    gap: 0;
     margin-left: 0.5rem;
     margin-right: 0.5rem;
-    padding-left: 0.25rem;
-    padding-right: 0.25rem;
+    padding: 8px 0;
+  }
+
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar-nav {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
   }
 
   .tm-shell.tm-sidebar-collapsed .tm-sidebar nav a,
   .tm-shell.tm-sidebar-collapsed .tm-sidebar nav button {
     justify-content: center;
+    gap: 0;
+    padding: 12px 0;
+    font-size: 0;
+    line-height: 0;
+  }
+
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar nav button > span {
+    justify-content: center;
+    gap: 0;
+  }
+
+  /* Hanya ikon pertama yang tampil: ikon eksternal, badge, dan elemen
+     yang digeser ke kanan disembunyikan agar posisi ikon tetap tengah
+     dan sejajar antarbaris. */
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar nav a > svg ~ svg,
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar nav button > svg ~ svg,
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar nav [id^="badge-"],
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar nav #sidebar-tx-count,
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar nav .ml-auto {
+    display: none !important;
+  }
+
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar nav svg {
+    display: block;
+    margin: 0;
+  }
+
+  .tm-shell.tm-sidebar-collapsed .tm-sidebar-bottom {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  .tm-shell.tm-sidebar-collapsed .tm-logout-btn {
+    justify-content: center;
+    gap: 0;
+    padding: 10px 0;
+    font-size: 0;
+  }
+
+  .tm-shell.tm-sidebar-collapsed .tm-logout-btn svg {
+    display: block;
   }
 }

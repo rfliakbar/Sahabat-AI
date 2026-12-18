@@ -90,7 +90,7 @@
         }
     </style>
     <link rel="stylesheet" href="/assets/mertani-brand.css">
-    <link rel="stylesheet" href="/assets/app-shell.css?v=20261218-3">
+    <link rel="stylesheet" href="/assets/app-shell.css?v=20261218-4">
 </head>
 <body class="agri-pattern text-slate-800 font-sans antialiased min-h-screen flex flex-col lg:flex-row tm-shell">
 
@@ -116,7 +116,7 @@
     <!-- SIDEBAR NAVIGATION -->
     <aside id="sidebar" class="tm-sidebar fixed inset-y-0 left-0 z-40 w-72 bg-agri-950 text-white transform -translate-x-full lg:translate-x-0 lg:static lg:flex-shrink-0 transition-transform duration-300 ease-in-out flex flex-col shadow-xl">
             <!-- Brand Logo -->
-            <div class="p-6 border-b border-agri-800/70 flex items-center justify-between">
+            <div class="tm-sidebar-brand p-6 border-b border-agri-800/70 flex items-center justify-between">
                 <div class="flex min-w-0 items-center gap-3">
                     <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-sidebar">
                     <div class="min-w-0" data-shell-label>
@@ -124,7 +124,7 @@
                         <span id="brand-subtitle-sidebar" class="block truncate text-xs font-medium text-agri-300">ERP · Kasir · Gudang</span>
                     </div>
                 </div>
-                <button type="button" onclick="toggleShellSidebar(this)" aria-expanded="true" title="Ciutkan sidebar" aria-label="Ciutkan atau lebarkan sidebar" class="hidden lg:flex text-agri-300 hover:text-white p-1.5 rounded-lg hover:bg-white/10">
+                <button type="button" onclick="toggleShellSidebar(this)" data-collapse-toggle aria-expanded="true" title="Ciutkan sidebar" aria-label="Ciutkan atau lebarkan sidebar" class="hidden lg:flex text-agri-300 hover:text-white p-1.5 rounded-lg hover:bg-white/10">
                     <i data-lucide="chevrons-left" class="w-4 h-4"></i>
                 </button>
                 <button onclick="toggleMobileMenu()" class="lg:hidden text-agri-300 hover:text-white">
@@ -196,7 +196,7 @@
                 </div>
             </div>
             <button type="button" id="gudang-logoutBtn" class="tm-logout-btn" title="Keluar" aria-label="Keluar dari akun">
-                <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+                <i data-lucide="log-out" class="w-4 h-4"></i><span data-shell-label>Keluar</span>
             </button>
         </div>
     </aside>
@@ -3023,7 +3023,7 @@ posChannel.postMessage({
     })();
     </script>
     <script src="https://cdn.jsdelivr.net/npm/lenis@1/dist/lenis.min.js"></script>
-    <script src="/assets/app-motion.js?v=20261218-3" defer></script>
+    <script src="/assets/app-motion.js?v=20261218-4" defer></script>
 </body>
 </html>
 

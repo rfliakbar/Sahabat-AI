@@ -158,7 +158,7 @@
         }
     </style>
     <link rel="stylesheet" href="/assets/mertani-brand.css">
-    <link rel="stylesheet" href="/assets/app-shell.css?v=20261218-3">
+    <link rel="stylesheet" href="/assets/app-shell.css?v=20261218-4">
     <style>
         /* Hijau aksi yang lebih gelap khusus halaman kasir agar teks putih tetap lolos kontras AA. */
         .bg-agri-600,
@@ -182,7 +182,7 @@
              SIDEBAR: NAVIGASI FITUR KASIR
         ====================================================================== -->
         <aside id="app-sidebar" class="tm-sidebar fixed inset-y-0 left-0 z-50 w-64 bg-agri-900 text-white flex flex-col -translate-x-full lg:translate-x-0 lg:static lg:z-auto transition-transform duration-200 ease-out">
-            <div class="px-5 py-5 flex items-center gap-3 border-b border-white/10">
+            <div class="tm-sidebar-brand px-5 py-5 flex items-center gap-3 border-b border-white/10">
                 <a href="/" class="flex items-center" aria-label="Kembali ke beranda Toko Mertani">
                     <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" width="44" height="44" class="mertani-logo mertani-logo-sidebar">
                 </a>
@@ -2047,6 +2047,7 @@
                 try {
                     if (localStorage.getItem('kasir_sidebar_collapsed') === '1' && window.innerWidth >= 1024) {
                         document.getElementById('kasir-shell')?.classList.add('tm-sidebar-collapsed');
+                        document.querySelector('[data-collapse-toggle]')?.setAttribute('aria-expanded', 'false');
                     }
                 } catch (e) { /* localStorage bisa diblokir */ }
 
@@ -2081,6 +2082,6 @@
     });
     </script>
     <script src="https://cdn.jsdelivr.net/npm/lenis@1/dist/lenis.min.js"></script>
-    <script src="/assets/app-motion.js?v=20261218-3" defer></script>
+    <script src="/assets/app-motion.js?v=20261218-4" defer></script>
 </body>
 </html>

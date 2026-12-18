@@ -20,7 +20,11 @@
   try {
     if (localStorage.getItem(shellStorageKey()) === "1" && window.matchMedia("(min-width: 1024px)").matches) {
       var shellEl = document.querySelector(".tm-shell");
-      if (shellEl && shellEl.id !== "kasir-shell") shellEl.classList.add("tm-sidebar-collapsed");
+      if (shellEl && shellEl.id !== "kasir-shell") {
+        shellEl.classList.add("tm-sidebar-collapsed");
+        var restoredToggle = shellEl.querySelector("[data-collapse-toggle]");
+        if (restoredToggle) restoredToggle.setAttribute("aria-expanded", "false");
+      }
     }
   } catch (e) { /* abaikan */ }
 

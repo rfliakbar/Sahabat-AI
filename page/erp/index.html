@@ -35,7 +35,7 @@
 </script>
 <link rel="stylesheet" href="assets/styles.css">
 <link rel="stylesheet" href="/assets/mertani-brand.css">
-<link rel="stylesheet" href="/assets/app-shell.css?v=20261218-3">
+<link rel="stylesheet" href="/assets/app-shell.css?v=20261218-4">
 </head>
 
 <body class="agri-pattern text-slate-800 font-sans antialiased min-h-screen lg:flex tm-shell">
@@ -57,13 +57,13 @@
 <!-- ================= SIDEBAR ================= -->
 <aside id="sidebar" class="tm-sidebar fixed inset-y-0 left-0 z-50 w-72 bg-agri-950 text-white transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:bottom-auto lg:h-screen lg:self-start flex flex-col max-h-screen overflow-hidden shadow-xl no-print">
   <div class="flex-1 min-h-0 flex flex-col">
-    <div class="px-5 py-5 flex items-center gap-3 border-b border-agri-800/70 shrink-0">
+    <div class="tm-sidebar-brand px-5 py-5 flex items-center gap-3 border-b border-agri-800/70 shrink-0">
       <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-sidebar">
       <div data-shell-label>
         <h1 class="font-extrabold text-lg leading-none tracking-tight">TOKO MERTANI</h1>
         <p class="text-[10.5px] text-agri-300 mt-1">ERP · Kasir · Gudang</p>
       </div>
-      <button type="button" onclick="toggleShellSidebar(this)" aria-expanded="true" title="Ciutkan sidebar" aria-label="Ciutkan atau lebarkan sidebar" class="hidden lg:flex ml-auto p-1.5 rounded-lg hover:bg-agri-800"><i data-lucide="chevrons-left" class="w-4 h-4"></i></button>
+      <button type="button" onclick="toggleShellSidebar(this)" data-collapse-toggle aria-expanded="true" title="Ciutkan sidebar" aria-label="Ciutkan atau lebarkan sidebar" class="hidden lg:flex ml-auto p-1.5 rounded-lg hover:bg-agri-800"><i data-lucide="chevrons-left" class="w-4 h-4"></i></button>
       <button onclick="document.getElementById('sidebar').classList.add('-translate-x-full')" class="lg:hidden ml-auto p-1.5 rounded-lg hover:bg-agri-800"><i data-lucide="x" class="w-4 h-4"></i></button>
     </div>
 
@@ -110,7 +110,7 @@
       <p class="text-[10.5px] text-agri-300 mt-2 leading-snug">Kasir &amp; Gudang terhubung melalui <span class="font-mono text-agri-200">BroadcastChannel</span>.</p>
     </div>
     <button id="logoutBtn" type="button" class="tm-logout-btn mt-3" title="Keluar" aria-label="Keluar dari akun">
-      <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+      <i data-lucide="log-out" class="w-4 h-4"></i><span data-shell-label>Keluar</span>
     </button>
     <p class="text-[10px] text-agri-500 mt-3 text-center">© 2026 TOKO MERTANI · ERP · Kasir · Gudang</p>
   </div>
@@ -1005,7 +1005,7 @@
 <script src="assets/ecommerce-analytics.js"></script>
 <script src="assets/app.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1/dist/lenis.min.js"></script>
-<script src="/assets/app-motion.js?v=20261218-3" defer></script>
+<script src="/assets/app-motion.js?v=20261218-4" defer></script>
 </body>
 </html>
 
