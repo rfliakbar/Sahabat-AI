@@ -1,0 +1,21 @@
+User-agent: *
+Allow: /
+Disallow: /erp
+Disallow: /kasir
+Disallow: /gudang
+Disallow: /admin
+Disallow: /analytics
+Disallow: /login
+Disallow: /page/erp/
+Disallow: /page/kasir/
+Disallow: /page/gudang/
+Disallow: /page/admin/
+Disallow: /page/analytics/
+Disallow: /page/login/
+Disallow: /toko/akun/
+Disallow: /toko/checkout/
+Disallow: /toko/login/
+Disallow: /toko/pesanan/
+Disallow: /toko/pesanan-saya/
+
+Sitemap: https://sahabat-ai.ridwanfatiya.workers.dev/sitemap.xml
