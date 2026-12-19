@@ -1,0 +1,73 @@
+/* Homepage-only adjustments (MERTANI /toko/) */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,1px,1px);white-space:nowrap;border:0}
+
+/* Header search (fallback safe for homepage) */
+.header-home{gap:16px}
+.header-search{position:relative;display:flex;align-items:center;gap:10px;flex:1 1 320px;max-width:520px;min-width:220px;height:46px;padding:4px 4px 4px 14px;border:1px solid var(--line-strong);border-radius:12px;background:#fff;box-shadow:0 1px 2px rgba(15,53,38,.03)}
+.header-search:focus-within{border-color:var(--green);box-shadow:0 0 0 3px rgba(22,131,74,.10)}
+.header-search>svg{color:var(--muted);flex-shrink:0}
+.header-search-input{flex:1;min-width:0;width:100%;height:100%;border:0;outline:none;background:transparent;color:var(--ink);font-size:13.5px}
+.header-search-input::placeholder{color:#7a8a82}
+.header-search-btn{width:38px;height:38px;border:0;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--green);color:#fff;flex-shrink:0;transition:background-color .18s ease,transform .18s ease}
+.header-search-btn:hover{background:var(--green-dark);transform:translateY(-1px)}
+.header-search-mobile{display:none;padding:0 0 12px}
+.header-search-mobile .header-search{max-width:none;width:100%}
+
+/* Banner / promo slider */
+.home-banner{padding:18px 0 0;background:linear-gradient(180deg,#f6fbf8 0%,#ffffff 100%)}
+.promo-slider{position:relative}
+.promo-viewport{position:relative}
+.promo-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:20px;box-shadow:0 10px 28px rgba(11,61,46,.10)}
+.promo-track::-webkit-scrollbar{display:none}
+.promo-slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;position:relative;overflow:hidden;background:#e8f5ee}
+.promo-slide-image{padding:0;min-height:clamp(220px,24vw,320px)}
+.promo-image-frame{position:absolute;inset:0;background:#dfe8e3}
+.promo-banner-img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.promo-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}
+.promo-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:rgba(20,20,20,.42);color:#fff;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:0 6px 16px rgba(0,0,0,.16);transition:background-color .2s ease,transform .2s ease}
+.promo-nav:hover{background:rgba(20,20,20,.66);transform:translateY(-50%) scale(1.03)}
+.promo-nav:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.promo-nav-prev{left:14px}
+.promo-nav-next{right:14px}
+.promo-dots{display:flex;align-items:center;gap:8px}
+.promo-dot{width:10px;height:10px;padding:0;border:0;border-radius:999px;background:#cfe0d6;transition:width .2s ease,background-color .2s ease}
+.promo-dot:hover{background:#8fb7a0}
+.promo-dot.is-active{width:28px;background:var(--green)}
+
+/* Spacing after heading removals */
+.home-benefits .section-head{margin-bottom:24px}
+.home-categories{padding-top:34px;padding-bottom:52px}
+
+/* Store info: jam + alamat closer as one group */
+.home-store-info .hero-hours{margin-bottom:10px}
+.home-store-info .hero-address{margin-top:0}
+
+/* Mobile nav: make primary links clearly visible on homepage */
+@media (max-width: 760px){
+  .header-home{flex-wrap:wrap;gap:10px 12px;min-height:auto;padding:10px 0}
+  .header-home .brand{min-width:0;flex:1 1 180px}
+  .header-home .header-actions{margin-left:auto}
+  .header-home .header-search{display:none}
+  .header-search-mobile{display:block}
+  .header-home .main-nav{display:flex;order:4;flex:1 0 100%;gap:0;border-top:1px solid var(--line);padding-top:2px;margin-top:2px;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch}
+  .header-home .main-nav a{padding:10px 12px;font-size:13px;border-bottom:2px solid transparent}
+  .menu-btn{display:inline-flex}
+  .home-banner{padding-top:12px}
+  .promo-track{border-radius:16px}
+  .promo-slide-image{min-height:clamp(170px,46vw,250px)}
+  .promo-nav{width:40px;height:40px}
+  .promo-nav-prev{left:10px}
+  .promo-nav-next{right:10px}
+  .promo-controls{margin-top:10px}
+  .home-categories{padding-top:26px;padding-bottom:40px}
+}
+@media (max-width: 460px){
+  .header-home .main-nav a{padding:10px 10px;font-size:12.5px}
+  .promo-slide-image{min-height:clamp(150px,48vw,210px)}
+  .promo-nav{width:36px;height:36px}
+  .promo-nav svg{width:18px;height:18px}
+}
+@media (prefers-reduced-motion: reduce){
+  .promo-track{scroll-behavior:auto}
+  .promo-nav,.promo-dot,.header-search-btn{transition:none}
+}
