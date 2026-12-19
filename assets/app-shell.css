@@ -240,6 +240,26 @@
   background-color: #01b574 !important;
 }
 
+/* Gudang: pastikan label menu tetap kontras saat tab aktif maupun nonaktif.
+   Teks berada di dalam span, sehingga utility text-agri-200 tidak boleh
+   menimpa warna label aktif yang diwariskan dari tombol. */
+#sidebar .tm-sidebar-nav .nav-btn > span:first-child {
+  color: #475569 !important;
+  opacity: 1 !important;
+}
+#sidebar .tm-sidebar-nav .nav-btn.bg-agri-600 > span:first-child {
+  color: #ffffff !important;
+}
+#sidebar .tm-sidebar-nav .nav-btn.bg-agri-600 > span:first-child i,
+#sidebar .tm-sidebar-nav .nav-btn.bg-agri-600 > span:first-child svg {
+  color: #ffffff !important;
+}
+#sidebar .tm-sidebar-nav .nav-btn:not(.bg-agri-600):hover > span:first-child {
+  color: #003f1f !important;
+}
+#sidebar .tm-sidebar-nav .nav-btn {
+  opacity: 1 !important;
+}
 .tm-sidebar nav svg {
   width: 18px;
   height: 18px;
