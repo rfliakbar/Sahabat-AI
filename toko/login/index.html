@@ -92,8 +92,6 @@
             </div>
             <button class="btn btn-primary btn-block" type="submit" id="submitBtn">Masuk</button>
           </form>
-
-          <p class="hint" style="margin-top:16px;">Akun pelanggan terpisah dari akun staf internal. Karyawan tetap masuk melalui <a href="/login/" style="color:var(--blue);font-weight:800;">halaman login staf</a>.</p>
         </section>
 
         <aside class="panel panel-pad" style="background:linear-gradient(135deg, #174C35 0%, #16834A 55%, #36A66A 100%);color:#fff;border:0;">
@@ -444,9 +442,14 @@
     document.addEventListener('DOMContentLoaded', function () {
       M.initShared();
       var count = M.cartCount();
-      document.getElementById('cartNotice').innerHTML = count
-        ? '<i data-lucide="info" width="14" height="14"></i> ' + count + ' item di keranjang Anda tetap tersimpan setelah login.'
-        : 'Anda dapat menambah produk terlebih dahulu tanpa login, lalu kembali ke sini saat checkout.';
+      var cartNotice = document.getElementById('cartNotice');
+      if (count) {
+        cartNotice.classList.remove('hide');
+        cartNotice.innerHTML = '<i data-lucide="info" width="14" height="14"></i> ' + count + ' item di keranjang Anda tetap tersimpan setelah login.';
+      } else {
+        cartNotice.classList.add('hide');
+        cartNotice.innerHTML = '';
+      }
       M.icons();
     });
   })();
