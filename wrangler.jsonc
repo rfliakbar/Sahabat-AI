@@ -26,6 +26,7 @@
   "vars": {
     "INITIAL_OWNER_EMAIL": "admin@tokotani.id",
     "INITIAL_OWNER_NAME": "Pemilik Toko",
+    "SHIPPING_ORIGIN_ID": "44451",
     "WEATHER_PROVIDER": "bmkg",
     "BMKG_ADM4_CODE": "33.07.09.1020",
     "WEATHER_SAFETY_STOCK_MODE": "dry_run",

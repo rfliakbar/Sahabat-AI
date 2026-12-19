@@ -114,6 +114,7 @@
       <aside class="panel panel-pad" style="position:sticky;top:96px;">
         <h2 style="margin:0 0 14px;font-size:17px;">Ringkasan pembayaran</h2>
         <div class="summary-row"><span>Jumlah barang</span><strong id="checkoutItems">0</strong></div>
+        <div class="summary-row"><span>Total berat paket</span><strong id="checkoutWeight">0 g</strong></div>
         <div class="summary-row"><span>Subtotal produk</span><strong id="checkoutSubtotal">Rp 0</strong></div>
         <div class="summary-row"><span>Ongkos kirim</span><strong id="checkoutShippingCost">Rp 0</strong></div>
         <div class="summary-row total"><span>Total pembayaran</span><strong id="checkoutTotal">Rp 0</strong></div>
@@ -186,6 +187,7 @@
     var rates = [];
     var selectedDestination = null;
     var searchTimer = null;
+    var shippingRequired = false;
 
     var statusLabel = {
       baru: 'Pesanan dibuat', diproses: 'Diproses Kasir', disiapkan: 'Disiapkan Gudang',
@@ -234,11 +236,31 @@
       return quote;
     }
 
+    function formatWeight(grams) {
+      var g = Math.max(0, Math.floor(Number(grams) || 0));
+      if (g >= 1000) {
+        var kg = g / 1000;
+        var kgText = (Number.isInteger(kg) ? String(kg) : kg.toFixed(2).replace(/\.?0+$/, '').replace('.', ','));
+        return kgText + ' kg (' + g.toLocaleString('id-ID') + ' g)';
+      }
+      return g.toLocaleString('id-ID') + ' g';
+    }
+
+    function totalWeightGrams() {
+      return lines
+        .filter(function (line) { return line.product && line.available; })
+        .reduce(function (sum, line) {
+          var w = Math.max(100, Math.floor(Number(line.product.weightGrams) || 1000));
+          return sum + line.qty * w;
+        }, 0);
+    }
+
     function renderTotals() {
       var totals = M.cartTotals(lines);
       var quote = currentQuote();
       var shippingCost = quote ? Number(quote.cost) || 0 : 0;
       el('checkoutItems').textContent = String(totals.items);
+      el('checkoutWeight').textContent = formatWeight(totalWeightGrams());
       el('checkoutSubtotal').textContent = M.money(totals.total);
       el('checkoutShippingCost').textContent = M.money(shippingCost);
       el('checkoutTotal').textContent = M.money(totals.total + shippingCost);
@@ -264,15 +286,18 @@
         wrap.innerHTML = '<div class="empty-state">Keranjang kosong. <a href="/toko/produk/" style="color:var(--green);font-weight:800;">Lihat produk</a></div>';
       } else {
         wrap.innerHTML = lines.map(function (line) {
+          var unitWeight = line.product ? Math.max(100, Math.floor(Number(line.product.weightGrams) || 1000)) : 0;
+          var weightNote = unitWeight ? ' · ' + formatWeight(unitWeight * line.qty) : '';
           var alert = line.issue ? '<div class="alert ' + (line.available ? 'alert-warning' : 'alert-error') + '" style="margin-top:6px;">' + M.esc(line.issue) + '</div>' : '';
           return '<div class="cart-line">' +
             '<img src="' + M.esc(M.imageOf(line.product || line.snapshot)) + '" alt="' + M.esc(line.name) + '">' +
-            '<div><h3>' + M.esc(line.name) + '</h3><div class="sub">' + line.qty + ' × ' + M.money(line.price) + '</div>' + alert + '</div>' +
+            '<div><h3>' + M.esc(line.name) + '</h3><div class="sub">' + line.qty + ' × ' + M.money(line.price) + M.esc(weightNote) + '</div>' + alert + '</div>' +
             '<div class="line-total"><strong>' + M.money(line.lineTotal) + '</strong></div>' +
           '</div>';
         }).join('');
         M.icons();
       }
+      var hadQuote = Boolean(M.getShippingQuote());
       var totals = renderTotals();
       var btn = el('submitOrder');
       var box = el('checkoutAlert');
@@ -283,7 +308,7 @@
         btn.disabled = false;
         box.innerHTML = '<div class="alert alert-warning" style="margin:12px 0;">Pesanan belum lunas sampai pembayaran dikonfirmasi Kasir.</div>';
       }
-      if (currentQuote() !== M.getShippingQuote()) renderShipping();
+      if (hadQuote && !M.getShippingQuote()) renderShipping();
     }
 
     function renderPayments(methods) {
@@ -304,7 +329,7 @@
       el('rateList').innerHTML = rates.map(function (rate, index) {
         return '<label class="rate-option' + (index === 0 ? ' selected' : '') + '">' +
           '<input type="radio" name="rate" value="' + index + '"' + (index === 0 ? ' checked' : '') + '>' +
-          '<span><strong>' + M.esc(rate.service) + '</strong><br><span class="hint">' + M.esc(rate.description || '') + ' · ETA ' + M.esc(rate.etd || '-') + '</span></span>' +
+          '<span><strong>' + M.esc(rate.courierName || rate.courier) + ' · ' + M.esc(rate.service) + '</strong><br><span class="hint">' + M.esc(rate.description || '') + ' · ETA ' + M.esc(rate.etd || '-') + '</span></span>' +
           '<strong>' + M.money(rate.cost) + '</strong>' +
         '</label>';
       }).join('');
@@ -351,10 +376,15 @@
         (typeof remaining === 'number' ? remaining : '-') + (typeof limit === 'number' ? ' dari ' + limit : '');
     }
 
-    async function searchDestinations() {
+    async function searchDestinations(options) {
+      var silent = Boolean(options && options.silent);
       var query = el('destinationSearch').value.trim();
-      if (query.length < 2) { M.toast('Ketik minimal 2 karakter wilayah tujuan.', 'error'); return; }
       var list = el('destinationList');
+      if (query.length < 2) {
+        list.classList.add('hide');
+        if (!silent) M.toast('Ketik minimal 2 karakter wilayah tujuan.', 'error');
+        return;
+      }
       list.innerHTML = '<button type="button" disabled>Mencari…</button>';
       list.classList.remove('hide');
       try {
@@ -451,8 +481,13 @@
     }
 
     function bindAddressChanges() {
+      var regionFields = { customerDistrict: true, customerCity: true, customerProvince: true, customerZip: true };
       ['customerName', 'customerPhone', 'customerAddress', 'customerDistrict', 'customerCity', 'customerProvince', 'customerZip'].forEach(function (id) {
         el(id).addEventListener('input', function () {
+          if (regionFields[id] && selectedDestination) {
+            selectedDestination = null;
+            el('destinationChosen').textContent = 'Wilayah diubah manual. Pilih ulang wilayah tujuan dari hasil pencarian untuk cek ongkir.';
+          }
           if (currentQuote()) invalidateQuote('Alamat penerima berubah. Silakan cek ongkir ulang.');
           else renderShipping();
         });
@@ -472,6 +507,7 @@
         el('customerPhone').value = user.phone || '';
         var config = await M.initConfig();
         var shippingConfig = (config && config.shipping) || {};
+        shippingRequired = Boolean(shippingConfig.configured);
         var couriers = shippingConfig.couriers || [];
         el('courierSelect').innerHTML = couriers.map(function (courier) {
           return '<option value="' + M.esc(courier.code) + '">' + M.esc(courier.label) + '</option>';
@@ -495,10 +531,15 @@
       }
     });
 
-    el('searchDestination').addEventListener('click', searchDestinations);
+    el('searchDestination').addEventListener('click', function () { searchDestinations(); });
     el('destinationSearch').addEventListener('input', function () {
       clearTimeout(searchTimer);
-      searchTimer = setTimeout(searchDestinations, 450);
+      searchTimer = setTimeout(function () { searchDestinations({ silent: true }); }, 450);
+    });
+    el('courierSelect').addEventListener('change', function () {
+      if (currentQuote() || rates.length) {
+        invalidateQuote('Ekspedisi berubah. Silakan cek ongkir ulang.');
+      }
     });
     el('checkShipping').addEventListener('click', checkShipping);
     el('removeShipping').addEventListener('click', function () {
@@ -519,6 +560,11 @@
       var available = lines.filter(function (line) { return line.product && line.available; });
       if (!available.length) { M.toast('Tidak ada produk yang dapat dipesan.', 'error'); return; }
       var quote = currentQuote();
+      if (shippingRequired && !quote) {
+        M.toast('Silakan cek dan pilih layanan ongkos kirim terlebih dahulu.', 'error');
+        el('checkShipping').focus();
+        return;
+      }
       button.disabled = true;
       button.textContent = 'Memproses…';
       try {

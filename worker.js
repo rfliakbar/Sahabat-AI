@@ -780,6 +780,7 @@ function publicProduct(row, catalogUpdatedAt) {
     unit: row.unit || "unit",
     stock: Math.max(0, Number(row.stock) || 0),
     weightGrams: Math.max(100, Math.floor(Number(row.weightGrams) || 1000)),
+    weightMissing: !(Number(row.weightGrams) > 0),
     image: typeof row.image === "string" ? row.image : "",
     active: row.active !== false,
     updatedAt: row.updatedAt || catalogUpdatedAt,
@@ -2624,6 +2625,12 @@ export class AuthStore extends DurableObject {
       internal: false,
     };
     const quoteId = cleanText(input.shipping && input.shipping.quoteId, 120);
+    if (!quoteId && cleanText(this.env && this.env.RAJAONGKIR_API_KEY, 200)) {
+      return {
+        ok: false,
+        error: "Silakan cek dan pilih layanan ongkos kirim terlebih dahulu sebelum checkout.",
+      };
+    }
     if (quoteId) {
       const keys = [cleanText(context.identityKey, 160)];
       if (context.visitorHash) keys.push(`visitor:${context.visitorHash}`);

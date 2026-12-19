@@ -315,6 +315,10 @@
           <input name="unit" placeholder="karung / botol / unit" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-agri-300">
         </label>
         <label class="block">
+          <span class="text-[11.5px] font-bold text-slate-600">Berat (gram)</span>
+          <input name="weightGrams" type="number" min="100" step="1" placeholder="Kosong = default 1000 g" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-agri-300">
+        </label>
+        <label class="block sm:col-span-2">
           <span class="text-[11.5px] font-bold text-slate-600">URL gambar</span>
           <input name="image" placeholder="https://…" class="mt-1 w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-agri-300">
         </label>
@@ -501,7 +505,7 @@
             <img src="${p.image}" alt="" class="w-9 h-9 rounded-lg object-cover bg-slate-100 flex-shrink-0">
             <div class="min-w-0">
               <p class="text-[12px] font-bold text-agri-950 truncate max-w-[230px]">${esc(p.name)}</p>
-              <p class="text-[10px] font-mono text-slate-400">${esc(p.sku)}</p>
+              <p class="text-[10px] font-mono text-slate-400">${esc(p.sku)}${Number(p.weightGrams) > 0 && !p.weightMissing ? ` · ${Math.floor(Number(p.weightGrams)).toLocaleString('id-ID')} g` : ' · <span class="text-amber-600 font-sans font-semibold">Berat belum diisi</span>'}</p>
             </div>
           </div>
         </td>
@@ -543,7 +547,9 @@
     f.id.value = p ? p.id : '';
     if (p) {
       f.name.value = p.name; f.sku.value = p.sku; f.category.value = p.category;
-      f.price.value = p.price; f.stock.value = p.stock; f.unit.value = p.unit; f.image.value = p.image;
+      f.price.value = p.price; f.stock.value = p.stock; f.unit.value = p.unit;
+      f.weightGrams.value = Number(p.weightGrams) > 0 ? Math.floor(Number(p.weightGrams)) : '';
+      f.image.value = p.image;
     }
     $('productModal').classList.remove('hide');
     icons();
@@ -556,12 +562,22 @@
   $('productForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
-    S.upsertProduct({
+    const rawWeight = String(f.get('weightGrams') || '').trim();
+    const payload = {
       id: f.get('id') || undefined,
       name: f.get('name'), sku: f.get('sku'), category: f.get('category'),
       price: Number(f.get('price')), stock: Number(f.get('stock')),
       unit: f.get('unit') || 'unit', image: f.get('image') || ''
-    });
+    };
+    if (rawWeight !== '') {
+      const parsedWeight = Math.floor(Number(rawWeight));
+      if (!Number.isFinite(parsedWeight) || parsedWeight < 100) {
+        toast('Berat produk minimal 100 gram.');
+        return;
+      }
+      payload.weightGrams = parsedWeight;
+    }
+    S.upsertProduct(payload);
     await S.pushCatalog(S.load().products);
     $('productModal').classList.add('hide');
     toast('Produk disimpan dan disinkronkan ke toko');
