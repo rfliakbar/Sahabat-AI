@@ -18,4 +18,4 @@ Disallow: /toko/login/
 Disallow: /toko/pesanan/
 Disallow: /toko/pesanan-saya/
 
-Sitemap: https://sahabat-ai.ridwanfatiya.workers.dev/sitemap.xml
+Sitemap: https://toko-mertani.ridwanfatiya.workers.dev/sitemap.xml
