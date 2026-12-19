@@ -240,25 +240,49 @@
   background-color: #01b574 !important;
 }
 
-/* Gudang: pastikan label menu tetap kontras saat tab aktif maupun nonaktif.
-   Teks berada di dalam span, sehingga utility text-agri-200 tidak boleh
-   menimpa warna label aktif yang diwariskan dari tombol. */
-#sidebar .tm-sidebar-nav .nav-btn > span:first-child {
+/* Gudang sidebar: override warna menu pada elemen tombol dan seluruh isi.
+   Aturan lama hanya menargetkan #sidebar dan tidak cukup kuat untuk state hover/focus. */
+.tm-sidebar .tm-sidebar-nav .nav-btn {
   color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+  opacity: 1 !important;
+  background-color: #f8fafc !important;
+  text-shadow: none !important;
+}
+.tm-sidebar .tm-sidebar-nav .nav-btn > span:first-child,
+.tm-sidebar .tm-sidebar-nav .nav-btn > span:first-child *,
+.tm-sidebar .tm-sidebar-nav .nav-btn > span:first-child svg {
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
   opacity: 1 !important;
 }
-#sidebar .tm-sidebar-nav .nav-btn.bg-agri-600 > span:first-child {
+.tm-sidebar .tm-sidebar-nav .nav-btn[aria-current="page"],
+.tm-sidebar .tm-sidebar-nav .nav-btn.bg-agri-600 {
   color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background: #008b49 !important;
+  background-color: #008b49 !important;
+  box-shadow: 0 6px 16px rgb(0 139 73 / 0.18) !important;
 }
-#sidebar .tm-sidebar-nav .nav-btn.bg-agri-600 > span:first-child i,
-#sidebar .tm-sidebar-nav .nav-btn.bg-agri-600 > span:first-child svg {
+.tm-sidebar .tm-sidebar-nav .nav-btn[aria-current="page"] > span:first-child,
+.tm-sidebar .tm-sidebar-nav .nav-btn[aria-current="page"] > span:first-child *,
+.tm-sidebar .tm-sidebar-nav .nav-btn.bg-agri-600 > span:first-child,
+.tm-sidebar .tm-sidebar-nav .nav-btn.bg-agri-600 > span:first-child * {
   color: #ffffff !important;
-}
-#sidebar .tm-sidebar-nav .nav-btn:not(.bg-agri-600):hover > span:first-child {
-  color: #003f1f !important;
-}
-#sidebar .tm-sidebar-nav .nav-btn {
+  -webkit-text-fill-color: #ffffff !important;
   opacity: 1 !important;
+}
+.tm-sidebar .tm-sidebar-nav .nav-btn:not([aria-current="page"]):hover,
+.tm-sidebar .tm-sidebar-nav .nav-btn:not(.bg-agri-600):hover {
+  color: #064e3b !important;
+  -webkit-text-fill-color: #064e3b !important;
+  background: #e8f5ed !important;
+  background-color: #e8f5ed !important;
+}
+.tm-sidebar .tm-sidebar-nav .nav-btn:not([aria-current="page"]):hover > span:first-child,
+.tm-sidebar .tm-sidebar-nav .nav-btn:not([aria-current="page"]):hover > span:first-child * {
+  color: #064e3b !important;
+  -webkit-text-fill-color: #064e3b !important;
 }
 .tm-sidebar nav svg {
   width: 18px;
