@@ -3999,9 +3999,11 @@ async function requireRole(request, env, roles) {
 function canReadOrder(user, order) {
   if (!user || !order) return false;
   if (user.role !== "customer") return true;
+  const orderCustomerId = order.customerId || order.customer_id || "";
+  const orderEmail = (order.customer && order.customer.email) || order.email || "";
   return (
-    (order.customer_id && order.customer_id === user.id) ||
-    normalizeEmail(order.email) === normalizeEmail(user.email)
+    (orderCustomerId && orderCustomerId === user.id) ||
+    (orderEmail && normalizeEmail(orderEmail) === normalizeEmail(user.email))
   );
 }
 
