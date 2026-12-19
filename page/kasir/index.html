@@ -172,10 +172,6 @@
     </style>
 </head>
 <body class="bg-[#f4f5fb] text-slate-800 font-sans antialiased min-h-screen">
-    <!-- Shortcut back to ERP, shown only for owner/admin account -->
-    <a id="owner-erp-return" href="/page/erp/" class="hidden fixed top-3 right-4 z-[100] items-center gap-2 rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" aria-label="Kembali ke Sistem ERP">
-        <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Kembali ke ERP</span>
-    </a>
 
 
     <!-- Overlay sidebar (mobile) -->
@@ -255,6 +251,9 @@
                     <p id="sync-last-time" class="mt-1.5 text-[10px] font-mono text-agri-300">Sinkron real-time</p>
                 </div>
 
+                <a id="owner-erp-return" href="/page/erp/" class="hidden tm-logout-btn mb-2 bg-indigo-700 hover:bg-indigo-800 text-white" aria-label="Kembali ke Sistem ERP" title="Kembali ke Sistem ERP">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span data-shell-label>Kembali ke ERP</span>
+                </a>
                 <button id="sidebar-logout" type="button" class="tm-logout-btn" title="Keluar" aria-label="Keluar dari akun">
                     <i data-lucide="log-out" class="w-4 h-4"></i><span data-shell-label>Keluar</span>
                 </button>
