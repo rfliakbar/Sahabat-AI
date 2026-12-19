@@ -396,11 +396,29 @@
     function renderFeatured() {
       var grid = el(cfg.featuredGrid || 'featuredGrid');
       if (!grid) return;
-      var list = filtered().slice(0, Number(cfg.featuredCount) || 4);
+      var list = activeProducts().slice(0, Number(cfg.featuredCount) || 4);
       grid.innerHTML = list.length
         ? list.map(productCard).join('')
         : '<div class="empty-state">Produk unggulan belum tersedia.</div>';
       icons();
+    }
+
+    function syncCatalogSectionOrder() {
+      var featuredGrid = el(cfg.featuredGrid || 'featuredGrid');
+      var productGrid = el(cfg.productGrid || 'productGrid');
+      if (!featuredGrid || !productGrid) return;
+      var featuredSection = featuredGrid.closest('section');
+      var catalogSection = productGrid.closest('section');
+      if (!featuredSection || !catalogSection || !featuredSection.parentNode) return;
+      var parent = featuredSection.parentNode;
+      var heading = catalogSection.querySelector('.section-head h2');
+      if (state.category !== 'Semua') {
+        parent.insertBefore(catalogSection, featuredSection);
+        if (heading) heading.textContent = 'Produk ' + state.category;
+      } else {
+        parent.insertBefore(featuredSection, catalogSection);
+        if (heading) heading.textContent = 'Seluruh Produk';
+      }
     }
 
     function categories() {
@@ -517,6 +535,7 @@
         renderCategories();
         renderFeatured();
         renderProducts();
+        syncCatalogSectionOrder();
         track('category_click', { category: state.category });
       }
     });
@@ -543,6 +562,7 @@
       renderCategories();
       renderFeatured();
       renderProducts();
+      syncCatalogSectionOrder();
       track('category_click', { category: state.category });
     });
     var sort = el(cfg.sortSelect || 'sortSelect');
@@ -572,7 +592,7 @@
       openDetail(detailId);
     }
 
-    function renderAll() { renderFeatured(); renderCategories(); renderProducts(); }
+    function renderAll() { renderFeatured(); renderCategories(); renderProducts(); syncCatalogSectionOrder(); }
     renderAll();
     openDetailFromQuery();
 
