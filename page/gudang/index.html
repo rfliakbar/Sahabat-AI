@@ -84,10 +84,6 @@
     <!-- Sidebar text contrast hotfix -->
 </head>
 <body class="agri-pattern text-[#454745] font-sans antialiased min-h-screen flex flex-col lg:flex-row tm-shell">
-    <!-- Shortcut back to ERP, shown only for owner/admin account -->
-    <a id="owner-erp-return" href="/page/erp/" class="hidden fixed top-3 right-4 z-[100] items-center gap-2 rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" aria-label="Kembali ke Sistem ERP">
-        <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Kembali ke ERP</span>
-    </a>
 
 
     <!-- MOBILE HEADER -->
@@ -191,7 +187,10 @@
                     <span id="last-sync-time" class="font-mono text-white">Baru saja</span>
                 </div>
             </div>
-            <button type="button" id="gudang-logoutBtn" class="tm-logout-btn" title="Keluar" aria-label="Keluar dari akun">
+            <a id="owner-erp-return" href="/page/erp/" class="hidden tm-logout-btn mb-2 bg-indigo-700 hover:bg-indigo-800 text-white" aria-label="Kembali ke Sistem ERP" title="Kembali ke Sistem ERP">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span data-shell-label>Kembali ke ERP</span>
+                </a>
+                <button type="button" id="gudang-logoutBtn" class="tm-logout-btn" title="Keluar" aria-label="Keluar dari akun">
                 <i data-lucide="log-out" class="w-4 h-4"></i><span data-shell-label>Keluar</span>
             </button>
         </div>
