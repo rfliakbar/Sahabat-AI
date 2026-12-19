@@ -4,22 +4,28 @@ Sistem terpadu **AgriSuite** untuk toko saprotan & hasil tani: dashboard ERP, te
 
 ## Live
 
-- **Beranda:** <https://sahabat-ai.ridwanfatiya.workers.dev/>
-- **Toko (Customer) — URL mandiri:** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/>
-- **Home:** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/>
-- **Produk:** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/produk/>
-- **Tentang Kami:** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/tentang-kami/>
-- **Checkout + Cek Ongkir:** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/checkout/>
-- **Pesanan Saya (login):** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/pesanan-saya/>
-- **Keranjang (tanpa login):** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/keranjang/>
-- **Akun pelanggan:** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/akun/>
-- **Login Toko:** <https://sahabat-ai.ridwanfatiya.workers.dev/toko/login/>
-- **Dashboard ERP:** <https://sahabat-ai.ridwanfatiya.workers.dev/erp/>
-- **Kasir:** <https://sahabat-ai.ridwanfatiya.workers.dev/kasir/>
-- **Gudang:** <https://sahabat-ai.ridwanfatiya.workers.dev/gudang/>
-- **Admin:** <https://sahabat-ai.ridwanfatiya.workers.dev/admin/>
-- **Analitik E-Commerce (owner/admin):** <https://sahabat-ai.ridwanfatiya.workers.dev/analytics/> atau <https://sahabat-ai.ridwanfatiya.workers.dev/page/admin/?tab=analitik>
-- **Satu pintu masuk staf (login):** <https://sahabat-ai.ridwanfatiya.workers.dev/login/>
+### Publik / Toko (dapat diakses tanpa login)
+
+| Halaman | URL |
+|---|---|
+| Beranda / MertaniSuite | <https://sahabat-ai.ridwanfatiya.workers.dev/> |
+| Toko Pertanian MERTANI | <https://sahabat-ai.ridwanfatiya.workers.dev/toko/> |
+| Katalog produk | <https://sahabat-ai.ridwanfatiya.workers.dev/toko/produk/> |
+| Tentang Kami | <https://sahabat-ai.ridwanfatiya.workers.dev/toko/tentang-kami/> |
+| Keranjang | <https://sahabat-ai.ridwanfatiya.workers.dev/toko/keranjang/> |
+
+### Internal / ERP (login dan role sesuai modul)
+
+| Modul | URL |
+|---|---|
+| Login staf | <https://sahabat-ai.ridwanfatiya.workers.dev/login/> |
+| Dashboard ERP | <https://sahabat-ai.ridwanfatiya.workers.dev/erp/> |
+| POS Kasir | <https://sahabat-ai.ridwanfatiya.workers.dev/kasir/> |
+| Gudang | <https://sahabat-ai.ridwanfatiya.workers.dev/gudang/> |
+| Admin & analitik | <https://sahabat-ai.ridwanfatiya.workers.dev/admin/> |
+
+> Checkout, akun pelanggan, pesanan, dan login toko adalah alur transaksional/pribadi; bukan halaman untuk sitemap atau indeks pencarian.
+
 
 ## Arsitektur Integrasi Toko ↔ Website Utama
 

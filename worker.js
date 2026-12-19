@@ -5345,7 +5345,26 @@ export default {
       assetUrl.pathname = internalPath;
       assetRequest = new Request(assetUrl, request);
     }
-    return env.ASSETS.fetch(assetRequest);
+    const assetResponse = await env.ASSETS.fetch(assetRequest);
+    // Keep ERP/staff/customer-private pages out of search indexes, including
+    // short aliases after they have been resolved to their canonical asset path.
+    const noIndexBases = [
+      "/page/erp", "/page/kasir", "/page/gudang", "/page/admin",
+      "/page/analytics", "/page/login", "/login", "/admin",
+      "/toko/checkout", "/toko/akun", "/toko/pesanan",
+      "/toko/pesanan-saya", "/toko/login",
+    ];
+    const shouldNoIndex = noIndexBases.some((base) =>
+      internalPath === base || internalPath.startsWith(`${base}/`)
+    );
+    if (!shouldNoIndex) return assetResponse;
+    const headers = new Headers(assetResponse.headers);
+    headers.set("X-Robots-Tag", "noindex, nofollow");
+    return new Response(assetResponse.body, {
+      status: assetResponse.status,
+      statusText: assetResponse.statusText,
+      headers,
+    });
   },
 
   async scheduled(controller, env, ctx) {
