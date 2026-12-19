@@ -1582,9 +1582,15 @@ export class AuthStore extends DurableObject {
 
   async getStorefrontBanners() {
     this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS storefront_banners (id TEXT PRIMARY KEY, data TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0)");
-    return this.ctx.storage.sql.exec("SELECT data FROM storefront_banners ORDER BY sort_order ASC").toArray().map((row) => {
-      try { return JSON.parse(row.data); } catch { return null; }
-    }).filter(Boolean);
+    const rows = this.ctx.storage.sql.exec("SELECT data FROM storefront_banners ORDER BY sort_order ASC").toArray();
+    if (!rows.length && !(await this.ctx.storage.get("storefront_banners_initialized"))) {
+      return [
+        { id: "default-nataru", title: "Selamat Natal dan Tahun Baru", alt: "Poster Selamat Natal dan Tahun Baru dari Toko Pertanian MERTANI", image: "/toko/assets/banner-selamat-nataru.png", link: "", active: true },
+        { id: "default-produk-baru", title: "Produk Baru", alt: "Poster produk baru Toko Pertanian MERTANI", image: "/toko/assets/banner-produk-baru.png", link: "", active: true },
+        { id: "default-sale", title: "Promo Akhir Tahun", alt: "Banner promosi Toko Pertanian MERTANI", image: "/toko/assets/banner-end-year-sale.png", link: "", active: true },
+      ];
+    }
+    return rows.map((row) => { try { return JSON.parse(row.data); } catch { return null; } }).filter(Boolean);
   }
 
   async setStorefrontBanners(banners) {
@@ -1593,6 +1599,7 @@ export class AuthStore extends DurableObject {
     banners.forEach((banner, index) => {
       this.ctx.storage.sql.exec("INSERT INTO storefront_banners (id, data, sort_order) VALUES (?, ?, ?)", banner.id, JSON.stringify(banner), index);
     });
+    await this.ctx.storage.put("storefront_banners_initialized", true);
     return banners;
   }
 
@@ -4349,7 +4356,9 @@ async function handleApi(request, env, url) {
     const banners = [];
     for (const item of body.banners) {
       const image = typeof item?.image === "string" ? item.image : "";
-      if (!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(image) || image.length > 2600000) {
+      const isUploadedImage = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(image) && image.length <= 2600000;
+      const isExistingAsset = /^\/toko\/assets\/[A-Za-z0-9._/-]+$/.test(image) && !image.includes("..");
+      if (!isUploadedImage && !isExistingAsset) {
         return json({ error: "Gambar harus PNG, JPG, WEBP, atau GIF maksimal 1,8 MB." }, 400);
       }
       const title = cleanText(item.title, 100);
