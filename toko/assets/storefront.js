@@ -366,14 +366,24 @@
     var products = Array.isArray(cfg.products) ? cfg.products : [];
     var initialQ = '';
     var initialCategory = 'Semua';
+    function normalizeCategory(value) {
+      return String(value == null ? '' : value)
+        .normalize('NFKC')
+        .replace(/\\s+/g, ' ')
+        .trim()
+        .toLocaleLowerCase('id-ID');
+    }
     try {
       var params = new URLSearchParams(location.search);
       initialQ = (params.get('q') || '').trim();
       var requestedCategory = (params.get('kategori') || '').trim();
-      // Hanya terapkan kategori yang benar-benar ada di katalog aktif.
-      if (requestedCategory && products.some(function (p) {
-        return p.active !== false && (p.category || 'Lainnya') === requestedCategory;
-      })) initialCategory = requestedCategory;
+      // Cocokkan nama kategori secara konsisten meski ada perbedaan kapitalisasi/spasi.
+      if (requestedCategory) {
+        var matchedCategory = products.find(function (p) {
+          return p.active !== false && normalizeCategory(p.category || 'Lainnya') === normalizeCategory(requestedCategory);
+        });
+        if (matchedCategory) initialCategory = String(matchedCategory.category || 'Lainnya').trim();
+      }
     } catch (e) { initialQ = ''; initialCategory = 'Semua'; }
     var state = { q: initialQ, category: initialCategory, sort: 'name-asc' };
     var searchTimer = null;
@@ -386,7 +396,7 @@
     function renderFeatured() {
       var grid = el(cfg.featuredGrid || 'featuredGrid');
       if (!grid) return;
-      var list = activeProducts().slice(0, Number(cfg.featuredCount) || 4);
+      var list = filtered().slice(0, Number(cfg.featuredCount) || 4);
       grid.innerHTML = list.length
         ? list.map(productCard).join('')
         : '<div class="empty-state">Produk unggulan belum tersedia.</div>';
@@ -396,8 +406,8 @@
     function categories() {
       var cats = [];
       activeProducts().forEach(function (p) {
-        var name = p.category || 'Lainnya';
-        if (cats.indexOf(name) === -1) cats.push(name);
+        var name = String(p.category || 'Lainnya').trim() || 'Lainnya';
+        if (!cats.some(function (existing) { return normalizeCategory(existing) === normalizeCategory(name); })) cats.push(name);
       });
       return ['Semua'].concat(cats.sort(function (a, b) { return a.localeCompare(b, 'id'); }));
     }
@@ -422,7 +432,7 @@
     function filtered() {
       var q = state.q.trim().toLowerCase();
       var list = activeProducts().filter(function (p) {
-        if (state.category !== 'Semua' && (p.category || 'Lainnya') !== state.category) return false;
+        if (state.category !== 'Semua' && normalizeCategory(p.category || 'Lainnya') !== normalizeCategory(state.category)) return false;
         return !q || String(p.name).toLowerCase().indexOf(q) !== -1;
       });
       list.sort(function (a, b) {
@@ -505,6 +515,7 @@
       if (chip) {
         state.category = chip.getAttribute('data-cat');
         renderCategories();
+        renderFeatured();
         renderProducts();
         track('category_click', { category: state.category });
       }
@@ -515,6 +526,7 @@
       if (state.q && !search.value) search.value = state.q;
       search.addEventListener('input', function (e) {
       state.q = e.target.value;
+      renderFeatured();
       renderProducts();
       clearTimeout(searchTimer);
       var query = state.q.trim();
@@ -529,6 +541,7 @@
     if (filter) filter.addEventListener('change', function (e) {
       state.category = e.target.value;
       renderCategories();
+      renderFeatured();
       renderProducts();
       track('category_click', { category: state.category });
     });
