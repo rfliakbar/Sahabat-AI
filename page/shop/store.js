@@ -8,7 +8,8 @@
   const KEY = 'agrisuite_shop_v2';
   const ADMIN_KEY = 'agrisuite_admin_session_v1';
   const ACCOUNTS_KEY = 'agrisuite_accounts_v1';
-  const SESSION_KEY = 'agrisuite_session_v1';
+  const STAFF_SESSION_KEY = 'agrisuite_staff_session_v2';
+  const CUSTOMER_SESSION_KEY = 'agrisuite_customer_session_v2';
   const ADMIN_EMAIL = 'admin@tokotani.id';
   const DEMO_ADMIN = { username: 'admin', email: ADMIN_EMAIL, password: 'admin123' };
 
@@ -393,15 +394,19 @@
   }
 
   function setSession(session) {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ ...session, at: Date.now() }));
+    const isCustomer = session && session.role === 'customer';
+    localStorage.setItem(isCustomer ? CUSTOMER_SESSION_KEY : STAFF_SESSION_KEY, JSON.stringify({ ...session, at: Date.now() }));
   }
   function getSession() {
+    const key = location.pathname.indexOf('/toko') === 0 ? CUSTOMER_SESSION_KEY : STAFF_SESSION_KEY;
     try {
-      const s = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      const s = JSON.parse(localStorage.getItem(key) || 'null');
       return s && s.role ? s : null;
     } catch (e) { return null; }
   }
-  function clearSession() { localStorage.removeItem(SESSION_KEY); }
+  function clearSession(type) {
+    localStorage.removeItem(type === 'customer' ? CUSTOMER_SESSION_KEY : STAFF_SESSION_KEY);
+  }
 
   /* ------------------------------------------------------------------ */
   /* Akun ERP (owner / kasir / gudang) melalui backend                   */
@@ -473,8 +478,8 @@
   }
 
   async function logoutCustomer() {
-    try { await apiRequest('/api/auth/logout', { method: 'POST' }); } catch (e) { /* abaikan */ }
-    clearSession();
+    try { await apiRequest('/api/customer/logout', { method: 'POST' }); } catch (e) { /* abaikan */ }
+    clearSession('customer');
   }
 
   /** Ambil katalog dari backend (sumber yang dipakai Gudang). */
@@ -572,7 +577,7 @@
 
   async function logoutAllAsync() {
     try { await apiRequest('/api/auth/logout', { method: 'POST' }); } catch (e) { /* abaikan */ }
-    clearSession();
+    clearSession('staff');
     logout();
   }
 
@@ -580,7 +585,7 @@
     try {
       fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin', keepalive: true });
     } catch (e) { /* abaikan */ }
-    clearSession();
+    clearSession('staff');
     logout();
   }
 
