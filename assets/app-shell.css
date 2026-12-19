@@ -252,7 +252,8 @@
   box-shadow: 0 0 0 1px #163300;
 }
 
-.tm-content input[type="search"] {
+.tm-content input[type="search"],
+.tm-content #search-input {
   border-radius: 9999px;
 }
 
