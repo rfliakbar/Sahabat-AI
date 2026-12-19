@@ -306,8 +306,31 @@
           '<div class="empty-state">Produk unggulan belum dapat dimuat.<br><small>' + M.esc(err.message) + '</small></div>';
       });
 
+      async function loadManagedStorefrontBanners() {
+        try {
+          var response = await fetch('/api/storefront/banners', { credentials: 'same-origin', cache: 'no-store' });
+          if (!response.ok) return;
+          var data = await response.json();
+          if (!Array.isArray(data.banners)) return;
+          var active = data.banners.filter(function (item) { return item && item.active && item.image; });
+          if (!active.length) return;
+          var track = document.querySelector('[data-slider-track]');
+          var dotsRoot = document.querySelector('.promo-dots');
+          if (!track || !dotsRoot) return;
+          track.innerHTML = active.map(function (item, index) {
+            var safe = function (value) { return String(value || '').replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]); }); };
+            var image = '<img class="promo-banner-img" src="' + item.image + '" alt="' + safe(item.alt || item.title || 'Poster Toko Mertani') + '" loading="' + (index ? 'lazy' : 'eager') + '">';
+            var content = item.link ? '<a href="' + safe(item.link) + '" aria-label="' + safe(item.title || 'Lihat promosi') + '">' + image + '</a>' : image;
+            return '<article class="promo-slide promo-slide-image ' + (index === 0 ? 'is-active' : '') + '" data-slide><div class="promo-image-frame">' + content + '</div></article>';
+          }).join('');
+          dotsRoot.innerHTML = active.map(function (_, index) {
+            return '<button class="promo-dot ' + (index === 0 ? 'is-active' : '') + '" type="button" data-slider-dot="' + index + '" aria-label="Ke slide ' + (index + 1) + '"' + (index === 0 ? ' aria-current="true"' : '') + '></button>';
+          }).join('');
+        } catch (error) { console.warn('Pengaturan poster tidak dapat dimuat:', error); }
+      }
+
       // Slider homepage (dibatasi ke halaman ini).
-      (function initHomeSlider() {
+      function initHomeSlider() {
         var root = document.querySelector('[data-slider]');
         if (!root) return;
         var track = root.querySelector('[data-slider-track]');
@@ -387,7 +410,8 @@
         window.addEventListener('resize', function () { sync(); });
         sync(0);
         startAuto();
-      })();
+      }
+      loadManagedStorefrontBanners().finally(initHomeSlider);
     });
   })();
   </script>
