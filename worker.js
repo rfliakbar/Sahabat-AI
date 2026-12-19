@@ -28,7 +28,8 @@ import {
   MAX_ATTACHMENT_BYTES,
 } from "./purchase-receipts.js";
 
-const COOKIE_NAME = "sa_session";
+const STAFF_COOKIE_NAME = "sa_staff_session";
+const CUSTOMER_COOKIE_NAME = "sa_customer_session";
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 jam
 // Cloudflare Workers WebCrypto membatasi PBKDF2 maksimal 100.000 iterasi.
 const PBKDF2_ITERATIONS = 100000;
@@ -617,9 +618,9 @@ function readCookie(header, name) {
   return null;
 }
 
-function sessionCookie(token, url, maxAge = SESSION_TTL_MS / 1000) {
+function sessionCookie(token, url, maxAge = SESSION_TTL_MS / 1000, name = STAFF_COOKIE_NAME) {
   const parts = [
-    `${COOKIE_NAME}=${encodeURIComponent(token)}`,
+    `${name}=${encodeURIComponent(token)}`,
     "Path=/",
     `Max-Age=${maxAge}`,
     "HttpOnly",
@@ -629,9 +630,9 @@ function sessionCookie(token, url, maxAge = SESSION_TTL_MS / 1000) {
   return parts.join("; ");
 }
 
-function clearCookie(url) {
+function clearCookie(url, name = STAFF_COOKIE_NAME) {
   const parts = [
-    `${COOKIE_NAME}=`,
+    `${name}=`,
     "Path=/",
     "Max-Age=0",
     "HttpOnly",
@@ -3981,14 +3982,28 @@ function authStub(env) {
   return env.AUTH_STORE.get(env.AUTH_STORE.idFromName(AUTH_OBJECT_NAME));
 }
 
-async function currentUser(request, env) {
-  const token = readCookie(request.headers.get("Cookie"), COOKIE_NAME);
+async function currentUser(request, env, sessionType = "staff") {
+  const cookieName = sessionType === "customer" ? CUSTOMER_COOKIE_NAME : STAFF_COOKIE_NAME;
+  const token = readCookie(request.headers.get("Cookie"), cookieName);
   if (!token) return null;
-  return authStub(env).getSession(token);
+  const user = await authStub(env).getSession(token);
+  if (!user) return null;
+  if (sessionType === "customer" && user.role !== "customer") return null;
+  if (sessionType === "staff" && user.role === "customer") return null;
+  return user;
 }
 
 async function requireRole(request, env, roles) {
-  const user = await currentUser(request, env);
+  let user = null;
+  if (roles.length === 1 && roles[0] === "customer") {
+    user = await currentUser(request, env, "customer");
+  } else {
+    user = await currentUser(request, env, "staff");
+    if ((!user || !roles.includes(user.role)) && roles.includes("customer")) {
+      const customer = await currentUser(request, env, "customer");
+      if (customer && roles.includes(customer.role)) user = customer;
+    }
+  }
   if (!user) return { user: null, response: json({ error: "Silakan login terlebih dahulu." }, 401) };
   if (!roles.includes(user.role)) {
     return { user, response: json({ error: "Akses ditolak untuk peran ini." }, 403) };
@@ -4351,9 +4366,9 @@ async function handleApi(request, env, url) {
   }
 
   if (path === "/api/auth/logout" && method === "POST") {
-    const token = readCookie(request.headers.get("Cookie"), COOKIE_NAME);
+    const token = readCookie(request.headers.get("Cookie"), STAFF_COOKIE_NAME);
     await store.destroySession(token);
-    return json({ ok: true }, 200, { "Set-Cookie": clearCookie(url) });
+    return json({ ok: true }, 200, { "Set-Cookie": clearCookie(url, STAFF_COOKIE_NAME) });
   }
 
   if (path === "/api/auth/me" && method === "GET") {
@@ -4376,7 +4391,7 @@ async function handleApi(request, env, url) {
     return json(
       { user: result.customer, redirect: CUSTOMER_LANDING },
       201,
-      { "Set-Cookie": sessionCookie(token, url) },
+      { "Set-Cookie": sessionCookie(token, url, SESSION_TTL_MS / 1000, CUSTOMER_COOKIE_NAME) },
     );
   }
 
@@ -4392,13 +4407,19 @@ async function handleApi(request, env, url) {
     return json(
       { user: result.customer, redirect: CUSTOMER_LANDING },
       200,
-      { "Set-Cookie": sessionCookie(token, url) },
+      { "Set-Cookie": sessionCookie(token, url, SESSION_TTL_MS / 1000, CUSTOMER_COOKIE_NAME) },
     );
   }
 
+  if (path === "/api/customer/logout" && method === "POST") {
+    const token = readCookie(request.headers.get("Cookie"), CUSTOMER_COOKIE_NAME);
+    await store.destroySession(token);
+    return json({ ok: true }, 200, { "Set-Cookie": clearCookie(url, CUSTOMER_COOKIE_NAME) });
+  }
+
   if (path === "/api/customer/me" && method === "GET") {
-    const user = await currentUser(request, env);
-    if (!user || user.role !== "customer") return json({ user: null });
+    const user = await currentUser(request, env, "customer");
+    if (!user) return json({ user: null });
     return json({ user });
   }
 
@@ -5298,14 +5319,15 @@ export default {
 
     const roles = allowedRolesFor(internalPath);
     if (roles) {
-      const user = await currentUser(request, env);
+      const sessionType = internalPath.startsWith("/toko") ? "customer" : "staff";
+      const user = await currentUser(request, env, sessionType);
       if (!user) {
         const loginPath = internalPath.startsWith("/toko") ? "/toko/login/" : "/login/";
         const next = encodeURIComponent(url.pathname + url.search);
         return redirect(`${loginPath}?next=${next}`);
       }
       if (!roles.includes(user.role)) {
-        return redirect(`${ROLE_LANDING[user.role]}?error=forbidden`);
+        return redirect(`${sessionType === "customer" ? "/toko/" : (ROLE_LANDING[user.role] || "/login/")}?error=forbidden`);
       }
     }
 
