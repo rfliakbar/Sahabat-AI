@@ -781,9 +781,8 @@ posChannel.postMessage({
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1.5">Jenis Pembaruan</label>
                     <select id="update-action-type" onchange="toggleUpdateActionFields()" class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500 font-medium">
-                        <option value="restock-warehouse">+ Tambah Stok Masuk Gudang (Inbound / QC)</option>
-                        <option value="refill-shelf">&rarr; Isi Ulang Rak Pajangan (Pindah dari Gudang)</option>
-                        <option value="adjust-warehouse">= Koreksi Manual Stok Gudang (Stock Opname)</option>
+                        <option value="restock-warehouse">Tambah Stok Masuk Gudang (Inbound)</option>
+                        <option value="adjust-warehouse">Koreksi Stok Manual Gudang (Stock Opname)</option>
                     </select>
                 </div>
 
@@ -1648,6 +1647,15 @@ posChannel.postMessage({
 
         // Modal Update Stok / Isi Ulang Rak
         let currentEditingProduct = null;
+        const UPDATE_ACTION_LABELS = {
+            'restock-warehouse': 'Tambah Stok Masuk Gudang (Inbound)',
+            'adjust-warehouse': 'Koreksi Stok Manual Gudang (Stock Opname)',
+            'refill-shelf': 'Isi Ulang Rak Pajangan'
+        };
+        const UPDATE_ACTIONS_BY_BUTTON = {
+            'restock-warehouse': ['restock-warehouse', 'adjust-warehouse'],
+            'refill-shelf': ['refill-shelf']
+        };
 
         function openUpdateModal(productId, defaultAction = 'restock-warehouse') {
             const product = products.find(p => p.id === productId);
@@ -1660,8 +1668,12 @@ posChannel.postMessage({
             document.getElementById('update-current-wh').textContent = `${product.warehouseStock} unit`;
             document.getElementById('update-current-shelf').textContent = `${product.shelfCurrent} / ${product.shelfMax}`;
 
+            const buttonAction = UPDATE_ACTIONS_BY_BUTTON[defaultAction] ? defaultAction : 'restock-warehouse';
             const actionSelect = document.getElementById('update-action-type');
-            actionSelect.value = defaultAction;
+            actionSelect.innerHTML = UPDATE_ACTIONS_BY_BUTTON[buttonAction]
+                .map(value => `<option value="${value}">${UPDATE_ACTION_LABELS[value]}</option>`)
+                .join('');
+            actionSelect.value = buttonAction;
             toggleUpdateActionFields();
 
             document.getElementById('update-stock-modal').classList.remove('hidden');
@@ -1680,6 +1692,7 @@ posChannel.postMessage({
             const helper = document.getElementById('update-helper-text');
             const btnFill = document.getElementById('btn-fill-recommended');
 
+            input.min = action === 'adjust-warehouse' ? '0' : '1';
             if (action === 'restock-warehouse') {
                 label.textContent = 'Jumlah Barang Masuk Gudang (Unit)';
                 input.value = 20;
@@ -1688,14 +1701,14 @@ posChannel.postMessage({
             } else if (action === 'refill-shelf') {
                 const needed = Math.max(0, currentEditingProduct.shelfMax - currentEditingProduct.shelfCurrent);
                 const maxCanMove = Math.min(needed, currentEditingProduct.warehouseStock);
-                label.textContent = 'Jumlah Dipajang ke Rak (Unit)';
+                label.textContent = 'Jumlah Dipindah ke Rak Pajangan (Unit)';
                 input.value = maxCanMove > 0 ? maxCanMove : 1;
                 helper.textContent = `Maksimal yang muat di rak: ${needed} unit. Stok gudang tersedia: ${currentEditingProduct.warehouseStock} unit.`;
                 btnFill.classList.remove('hidden');
             } else {
-                label.textContent = 'Total Stok Gudang Sebenarnya (Unit)';
+                label.textContent = 'Jumlah Stok Aktual Hasil Pemeriksaan (Unit)';
                 input.value = currentEditingProduct.warehouseStock;
-                helper.textContent = 'Menyesuaikan angka stok gudang sesuai hasil perhitungan fisik.';
+                helper.textContent = `Stok sistem: ${currentEditingProduct.warehouseStock} unit. Stok gudang akan disesuaikan dengan jumlah aktual hasil opname.`;
                 btnFill.classList.add('hidden');
             }
         }
@@ -1712,7 +1725,14 @@ posChannel.postMessage({
             if (!currentEditingProduct) return;
 
             const action = document.getElementById('update-action-type').value;
-            const qty = Number(document.getElementById('update-qty-input').value);
+            const rawQty = document.getElementById('update-qty-input').value.trim();
+            const qty = Number(rawQty);
+            const minQty = action === 'adjust-warehouse' ? 0 : 1;
+
+            if (rawQty === '' || !Number.isFinite(qty) || qty < minQty) {
+                showToast(action === 'adjust-warehouse' ? 'Jumlah stok aktual tidak boleh negatif.' : 'Jumlah harus lebih dari 0.', 'error');
+                return;
+            }
 
             if (action === 'restock-warehouse') {
                 currentEditingProduct.warehouseStock += qty;
@@ -1736,12 +1756,16 @@ posChannel.postMessage({
                 addLog('refill', `Isi ulang rak "${currentEditingProduct.name}" sebanyak ${qty} unit (Display rak: ${currentEditingProduct.shelfCurrent}/${currentEditingProduct.shelfMax}, Sisa gudang: ${currentEditingProduct.warehouseStock}).`);
                 showToast(`Rak berhasil diisi ulang (+${qty} unit)!`, 'success');
             } else if (action === 'adjust-warehouse') {
+                const previousStock = currentEditingProduct.warehouseStock;
+                const difference = qty - previousStock;
                 currentEditingProduct.warehouseStock = qty;
-                addLog('update', `Koreksi stok gudang "${currentEditingProduct.name}" menjadi ${qty} unit.`);
-                showToast(`Stok gudang diperbarui menjadi ${qty} unit.`, 'success');
+                addLog('update', `Koreksi stok gudang "${currentEditingProduct.name}" menjadi ${qty} unit (selisih ${difference >= 0 ? '+' : ''}${difference} unit dari stok sistem ${previousStock} unit).`);
+                showToast(`Stok gudang disesuaikan menjadi ${qty} unit (selisih ${difference >= 0 ? '+' : ''}${difference} unit).`, 'success');
             }
 
             currentEditingProduct.updatedAt = new Date().toISOString();
+            pushCatalogToBackend(products.map(p => ({ ...p, availableStock: p.warehouseStock, active: true })));
+            persistProducts();
             broadcastCatalogToPOS('STOCK_UPDATED');
             refreshAllViews();
             closeUpdateModal();
