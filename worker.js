@@ -4350,7 +4350,7 @@ async function handleApi(request, env, url) {
   }
 
   if (path === "/api/storefront/banners" && method === "PUT") {
-    const { user, response } = await requireRole(request, env, ["owner", "warehouse"]);
+    const { user, response } = await requireRole(request, env, ["owner", "warehouse", "cashier"]);
     if (response) return response;
     const body = await readJson(request);
     if (!Array.isArray(body.banners) || body.banners.length > 8) return json({ error: "Maksimal 8 poster." }, 400);
