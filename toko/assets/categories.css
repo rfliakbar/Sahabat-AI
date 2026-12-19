@@ -1,41 +1,44 @@
-/* Kategori tampil sebagai ikon dan label dalam satu carousel horizontal. */
+/* Infinite seamless marquee untuk kategori toko. */
 .home-categories {
   background: var(--surface-soft);
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   padding-block: clamp(22px, 3vw, 34px);
 }
-.category-carousel {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  max-width: 1160px;
-  margin-inline: auto;
+.category-marquee {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  padding: 8px 0 12px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent);
 }
-.category-rail {
+.category-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: category-marquee-scroll 38s linear infinite;
+}
+.category-marquee-group {
   display: flex;
   align-items: stretch;
-  justify-content: flex-start;
+  flex: 0 0 auto;
   gap: clamp(14px, 2vw, 24px);
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-inline: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 8px;
-  scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
-  padding: 10px 8px 16px;
+  padding-right: clamp(14px, 2vw, 24px);
 }
-.category-rail:focus-visible { outline: 2px solid var(--green-mid, var(--green)); outline-offset: 3px; }
+@keyframes category-marquee-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.category-marquee:hover .category-marquee-track,
+.category-marquee:focus-within .category-marquee-track,
+.category-marquee:active .category-marquee-track {
+  animation-play-state: paused;
+}
 .category-card {
-  flex: 0 0 clamp(104px, 11vw, 132px);
+  flex: 0 0 clamp(112px, 11vw, 136px);
+  width: clamp(112px, 11vw, 136px);
   min-width: 0;
-  scroll-snap-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -51,8 +54,8 @@
   transition: transform .18s ease, background .18s ease, border-color .18s ease;
 }
 .category-icon {
-  width: clamp(64px, 6vw, 76px);
-  height: clamp(64px, 6vw, 76px);
+  width: clamp(66px, 6vw, 78px);
+  height: clamp(66px, 6vw, 78px);
   flex: 0 0 auto;
   display: grid;
   place-items: center;
@@ -64,8 +67,8 @@
   transition: inherit;
 }
 .category-icon i, .category-icon svg {
-  width: clamp(30px, 3vw, 38px);
-  height: clamp(30px, 3vw, 38px);
+  width: clamp(32px, 3vw, 40px);
+  height: clamp(32px, 3vw, 40px);
   stroke-width: 1.9;
 }
 .category-name {
@@ -89,22 +92,6 @@
   box-shadow: var(--shadow);
 }
 .category-card:focus-visible { outline: 2px solid var(--green-mid, var(--green)); outline-offset: 3px; }
-.category-nav {
-  flex: 0 0 38px;
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: #fff;
-  color: var(--green-dark, var(--ink));
-  box-shadow: var(--shadow-sm);
-  cursor: pointer;
-  transition: background .18s ease, color .18s ease, transform .18s ease;
-}
-.category-nav i, .category-nav svg { width: 20px; height: 20px; }
-.category-nav:hover { background: var(--green); color: #fff; transform: scale(1.05); }
 .category-scroll-hint {
   display: flex;
   align-items: center;
@@ -114,12 +101,12 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--muted);
+  text-align: center;
 }
 @media (max-width: 640px) {
-  .category-carousel { gap: 6px; }
-  .category-nav { flex-basis: 32px; width: 32px; height: 32px; }
-  .category-rail { gap: 12px; padding-inline: 4px; }
-  .category-card { flex-basis: 108px; }
+  .category-marquee-track { animation-duration: 32s; }
+  .category-marquee-group { gap: 12px; padding-right: 12px; }
+  .category-card { flex-basis: 108px; width: 108px; }
   .category-icon { width: 66px; height: 66px; border-radius: 17px; }
   .category-name { font-size: 13px; }
 }
