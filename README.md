@@ -8,21 +8,21 @@ Sistem terpadu **AgriSuite** untuk toko saprotan & hasil tani: dashboard ERP, te
 
 | Halaman | URL |
 |---|---|
-| Beranda / MertaniSuite | <https://sahabat-ai.ridwanfatiya.workers.dev/> |
-| Toko Pertanian MERTANI | <https://sahabat-ai.ridwanfatiya.workers.dev/toko/> |
-| Katalog produk | <https://sahabat-ai.ridwanfatiya.workers.dev/toko/produk/> |
-| Tentang Kami | <https://sahabat-ai.ridwanfatiya.workers.dev/toko/tentang-kami/> |
-| Keranjang | <https://sahabat-ai.ridwanfatiya.workers.dev/toko/keranjang/> |
+| Beranda / MertaniSuite | <https://toko-mertani.ridwanfatiya.workers.dev/> |
+| Toko Pertanian MERTANI | <https://toko-mertani.ridwanfatiya.workers.dev/toko/> |
+| Katalog produk | <https://toko-mertani.ridwanfatiya.workers.dev/toko/produk/> |
+| Tentang Kami | <https://toko-mertani.ridwanfatiya.workers.dev/toko/tentang-kami/> |
+| Keranjang | <https://toko-mertani.ridwanfatiya.workers.dev/toko/keranjang/> |
 
 ### Internal / ERP (login dan role sesuai modul)
 
 | Modul | URL |
 |---|---|
-| Login staf | <https://sahabat-ai.ridwanfatiya.workers.dev/login/> |
-| Dashboard ERP | <https://sahabat-ai.ridwanfatiya.workers.dev/erp/> |
-| POS Kasir | <https://sahabat-ai.ridwanfatiya.workers.dev/kasir/> |
-| Gudang | <https://sahabat-ai.ridwanfatiya.workers.dev/gudang/> |
-| Admin & analitik | <https://sahabat-ai.ridwanfatiya.workers.dev/admin/> |
+| Login staf | <https://toko-mertani.ridwanfatiya.workers.dev/login/> |
+| Dashboard ERP | <https://toko-mertani.ridwanfatiya.workers.dev/erp/> |
+| POS Kasir | <https://toko-mertani.ridwanfatiya.workers.dev/kasir/> |
+| Gudang | <https://toko-mertani.ridwanfatiya.workers.dev/gudang/> |
+| Admin & analitik | <https://toko-mertani.ridwanfatiya.workers.dev/admin/> |
 
 > Checkout, akun pelanggan, pesanan, dan login toko adalah alur transaksional/pribadi; bukan halaman untuk sitemap atau indeks pencarian.
 
@@ -179,7 +179,7 @@ Membutuhkan secret repo `CLOUDFLARE_API_TOKEN` (API token Cloudflare dengan izin
 ### Manual (cadangan)
 
 ```powershell
-npx wrangler deploy --name sahabat-ai
+npx wrangler deploy --name toko-mertani
 ```
 
 Konfigurasi ada di `wrangler.jsonc` (`main: worker.js`, assets directory `.`, binding `AUTH_STORE`, `ASSETS`, `run_worker_first: true`, custom 404 page). File `.assetsignore` mengecualikan `.git`, `.github`, `node_modules`, `worker.js`, dan konfigurasi deploy dari publik.
