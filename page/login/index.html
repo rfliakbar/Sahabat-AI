@@ -158,7 +158,7 @@
 
         <div id="authTabs" class="mt-4 flex gap-1 bg-[#e8ebe6] rounded-full p-1">
           <button id="tabLogin" class="tabbtn on">Masuk</button>
-          <button id="tabRegister" class="tabbtn">Daftar</button>
+          <button id="tabRegister" class="tabbtn hide" type="button">Daftar</button>
         </div>
 
         <!-- LOGIN -->
@@ -188,6 +188,7 @@
             </div>
           </label>
           <p id="loginError" class="hide text-[11.5px] font-semibold text-[#cb272f] bg-[#fbe9e7] border border-[#cb272f66] rounded-lg px-3 py-2"></p>
+          <div class="flex justify-end -mt-1"><a id="forgotPassword" href="#lupa-password" class="text-[11.5px] font-bold text-[#163300] underline underline-offset-4">Lupa password?</a></div>
           <button class="w-full py-3 rounded-full bg-[#9fe870] hover:bg-[#8fe05c] text-[#163300] text-sm font-semibold transition flex items-center justify-center gap-2">
             <i data-lucide="log-in" class="w-4 h-4"></i> <span id="loginBtnText">Masuk sebagai customer</span>
           </button>
@@ -465,7 +466,7 @@
     icons();
   }
   $('tabLogin').onclick = () => tab('login');
-  $('tabRegister').onclick = () => tab('register');
+  $('tabRegister').onclick = () => { if ($('loginMode').value === 'customer') tab('register'); };
 
   /* deteksi jenis akun */
   function refreshRole() {
@@ -479,7 +480,12 @@
     $('loginBtnText').textContent = staff ? ('Masuk ke ' + moduleName) : 'Masuk sebagai customer';
     icons();
   }
-  $('loginMode').addEventListener('change', refreshRole);
+  $('loginMode').addEventListener('change', () => {
+    refreshRole();
+    const customerMode = $('loginMode').value === 'customer';
+    $('tabRegister').classList.toggle('hide', !customerMode);
+    if (!customerMode && !$('registerForm').classList.contains('hide')) tab('login');
+  });
 
   $('togglePw').onclick = () => {
     const p = $('loginPassword');
