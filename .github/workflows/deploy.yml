@@ -20,7 +20,7 @@ jobs:
       - name: Deploy static assets ke Cloudflare
         uses: cloudflare/wrangler-action@v3
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          apiToken: ${{ secrets.CLOUDFLARE_API_KEY_2 }}
           accountId: 2c19b73685c85dfed6ea48c033a88839
           wranglerVersion: "4"
           command: deploy --name toko-mertani
