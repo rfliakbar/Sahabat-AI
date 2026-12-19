@@ -53,6 +53,13 @@
   </section>
 
   <main class="section">
+    <div class="container">
+      <div class="checkout-steps" aria-label="Tahapan checkout">
+        <div class="checkout-step done"><span class="checkout-step-num">1</span><span>Keranjang Belanja</span></div>
+        <div class="checkout-step active"><span class="checkout-step-num">2</span><span>Pengiriman &amp; Pembayaran</span></div>
+        <div class="checkout-step"><span class="checkout-step-num">3</span><span>Selesaikan Pembayaran QRIS</span></div>
+      </div>
+    </div>
     <div class="container checkout-grid" id="checkoutRoot">
       <div class="stack">
         <section class="panel panel-pad">
@@ -107,7 +114,6 @@
         <section class="panel panel-pad">
           <h2 style="margin:0 0 14px;font-size:17px;">D. Metode Pembayaran</h2>
           <div id="paymentList">Memuat metode pembayaran...</div>
-          <div class="alert alert-info">Tidak ada gateway pembayaran online otomatis. Status pembayaran diverifikasi oleh Kasir Toko Pertanian MERTANI.</div>
         </section>
       </div>
 
@@ -119,7 +125,7 @@
         <div class="summary-row"><span>Ongkos kirim</span><strong id="checkoutShippingCost">Rp 0</strong></div>
         <div class="summary-row total"><span>Total pembayaran</span><strong id="checkoutTotal">Rp 0</strong></div>
         <div id="checkoutAlert"></div>
-        <button class="btn btn-primary btn-block" id="submitOrder" type="button"><i data-lucide="shield-check" width="16" height="16"></i> Check Out</button>
+        <button class="btn btn-primary btn-block" id="submitOrder" type="button"><i data-lucide="qr-code" width="16" height="16"></i> Bayar Sekarang</button>
         <a class="btn btn-ghost btn-block" style="margin-top:10px;" href="/toko/keranjang/">Kembali ke keranjang</a>
         <p class="hint">Ongkir berasal dari RajaOngkir dan disimpan bersama pesanan. Jika alamat atau keranjang berubah, cek ongkir ulang.</p>
       </aside>
@@ -190,10 +196,10 @@
     var shippingRequired = false;
 
     var statusLabel = {
-      baru: 'Pesanan dibuat', diproses: 'Diproses Kasir', disiapkan: 'Disiapkan Gudang',
-      dikemas: 'Sedang dikemas', siap_dikirim: 'Siap dikirim', dikirim: 'Dikirim',
+      baru: 'Pesanan dibuat', diproses: 'Diproses', disiapkan: 'Disiapkan Gudang',
+      dikemas: 'Dikemas', siap_dikirim: 'Siap dikirim', dikirim: 'Dikirim',
       dalam_perjalanan: 'Dalam perjalanan', sampai: 'Sudah sampai', selesai: 'Selesai', batal: 'Dibatalkan',
-      belum_dibayar: 'Belum dibayar', menunggu_verifikasi: 'Menunggu verifikasi Kasir', lunas: 'Lunas', gagal: 'Pembayaran gagal'
+      belum_dibayar: 'Menunggu Pembayaran', menunggu_verifikasi: 'Menunggu Verifikasi Pembayaran', lunas: 'Pembayaran Berhasil', gagal: 'Pembayaran Ditolak'
     };
 
     function el(id) { return document.getElementById(id); }
@@ -306,22 +312,25 @@
         box.innerHTML = '<div class="alert alert-error" style="margin:12px 0;">Perbaiki keranjang sebelum checkout.</div>';
       } else {
         btn.disabled = false;
-        box.innerHTML = '<div class="alert alert-warning" style="margin:12px 0;">Pesanan belum lunas sampai pembayaran dikonfirmasi Kasir.</div>';
+        box.innerHTML = '<div class="alert alert-info" style="margin:12px 0;">Pesanan dibuat dengan status Menunggu Pembayaran melalui QRIS Poplines.</div>';
       }
       if (hadQuote && !M.getShippingQuote()) renderShipping();
     }
 
     function renderPayments(methods) {
-      if (!methods.length) {
-        methods = [
-          { id: 'cod', label: 'Bayar di Tempat (Kasir)', detail: 'Bayar tunai saat pengambilan barang.' },
-          { id: 'transfer', label: 'Transfer Bank', detail: 'Diverifikasi manual oleh staf toko.' }
-        ];
-      }
-      el('paymentList').innerHTML = methods.map(function (method, index) {
-        return '<label class="payment-option"><input type="radio" name="payment" value="' + M.esc(method.id) + '"' + (index === 0 ? ' checked' : '') + '>' +
-          '<span><strong>' + M.esc(method.label) + '</strong><br><span class="hint">' + M.esc(method.detail || '') + '</span></span></label>';
-      }).join('');
+      var qris = (methods || []).find(function (m) { return m.id === 'qris'; }) || {
+        id: 'qris',
+        label: 'QRIS Poplines',
+        detail: 'Bayar menggunakan aplikasi mobile banking atau e-wallet yang mendukung QRIS.'
+      };
+      el('paymentList').innerHTML =
+        '<label class="qris-option">' +
+          '<input type="radio" name="payment" value="qris" checked style="margin-top:4px;">' +
+          '<span class="qris-badge"><i data-lucide="qr-code" width="14" height="14"></i> QRIS</span>' +
+          '<span><strong style="display:block;color:#174C35;font-size:14px;">' + M.esc(qris.label) + '</strong>' +
+          '<span class="hint" style="display:block;margin-top:3px;">' + M.esc(qris.detail) + '</span></span>' +
+        '</label>';
+      M.icons();
     }
 
     function renderRates() {
@@ -472,7 +481,7 @@
       el('successShipping').textContent = Number(shipping.cost) > 0
         ? M.money(shipping.cost) + (shipping.service ? ' · ' + shipping.service : '')
         : 'Diambil di toko / belum ditentukan';
-      el('successPayment').textContent = order.payment === 'transfer' ? 'Transfer Bank' : 'Bayar di Tempat (Kasir)';
+      el('successPayment').textContent = order.payment === 'qris' ? 'QRIS Poplines' : (order.payment === 'transfer' ? 'Transfer Bank' : 'Bayar di Tempat (Kasir)');
       el('successPaymentStatus').textContent = statusLabel[order.paymentStatus] || order.paymentStatus;
       el('successStatus').textContent = statusLabel[order.status] || order.status;
       el('successReceipt').href = '/toko/receipt/?id=' + encodeURIComponent(order.id);
@@ -582,8 +591,8 @@
         M.clearCart();
         showSuccess(order);
         M.syncHeader();
-        // Struk dibuka dari data pesanan yang sudah dikonfirmasi backend.
-        window.location.assign('/toko/receipt/?id=' + encodeURIComponent(order.id));
+        // Arahkan ke halaman pembayaran khusus QRIS Poplines.
+        window.location.assign('/toko/bayar/?id=' + encodeURIComponent(order.id));
       } catch (error) {
         M.toast(error.message || 'Pesanan gagal dibuat.', 'error');
         if (/cek ongkir ulang/i.test(error.message || '')) invalidateQuote(error.message);
@@ -591,7 +600,7 @@
         renderLines();
       } finally {
         button.disabled = false;
-        button.innerHTML = '<i data-lucide="shield-check" width="16" height="16"></i> Check Out';
+        button.innerHTML = '<i data-lucide="qr-code" width="16" height="16"></i> Bayar Sekarang';
         M.icons();
       }
     });

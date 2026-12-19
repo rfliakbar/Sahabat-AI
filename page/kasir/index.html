@@ -1709,8 +1709,10 @@
             batal: ['Dibatalkan', 'bg-rose-100 text-rose-700']
         };
         const ONLINE_PAYMENT = {
-            belum_dibayar: 'Belum dibayar', menunggu_verifikasi: 'Menunggu verifikasi',
-            lunas: 'Lunas', gagal: 'Gagal'
+            belum_dibayar: 'Menunggu Pembayaran',
+            menunggu_verifikasi: 'Menunggu Verifikasi Pembayaran',
+            lunas: 'Berhasil',
+            gagal: 'Ditolak'
         };
 
         async function onlineApi(path, options = {}) {
@@ -1743,6 +1745,31 @@
             }
         }
 
+        function onlinePaymentMethodLabel(order) {
+            if (order.payment === 'qris') return 'QRIS Poplines';
+            if (order.payment === 'transfer') return 'Transfer Bank';
+            return 'Bayar di Tempat (Kasir)';
+        }
+
+        function onlinePaymentProofHtml(o) {
+            const proof = o.paymentProof || {};
+            if (!proof.uploaded || !proof.url) {
+                return `<p class="text-xs text-slate-500">Pelanggan belum mengunggah bukti pembayaran QRIS.</p>`;
+            }
+            const uploadedAt = proof.uploadedAt ? new Date(proof.uploadedAt).toLocaleString('id-ID') : '-';
+            const proofUrl = `${proof.url}?t=${Date.now()}`;
+            return `<div class="space-y-2">
+                <div class="text-[11px] text-slate-600">
+                    <p>File: <strong>${escapeHtml(proof.fileName || 'bukti-qris.jpg')}</strong></p>
+                    <p>Waktu unggah: <strong>${escapeHtml(uploadedAt)}</strong></p>
+                </div>
+                <a href="${escapeHtml(proof.url)}" target="_blank" rel="noopener" class="block rounded-xl border border-slate-200 bg-slate-50 p-2 hover:border-agri-300 transition">
+                    <img src="${escapeHtml(proofUrl)}" alt="Bukti pembayaran QRIS" class="max-h-72 w-auto mx-auto rounded-lg object-contain">
+                </a>
+                <p class="text-[10px] text-slate-500">Klik gambar untuk membuka ukuran penuh.</p>
+            </div>`;
+        }
+
         function renderOnlineOrders() {
             const box = document.getElementById('online-orders-list');
             const query = (document.getElementById('online-order-search').value || '').trim().toLowerCase();
@@ -1765,14 +1792,14 @@
                             <div class="flex flex-wrap items-center gap-2"><strong class="text-sm text-agri-950">${escapeHtml(order.code)}</strong>${onlineStatusBadge(order.status)}</div>
                             <p class="text-xs text-slate-500 mt-1">${escapeHtml(order.customer && order.customer.name)} · ${escapeHtml(order.customer && order.customer.phone)} · ${new Date(order.createdAt).toLocaleString('id-ID')}</p>
                             <p class="text-xs text-slate-600 mt-2">${(order.items || []).map(i => `${escapeHtml(i.name)} × ${i.qty}`).join(', ') || '-'}</p>
-                            <p class="text-[11px] text-slate-500 mt-1">Pembayaran: ${escapeHtml(ONLINE_PAYMENT[order.paymentStatus] || order.paymentStatus)} · Pengiriman: ${escapeHtml(courier)}${shipping.service ? ' · ' + escapeHtml(shipping.service) : ''}${shipping.trackingNumber ? ' · Resi ' + escapeHtml(shipping.trackingNumber) : ''}</p>
+                            <p class="text-[11px] text-slate-500 mt-1">Pembayaran: ${escapeHtml(onlinePaymentMethodLabel(order))} · ${escapeHtml(ONLINE_PAYMENT[order.paymentStatus] || order.paymentStatus)}${order.paymentProof && order.paymentProof.uploaded ? ' · <span class="text-sky-700 font-semibold">Bukti terunggah</span>' : ''} · Pengiriman: ${escapeHtml(courier)}${shipping.service ? ' · ' + escapeHtml(shipping.service) : ''}${shipping.trackingNumber ? ' · Resi ' + escapeHtml(shipping.trackingNumber) : ''}</p>
                         </div>
                         <div class="text-right">
                             <strong class="text-base text-agri-800">${formatRupiah(order.total)}</strong>
                             <p class="text-[11px] text-slate-500 mt-1">Ongkir ${formatRupiah(shipping.cost || 0)}</p>
                             <div class="flex flex-wrap justify-end gap-1.5 mt-2">
                                 <button onclick="openOnlineOrder('${encodeURIComponent(order.id)}')" class="rounded-lg border border-agri-200 bg-agri-50 px-2.5 py-1.5 text-[11px] font-bold text-agri-800">Detail & riwayat</button>
-                                ${order.paymentStatus !== 'lunas' && order.status !== 'batal' && order.status !== 'selesai' ? `<button onclick="onlineOrderPayment('${encodeURIComponent(order.id)}', 'lunas')" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white">Verifikasi lunas</button>` : ''}
+                                ${order.paymentStatus !== 'lunas' && order.status !== 'batal' && order.status !== 'selesai' ? `<button onclick="onlineOrderPayment('${encodeURIComponent(order.id)}', 'lunas')" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white">Konfirmasi Pembayaran</button>` : ''}
                                 ${order.status === 'baru' && order.paymentStatus === 'lunas' ? `<button onclick="onlineOrderAction('${encodeURIComponent(order.id)}', 'forward_to_warehouse')" class="rounded-lg bg-agri-700 px-2.5 py-1.5 text-[11px] font-bold text-white">Teruskan ke Gudang</button>` : ''}
                             </div>
                         </div>
@@ -1838,7 +1865,7 @@
                 <section class="rounded-xl border border-slate-200 p-4">
                     <div class="flex flex-wrap justify-between gap-2"><div><strong class="text-base text-agri-950">${escapeHtml(o.code)}</strong><p class="text-xs text-slate-500">Toko Mertani · ${new Date(o.createdAt).toLocaleString('id-ID')}</p></div><div class="text-right">${onlineStatusBadge(o.status)}<p class="text-sm font-bold mt-1">${formatRupiah(o.total)}</p><p class="text-[11px] text-slate-500">Subtotal ${formatRupiah(o.subtotal)} · Ongkir ${formatRupiah(shipping.cost || 0)}</p></div></div>
                     <div class="grid sm:grid-cols-2 gap-3 mt-3 text-xs">
-                        <div><p class="text-slate-500">Pembayaran</p><strong>${escapeHtml(o.payment === 'transfer' ? 'Transfer Bank' : 'Bayar di Tempat (Kasir)')} · ${escapeHtml(ONLINE_PAYMENT[o.paymentStatus] || o.paymentStatus)}</strong></div>
+                        <div><p class="text-slate-500">Pembayaran</p><strong>${escapeHtml(onlinePaymentMethodLabel(o))} · ${escapeHtml(ONLINE_PAYMENT[o.paymentStatus] || o.paymentStatus)}</strong>${o.paymentNote ? `<p class="text-[10px] text-rose-600 mt-0.5">${escapeHtml(o.paymentNote)}</p>` : ''}</div>
                         <div><p class="text-slate-500">Penerima</p><strong>${escapeHtml(o.customer && o.customer.name)} · ${escapeHtml(o.customer && o.customer.phone)}</strong></div>
                         <div class="sm:col-span-2"><p class="text-slate-500">Alamat lengkap</p><strong>${escapeHtml(onlineAddress(o.customer))}</strong></div>
                         <div><p class="text-slate-500">Ekspedisi</p><strong>${escapeHtml(shipping.courierName || shipping.courier || '-')}${shipping.service ? ' · ' + escapeHtml(shipping.service) : ''}</strong></div>
@@ -1846,15 +1873,18 @@
                     </div>
                     <div class="mt-3 flex flex-wrap gap-1.5">
                         ${o.paymentStatus !== 'lunas' && o.status !== 'batal' && o.status !== 'selesai' ? `
-                            <button onclick="onlineOrderPayment('${encodeURIComponent(o.id)}', 'lunas')" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white">Tandai lunas</button>
-                            <button onclick="onlineOrderPayment('${encodeURIComponent(o.id)}', 'menunggu_verifikasi')" class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-bold text-amber-700">Menunggu verifikasi</button>
-                            <button onclick="onlineOrderPayment('${encodeURIComponent(o.id)}', 'gagal')" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-700">Tandai gagal</button>` : ''}
+                            <button onclick="onlineOrderPayment('${encodeURIComponent(o.id)}', 'lunas')" class="rounded-lg bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white">Konfirmasi Pembayaran</button>
+                            <button onclick="onlineOrderPayment('${encodeURIComponent(o.id)}', 'gagal')" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-700">Tolak Pembayaran</button>` : ''}
                         ${o.status === 'baru' && o.paymentStatus === 'lunas' ? `<button onclick="onlineOrderAction('${encodeURIComponent(o.id)}', 'forward_to_warehouse')" class="rounded-lg bg-agri-700 px-3 py-1.5 text-[11px] font-bold text-white">Teruskan ke Gudang</button>` : ''}
                         ${['dikirim', 'dalam_perjalanan'].includes(o.status) ? `<button onclick="onlineOrderAction('${encodeURIComponent(o.id)}', 'mark_in_transit')" class="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-[11px] font-bold text-sky-700">Tandai dalam perjalanan</button>` : ''}
                         ${['dikirim', 'dalam_perjalanan'].includes(o.status) ? `<button onclick="onlineOrderAction('${encodeURIComponent(o.id)}', 'mark_delivered')" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-700">Tandai sampai</button>` : ''}
                         ${o.status === 'sampai' ? `<button onclick="onlineOrderAction('${encodeURIComponent(o.id)}', 'confirm_receipt', {}, 'Konfirmasi penerimaan atas nama pelanggan?')" class="rounded-lg bg-emerald-700 px-3 py-1.5 text-[11px] font-bold text-white">Konfirmasi diterima</button>` : ''}
                         ${canCancel ? `<button onclick="onlineOrderAction('${encodeURIComponent(o.id)}', 'cancel_order', {}, 'Batalkan pesanan ini? Stok akan dikembalikan.')" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-[11px] font-bold text-rose-700">Batalkan</button>` : ''}
                     </div>
+                </section>
+                <section class="rounded-xl border border-slate-200 p-4">
+                    <h4 class="text-sm font-bold text-agri-950 mb-2">Bukti Pembayaran QRIS</h4>
+                    ${onlinePaymentProofHtml(o)}
                 </section>
                 <section class="rounded-xl border border-slate-200 p-4">
                     <h4 class="text-sm font-bold text-agri-950 mb-2">Produk pesanan</h4>
@@ -1887,9 +1917,16 @@
         async function onlineOrderPayment(encodedId, status) {
             const id = decodeURIComponent(encodedId);
             const label = ONLINE_PAYMENT[status] || status;
-            if (!window.confirm(`Ubah status pembayaran pesanan ini menjadi "${label}"?`)) return;
+            let note = '';
+            if (status === 'gagal') {
+                const input = window.prompt('Alasan penolakan pembayaran (akan dilihat pelanggan):', 'Bukti pembayaran belum valid atau nominal tidak sesuai.');
+                if (input === null) return;
+                note = input.trim();
+            } else {
+                if (!window.confirm(`Konfirmasi pembayaran pesanan ini menjadi "${label}"? Status pesanan akan otomatis berubah menjadi Diproses.`)) return;
+            }
             try {
-                await onlineApi('/api/orders/' + encodeURIComponent(id) + '/payment', { method: 'PATCH', body: JSON.stringify({ status }) });
+                await onlineApi('/api/orders/' + encodeURIComponent(id) + '/payment', { method: 'PATCH', body: JSON.stringify({ status, note }) });
                 showToast(`Pembayaran pesanan diperbarui menjadi ${label}.`, 'success');
                 await loadOnlineOrders();
                 if (onlineOrderDetail) await openOnlineOrder(encodeURIComponent(id), true);

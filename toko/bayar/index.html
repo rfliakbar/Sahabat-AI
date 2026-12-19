@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selesaikan Pembayaran QRIS — Toko Pertanian MERTANI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/toko/assets/store.css">
+  <link rel="stylesheet" href="/toko/assets/mobile-header.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="/toko/assets/storefront.js"></script>
+</head>
+<body>
+  <header class="site-header header-store">
+    <div class="container">
+      <div class="header-inner">
+        <a class="brand" href="/toko/" aria-label="TOKO MERTANI - Home">
+          <img src="/toko/assets/logo-mertani.png" alt="Logo Toko Pertanian MERTANI">
+          <span class="brand-text brand-text-store"><strong>TOKO MERTANI</strong><span>Solusi Pertanian &amp; Peternakan</span></span>
+        </a>
+        <nav class="main-nav" aria-label="Navigasi utama">
+          <a href="/toko/">Home</a>
+          <a href="/toko/produk/">Produk</a>
+          <a href="/toko/tentang-kami/">Tentang Kami</a>
+        </nav>
+        <div class="header-actions">
+          <a class="icon-btn" href="/toko/akun/" title="Akun pelanggan" aria-label="Akun pelanggan"><i data-lucide="user-round" width="19" height="19"></i></a>
+          <a class="icon-btn orders-btn" href="/toko/pesanan-saya/" title="Pesanan Saya" aria-label="Pesanan Saya"><i data-lucide="package" width="19" height="19"></i><span class="order-badge hide" data-order-count>0</span></a>
+          <a class="icon-btn" href="/toko/keranjang/" title="Keranjang belanja" aria-label="Keranjang belanja"><i data-lucide="shopping-cart" width="19" height="19"></i><span class="cart-badge hide" data-cart-count>0</span></a>
+          <button class="icon-btn menu-btn" type="button" data-menu-btn aria-label="Buka menu"><i data-lucide="menu" width="19" height="19"></i></button>
+        </div>
+      </div>
+      <nav class="mobile-nav hide" data-mobile-nav aria-label="Navigasi mobile">
+        <a href="/toko/">Home</a>
+        <a href="/toko/produk/">Produk</a>
+        <a href="/toko/tentang-kami/">Tentang Kami</a>
+        <a href="/toko/akun/">Akun Saya</a>
+        <a href="/toko/pesanan-saya/">Pesanan Saya</a>
+        <a href="/toko/keranjang/">Keranjang</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="page-head">
+    <div class="container">
+      <span class="eyebrow"><i data-lucide="qr-code" width="14" height="14"></i> Pembayaran QRIS Poplines</span>
+      <h1>Selesaikan Pembayaran</h1>
+      <p>Pindai QRIS Poplines sesuai total tagihan pesanan Anda, lalu unggah bukti pembayaran untuk diverifikasi Kasir.</p>
+    </div>
+  </section>
+
+  <main class="section">
+    <div class="container">
+      <div class="checkout-steps" aria-label="Tahapan checkout">
+        <div class="checkout-step done"><span class="checkout-step-num">1</span><span>Keranjang Belanja</span></div>
+        <div class="checkout-step done"><span class="checkout-step-num">2</span><span>Pengiriman &amp; Pembayaran</span></div>
+        <div class="checkout-step active"><span class="checkout-step-num">3</span><span>Selesaikan Pembayaran QRIS</span></div>
+      </div>
+
+      <div id="payLoading" class="panel panel-pad" style="text-align:center;">Memuat rincian tagihan pesanan…</div>
+
+      <div id="payError" class="panel panel-pad hide" style="text-align:center;">
+        <p id="payErrorText" class="alert alert-error"></p>
+        <a class="btn btn-primary" href="/toko/pesanan-saya/" style="margin-top:14px;">Lihat Pesanan Saya</a>
+      </div>
+
+      <div id="payRoot" class="qris-pay-grid hide">
+        <section class="qris-board">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="qris-badge"><i data-lucide="qr-code" width="14" height="14"></i> QRIS Poplines</span>
+            <span id="payStatusBadge" class="order-status wait">Menunggu Pembayaran</span>
+          </div>
+
+          <div class="qris-total-box">
+            <span>Total Tagihan · Pesanan <strong id="payOrderCode" style="display:inline;font-size:13px;">-</strong></span>
+            <strong id="payTotal">Rp 0</strong>
+          </div>
+
+          <div class="qris-img-wrap">
+            <img id="qrisImage" src="/toko/assets/qris-poplines.jpg" alt="QRIS Poplines Toko Pertanian MERTANI">
+          </div>
+          <div class="qris-merchant" id="qrisMerchant">
+            <strong>POPLINES, DIGITAL &amp; KREATIF</strong><br>
+            <span class="hint">NMID: ID1026523851784</span>
+          </div>
+
+          <div class="qris-instructions">
+            <strong>Petunjuk Pembayaran QRIS:</strong>
+            <ol>
+              <li>Buka aplikasi mobile banking atau e-wallet yang mendukung QRIS (BCA, BRI, Mandiri, BNI, GoPay, OVO, DANA, ShopeePay, dll).</li>
+              <li>Pilih menu <strong>Scan QR / QRIS</strong> lalu arahkan ke kode QRIS Poplines di atas.</li>
+              <li>Masukkan nominal tepat sesuai <strong>Total Tagihan</strong> (<strong id="payExactTotal">Rp 0</strong>).</li>
+              <li>Selesaikan transaksi, simpan screenshot/bukti pembayaran, lalu unggah pada panel di samping.</li>
+            </ol>
+          </div>
+        </section>
+
+        <div class="stack">
+          <section class="panel panel-pad">
+            <h2 style="margin:0 0 12px;font-size:17px;">Unggah Bukti Pembayaran</h2>
+            <div id="payStatusAlert"></div>
+
+            <div id="uploadedProofBox" class="hide" style="margin-top:12px;">
+              <p class="hint" id="uploadedProofTime" style="margin-bottom:8px;">Bukti pembayaran terunggah.</p>
+              <div class="proof-preview">
+                <img id="uploadedProofImg" src="" alt="Bukti pembayaran QRIS yang sudah diunggah">
+              </div>
+            </div>
+
+            <form id="proofForm" class="hide" style="margin-top:14px;">
+              <label class="proof-drop" for="proofFile">
+                <i data-lucide="upload-cloud" width="24" height="24" style="color:#2563EB;"></i>
+                <strong style="display:block;margin-top:6px;color:#174C35;font-size:13px;">Pilih Screenshot / Bukti Transfer QRIS</strong>
+                <span class="hint" style="display:block;margin-top:4px;">Format yang diterima: JPG, JPEG, PNG, atau WEBP (maks. 2 MB)</span>
+                <input id="proofFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="display:none;">
+              </label>
+
+              <div id="previewWrap" class="proof-preview hide">
+                <img id="previewImg" src="" alt="Preview bukti pembayaran">
+                <p class="hint" id="previewName" style="margin:8px 0 0;"></p>
+              </div>
+
+              <button id="uploadProofBtn" class="btn btn-primary btn-block" type="submit" style="margin-top:14px;" disabled>
+                <i data-lucide="send" width="16" height="16"></i> Kirim Bukti Pembayaran
+              </button>
+            </form>
+
+            <div id="paidActions" class="hide" style="margin-top:14px;display:flex;flex-wrap:wrap;gap:10px;">
+              <a id="receiptBtn" class="btn btn-primary" href="#"><i data-lucide="receipt-text" width="16" height="16"></i> Lihat Struk Digital</a>
+              <a class="btn btn-ghost" href="/toko/pesanan-saya/"><i data-lucide="package" width="16" height="16"></i> Lacak Pesanan</a>
+            </div>
+          </section>
+
+          <section class="panel panel-pad">
+            <h2 style="margin:0 0 12px;font-size:17px;">Ringkasan Pesanan</h2>
+            <div id="payItems"></div>
+            <div class="summary-row" style="margin-top:12px;"><span>Subtotal produk</span><strong id="paySubtotal">Rp 0</strong></div>
+            <div class="summary-row"><span>Ongkos kirim (<span id="payCourier">-</span>)</span><strong id="payShipping">Rp 0</strong></div>
+            <div class="summary-row total"><span>Total tagihan</span><strong id="paySummaryTotal">Rp 0</strong></div>
+            <div style="margin-top:12px;">
+              <a class="btn btn-ghost btn-block" href="/toko/pesanan-saya/">Lihat Semua Pesanan Saya</a>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="footer-brand"><img src="/toko/assets/logo-mertani.png" alt="Logo Toko Pertanian MERTANI"><strong>TOKO MERTANI</strong></div>
+          <p>Toko pertanian di Wonosobo yang menyediakan benih, pupuk, obat pertanian, alat tani, pakan, dan hasil panen.</p>
+        </div>
+        <div>
+          <h4>Navigasi</h4>
+          <p><a href="/toko/">Home</a><br><a href="/toko/produk/">Produk</a><br><a href="/toko/tentang-kami/">Tentang Kami</a><br><a href="/toko/pesanan-saya/">Pesanan Saya</a><br><a href="/toko/keranjang/">Keranjang</a></p>
+        </div>
+        <div>
+          <h4>Kontak &amp; Jam</h4>
+          <p>WhatsApp<br>085259415631</p>
+          <p>Buka setiap hari<br>07.00–17.00 WIB</p>
+        </div>
+        <div>
+          <h4>Alamat Toko</h4>
+          <p>FRXF+V8P, Jalan Raya, Pasuruan, Ngadisono, Kec. Kaliwiro, Kabupaten Wonosobo, Jawa Tengah 56364.</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© PT. MERTANI ID. All Rights Reserved. <span data-year>2026</span></span>
+      </div>
+    </div>
+  </footer>
+  <div class="toast-wrap"></div>
+
+  <script>
+  (function () {
+    'use strict';
+    var M = window.Mertani;
+    var params = new URLSearchParams(window.location.search);
+    var orderId = params.get('id') || '';
+    var selectedFile = null;
+    var currentOrder = null;
+
+    var PAYMENT_BADGE = {
+      belum_dibayar: { label: 'Menunggu Pembayaran', tone: 'wait' },
+      menunggu_verifikasi: { label: 'Menunggu Verifikasi Pembayaran', tone: 'process' },
+      lunas: { label: 'Pembayaran Berhasil', tone: 'done' },
+      gagal: { label: 'Pembayaran Ditolak', tone: 'problem' }
+    };
+
+    function el(id) { return document.getElementById(id); }
+
+    function showError(msg) {
+      el('payLoading').classList.add('hide');
+      el('payRoot').classList.add('hide');
+      el('payError').classList.remove('hide');
+      el('payErrorText').textContent = msg;
+    }
+
+    function renderOrder(order) {
+      currentOrder = order;
+      var shipping = order.shipping || {};
+      var badge = PAYMENT_BADGE[order.paymentStatus] || { label: order.paymentStatus, tone: 'wait' };
+      var statusBadge = el('payStatusBadge');
+      statusBadge.className = 'order-status ' + badge.tone;
+      statusBadge.textContent = badge.label;
+
+      el('payOrderCode').textContent = order.code;
+      el('payTotal').textContent = M.money(order.total);
+      el('payExactTotal').textContent = M.money(order.total);
+      el('paySubtotal').textContent = M.money(order.subtotal);
+      el('payShipping').textContent = M.money(shipping.cost || 0);
+      el('payCourier').textContent = [shipping.courierName || shipping.courier, shipping.service].filter(Boolean).join(' · ') || 'Pengiriman';
+      el('paySummaryTotal').textContent = M.money(order.total);
+
+      el('payItems').innerHTML = (order.items || []).map(function (item) {
+        return '<div class="summary-row"><span>' + M.esc(item.name) + ' × ' + item.qty + '</span><strong>' + M.money(item.subtotal || item.price * item.qty) + '</strong></div>';
+      }).join('');
+
+      var alertBox = el('payStatusAlert');
+      var form = el('proofForm');
+      var uploadedBox = el('uploadedProofBox');
+      var paidActions = el('paidActions');
+      form.classList.add('hide');
+      uploadedBox.classList.add('hide');
+      paidActions.classList.add('hide');
+
+      var proof = order.paymentProof || {};
+      if (proof.uploaded && proof.url) {
+        uploadedBox.classList.remove('hide');
+        el('uploadedProofImg').src = proof.url + '?t=' + Date.now();
+        el('uploadedProofTime').textContent = proof.uploadedAt
+          ? 'Bukti diunggah pada ' + new Date(proof.uploadedAt).toLocaleString('id-ID')
+          : 'Bukti pembayaran terunggah.';
+      }
+
+      if (order.status === 'batal') {
+        alertBox.innerHTML = '<div class="alert alert-error">Pesanan ini sudah dibatalkan.</div>';
+      } else if (order.paymentStatus === 'lunas') {
+        alertBox.innerHTML = '<div class="alert alert-info" style="background:#E8F5EE;color:#174C35;border-color:#b7e1c9;">Pembayaran berhasil dikonfirmasi Kasir. Pesanan Anda sedang diproses.</div>';
+        paidActions.classList.remove('hide');
+        el('receiptBtn').href = '/toko/receipt/?id=' + encodeURIComponent(order.id);
+      } else if (order.paymentStatus === 'menunggu_verifikasi') {
+        alertBox.innerHTML = '<div class="alert alert-info">Bukti pembayaran sudah diterima dan berstatus <strong>Menunggu Verifikasi Pembayaran</strong> oleh Kasir.</div>';
+      } else if (order.paymentStatus === 'gagal') {
+        alertBox.innerHTML = '<div class="alert alert-error">' + M.esc(order.paymentNote || 'Pembayaran ditolak Kasir. Silakan periksa kembali dan unggah ulang bukti pembayaran.') + '</div>';
+        form.classList.remove('hide');
+      } else {
+        alertBox.innerHTML = '<div class="alert alert-warning">Status saat ini: <strong>Menunggu Pembayaran</strong>. Unggah screenshot/bukti transfer QRIS setelah membayar.</div>';
+        form.classList.remove('hide');
+      }
+
+      el('payLoading').classList.add('hide');
+      el('payRoot').classList.remove('hide');
+      M.icons();
+    }
+
+    el('proofFile').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      selectedFile = null;
+      el('previewWrap').classList.add('hide');
+      el('uploadProofBtn').disabled = true;
+      if (!file) return;
+      var okType = ['image/jpeg', 'image/png', 'image/webp'].indexOf(file.type) !== -1 ||
+        /\.(jpe?g|png|webp)$/i.test(file.name || '');
+      if (!okType) {
+        M.toast('Format file harus JPG, JPEG, PNG, atau WEBP.', 'error');
+        this.value = '';
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        M.toast('Ukuran gambar maksimal 2 MB.', 'error');
+        this.value = '';
+        return;
+      }
+      selectedFile = file;
+      var reader = new FileReader();
+      reader.onload = function (ev) {
+        el('previewImg').src = ev.target.result;
+        el('previewName').textContent = file.name + ' (' + Math.ceil(file.size / 1024) + ' KB)';
+        el('previewWrap').classList.remove('hide');
+        el('uploadProofBtn').disabled = false;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    el('proofForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      if (!selectedFile || !currentOrder) return;
+      var btn = el('uploadProofBtn');
+      btn.disabled = true;
+      btn.textContent = 'Mengunggah…';
+      try {
+        var res = await M.uploadPaymentProof(currentOrder.id, selectedFile);
+        selectedFile = null;
+        el('proofFile').value = '';
+        el('previewWrap').classList.add('hide');
+        M.toast('Bukti pembayaran berhasil dikirim. Menunggu verifikasi Kasir.', 'success');
+        renderOrder(res.order);
+      } catch (err) {
+        M.toast(err.message || 'Gagal mengunggah bukti pembayaran.', 'error');
+        btn.disabled = false;
+      } finally {
+        btn.innerHTML = '<i data-lucide="send" width="16" height="16"></i> Kirim Bukti Pembayaran';
+        M.icons();
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', async function () {
+      M.initShared();
+      try {
+        var user = await M.fetchMe();
+        if (!user) {
+          location.replace('/toko/login/?next=' + encodeURIComponent(location.pathname + location.search));
+          return;
+        }
+        if (!orderId) {
+          showError('Nomor pesanan tidak ditemukan.');
+          return;
+        }
+        var methods = await M.fetchPaymentMethods().catch(function () { return []; });
+        var qris = methods.find(function (m) { return m.id === 'qris'; });
+        if (qris && qris.image) el('qrisImage').src = qris.image;
+        var data = await M.fetchOrderDetail(orderId);
+        renderOrder(data.order);
+      } catch (err) {
+        showError(err.message || 'Gagal memuat tagihan pesanan.');
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

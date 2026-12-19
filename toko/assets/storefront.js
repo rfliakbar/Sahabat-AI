@@ -100,6 +100,21 @@
     });
   }
 
+  function uploadPaymentProof(orderId, file) {
+    var form = new FormData();
+    form.append('file', file);
+    return fetch('/api/orders/' + encodeURIComponent(orderId) + '/payment-proof', {
+      method: 'POST',
+      credentials: 'same-origin',
+      body: form
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        if (!res.ok) throw new Error(data.error || 'Gagal mengunggah bukti pembayaran.');
+        return data;
+      });
+    });
+  }
+
   /**
    * Satu jalur tracking: backend SahabatAI selalu menyimpan event, dan GA4
    * hanya menerima event bila measurement ID dikonfigurasi di server.
@@ -691,6 +706,7 @@
     money: money, esc: esc, api: api, waLink: waLink,
     fetchCatalog: fetchCatalog, fetchMe: fetchMe,
     fetchPaymentMethods: fetchPaymentMethods, fetchOrders: fetchOrders, createOrder: createOrder,
+    uploadPaymentProof: uploadPaymentProof,
     fetchOrderDetail: fetchOrderDetail, orderAction: orderAction, createReview: createReview,
     retryNotification: retryNotification, shippingDestinations: shippingDestinations,
     shippingCheck: shippingCheck,

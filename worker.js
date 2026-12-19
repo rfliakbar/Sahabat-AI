@@ -57,16 +57,13 @@ const CUSTOMER_LANDING = "/toko/";
  */
 const STORE_PAYMENT_METHODS = [
   {
-    id: "cod",
-    label: "Bayar di Tempat (Kasir)",
-    detail: "Bayar tunai saat pengambilan barang di toko.",
+    id: "qris",
+    label: "QRIS Poplines",
+    detail: "Bayar menggunakan aplikasi mobile banking atau e-wallet yang mendukung QRIS.",
     initialStatus: "belum_dibayar",
-  },
-  {
-    id: "transfer",
-    label: "Transfer Bank",
-    detail: "Transfer sesuai instruksi staf; pembayaran diverifikasi manual.",
-    initialStatus: "menunggu_verifikasi",
+    image: "/toko/assets/qris-poplines.jpg",
+    merchantName: "POPLINES, DIGITAL & KREATIF",
+    nmid: "ID1026523851784",
   },
 ];
 
@@ -1152,6 +1149,11 @@ export class AuthStore extends DurableObject {
         "ALTER TABLE shop_orders ADD COLUMN shipping_internal INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE shop_orders ADD COLUMN prep_note TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE shop_orders ADD COLUMN payment_verified_at INTEGER",
+        "ALTER TABLE shop_orders ADD COLUMN payment_proof_data TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN payment_proof_type TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN payment_proof_name TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE shop_orders ADD COLUMN payment_proof_at INTEGER",
+        "ALTER TABLE shop_orders ADD COLUMN payment_note TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE shop_orders ADD COLUMN forwarded_at INTEGER",
         "ALTER TABLE shop_orders ADD COLUMN packed_at INTEGER",
         "ALTER TABLE shop_orders ADD COLUMN ready_at INTEGER",
@@ -2304,6 +2306,14 @@ export class AuthStore extends DurableObject {
       note: row.note,
       payment: row.payment,
       paymentStatus: row.payment_status || "belum_dibayar",
+      paymentNote: row.payment_note || "",
+      paymentProof: {
+        uploaded: Boolean(row.payment_proof_data),
+        url: row.payment_proof_data ? `/api/orders/${encodeURIComponent(row.id)}/payment-proof` : "",
+        mimeType: row.payment_proof_type || "",
+        fileName: row.payment_proof_name || "",
+        uploadedAt: row.payment_proof_at || null,
+      },
       channel: row.channel || "toko",
       clientId: row.client_id || "",
       subtotal: Math.max(0, Number(row.subtotal) || safeJsonArray(row.items).reduce((sum, l) => sum + (Number(l.subtotal) || 0), 0)),
@@ -3093,21 +3103,114 @@ export class AuthStore extends DurableObject {
     };
   }
 
-  async setPaymentStatus(id, status, context = {}, actor = null) {
+  getPaymentProof(id) {
+    const row = this.ctx.storage.sql
+      .exec(
+        "SELECT payment_proof_data, payment_proof_type, payment_proof_name FROM shop_orders WHERE id = ? LIMIT 1",
+        id,
+      )
+      .toArray()[0];
+    if (!row || !row.payment_proof_data) return null;
+    return {
+      dataBase64: row.payment_proof_data,
+      mimeType: row.payment_proof_type || "image/jpeg",
+      fileName: row.payment_proof_name || "bukti-qris.jpg",
+    };
+  }
+
+  async uploadPaymentProof(id, customer, proof) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const row = this.getOrder(id);
+      if (!row) return { ok: false, error: "Pesanan tidak ditemukan.", statusCode: 404 };
+      const sameOwner =
+        (row.customer_id && customer && row.customer_id === customer.id) ||
+        normalizeEmail(row.email) === normalizeEmail(customer && customer.email);
+      if (!sameOwner) return { ok: false, error: "Pesanan tidak ditemukan.", statusCode: 404 };
+      if (row.status === "batal") {
+        return { ok: false, error: "Pesanan sudah dibatalkan.", statusCode: 400 };
+      }
+      if (row.payment_status === "lunas") {
+        return { ok: false, error: "Pembayaran pesanan ini sudah dikonfirmasi.", statusCode: 400 };
+      }
+      const dataBase64 = String((proof && proof.dataBase64) || "");
+      const mimeType = cleanText(proof && proof.mimeType, 60);
+      const fileName = cleanText(proof && proof.fileName, 160) || "bukti-qris.jpg";
+      if (!dataBase64 || !["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+        return { ok: false, error: "Format bukti pembayaran harus JPG, JPEG, PNG, atau WEBP.", statusCode: 400 };
+      }
+      const now = Date.now();
+      const history = safeJsonArray(row.history);
+      history.push({
+        status: row.status,
+        payment: "menunggu_verifikasi",
+        action: "upload_payment_proof",
+        at: new Date(now).toISOString(),
+        by: customer && customer.name,
+      });
+      this.ctx.storage.sql.exec(
+        `UPDATE shop_orders
+            SET payment_status = 'menunggu_verifikasi',
+                payment_proof_data = ?,
+                payment_proof_type = ?,
+                payment_proof_name = ?,
+                payment_proof_at = ?,
+                payment_note = '',
+                history = ?,
+                updated_at = ?
+          WHERE id = ?`,
+        dataBase64,
+        mimeType,
+        fileName,
+        now,
+        JSON.stringify(history),
+        now,
+        id,
+      );
+      await this.addTimeline(
+        id,
+        "pembayaran_diperbarui",
+        customer,
+        "Pelanggan mengunggah bukti pembayaran QRIS; menunggu verifikasi Kasir.",
+        now,
+        row.status,
+      );
+      await this.log(customer, "ORDER_PAYMENT_PROOF", `${row.code} (${fileName})`);
+      return { ok: true, order: this.orderFromRow(this.getOrder(id)) };
+    });
+  }
+
+  async setPaymentStatus(id, status, context = {}, actor = null, note = "") {
     if (!PAYMENT_STATUSES.includes(status)) return { ok: false, error: "Status pembayaran tidak valid." };
     const row = this.getOrder(id);
     if (!row) return { ok: false, error: "Pesanan tidak ditemukan." };
-    if (row.payment_status === status) return { ok: true, order: this.orderFromRow(row), notifications: [] };
+    if (row.payment_status === status && (status !== "gagal" || !cleanText(note, 300))) {
+      return { ok: true, order: this.orderFromRow(row), notifications: [] };
+    }
     if (row.status === "batal") return { ok: false, error: "Pesanan dibatalkan tidak dapat diubah pembayarannya." };
     const now = Date.now();
+    const cleanNote =
+      status === "gagal"
+        ? cleanText(note, 300) || "Pembayaran ditolak Kasir. Silakan periksa dan unggah ulang bukti pembayaran."
+        : "";
+    const shouldAdvanceToDiproses = status === "lunas" && row.status === "baru";
+    const nextStatus = shouldAdvanceToDiproses ? "diproses" : row.status;
     const history = safeJsonArray(row.history);
-    history.push({ status: row.status, payment: status, at: new Date(now).toISOString(), by: actor && actor.name });
+    history.push({ status: nextStatus, payment: status, at: new Date(now).toISOString(), by: actor && actor.name });
     this.ctx.storage.sql.exec(
       `UPDATE shop_orders
-         SET payment_status = ?, payment_verified_at = ?, history = ?, updated_at = ?
+         SET payment_status = ?,
+             payment_verified_at = ?,
+             payment_note = ?,
+             status = ?,
+             forwarded_at = COALESCE(forwarded_at, ?),
+             history = ?,
+             updated_at = ?
        WHERE id = ?`,
       status,
       status === "lunas" ? now : null,
+      cleanNote,
+      nextStatus,
+      shouldAdvanceToDiproses ? now : null,
       JSON.stringify(history),
       now,
       id,
@@ -3125,11 +3228,21 @@ export class AuthStore extends DurableObject {
       status === "lunas"
         ? "Kasir mengonfirmasi pembayaran pesanan."
         : status === "gagal"
-          ? "Pembayaran dinyatakan gagal oleh Kasir."
+          ? cleanNote
           : "Status pembayaran diperbarui Kasir.",
       now,
-      row.status,
+      nextStatus,
     );
+    if (shouldAdvanceToDiproses) {
+      await this.addTimeline(
+        id,
+        "diproses",
+        actor,
+        "Pembayaran berhasil diverifikasi; pesanan diteruskan untuk diproses.",
+        now + 1,
+        "diproses",
+      );
+    }
     let notifications = [];
     if (status === "lunas") {
       const notification = await this.enqueueNotification(id, "dibayar", actor);
@@ -4955,6 +5068,79 @@ async function handleApi(request, env, url) {
     return json(detail);
   }
 
+  const proofMatch = path.match(/^\/api\/orders\/([^/]+)\/payment-proof$/);
+  if (proofMatch && method === "GET") {
+    const { user, response } = await requireRole(request, env, ["customer", "owner", "cashier", "warehouse"]);
+    if (response) return response;
+    const orderId = decodeURIComponent(proofMatch[1]);
+    const detail = await store.getOrderDetail(orderId);
+    if (!detail || !canReadOrder(user, detail.order)) {
+      return json({ error: "Bukti pembayaran tidak ditemukan." }, 404);
+    }
+    const proof = await store.getPaymentProof(orderId);
+    if (!proof || !proof.dataBase64) {
+      return json({ error: "Bukti pembayaran belum diunggah." }, 404);
+    }
+    try {
+      const bytes = base64ToBytes(proof.dataBase64);
+      return new Response(bytes, {
+        status: 200,
+        headers: {
+          "Content-Type": proof.mimeType || "image/jpeg",
+          "Cache-Control": "no-store",
+        },
+      });
+    } catch {
+      return json({ error: "Data bukti pembayaran tidak valid." }, 500);
+    }
+  }
+
+  if (proofMatch && method === "POST") {
+    const { user, response } = await requireRole(request, env, ["customer"]);
+    if (response) return response;
+    const orderId = decodeURIComponent(proofMatch[1]);
+    let form;
+    try {
+      form = await request.formData();
+    } catch {
+      return json({ error: "Format unggahan harus multipart/form-data." }, 400);
+    }
+    const file = form.get("file");
+    if (!file || typeof file.arrayBuffer !== "function") {
+      return json({ error: "File bukti pembayaran wajib dipilih." }, 400);
+    }
+    if (file.size <= 0 || file.size > 2 * 1024 * 1024) {
+      return json({ error: "Ukuran file bukti pembayaran maksimal 2 MB." }, 400);
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let detectedMime = "";
+    if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+      detectedMime = "image/jpeg";
+    } else if (
+      bytes.length >= 8 &&
+      bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+      bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
+    ) {
+      detectedMime = "image/png";
+    } else if (
+      bytes.length >= 12 &&
+      bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+      bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+    ) {
+      detectedMime = "image/webp";
+    }
+    if (!detectedMime) {
+      return json({ error: "Format file tidak valid. Gunakan gambar JPG, JPEG, PNG, atau WEBP." }, 400);
+    }
+    const result = await store.uploadPaymentProof(orderId, user, {
+      dataBase64: bytesToBase64(bytes),
+      mimeType: detectedMime,
+      fileName: file.name || "bukti-qris.jpg",
+    });
+    if (!result.ok) return json({ error: result.error }, result.statusCode || 400);
+    return json({ order: result.order });
+  }
+
   const paymentMatch = path.match(/^\/api\/orders\/([^/]+)\/payment$/);
   if (paymentMatch && method === "PATCH") {
     const { user, response } = await requireRole(request, env, ["owner", "cashier"]);
@@ -4966,6 +5152,7 @@ async function handleApi(request, env, url) {
       body.status,
       context,
       user,
+      body.note,
     );
     if (!result.ok) return json({ error: result.error }, 400);
     await dispatchOrderNotifications(store, env, result.notifications);
