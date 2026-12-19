@@ -288,7 +288,7 @@
             </div>
           </div>
         </div>
-        <p class="category-scroll-hint"><i data-lucide="move-horizontal" width="14" height="14" aria-hidden="true"></i> Kategori bergerak otomatis · arahkan kursor atau sentuh untuk berhenti sementara</p>
+        <p class="category-scroll-hint"><i data-lucide="move-horizontal" width="14" height="14" aria-hidden="true"></i> Geser kategori dengan mouse atau sentuhan · kategori juga bergerak otomatis</p>
       </div>
     </section>
 
@@ -485,6 +485,108 @@
         sync(0);
         startAuto();
       }
+      // Drag manual kategori: menggeser timeline marquee tanpa memutus animasi seamless.
+      function initCategoryMarqueeDrag() {
+        var viewport = document.querySelector('.category-marquee');
+        var track = viewport && viewport.querySelector('.category-marquee-track');
+        if (!viewport || !track || !window.PointerEvent) return;
+
+        var pointerId = null;
+        var startX = 0;
+        var startY = 0;
+        var startTime = 0;
+        var animation = null;
+        var duration = 0;
+        var moved = false;
+        var suppressClick = false;
+        var clickResetTimer = null;
+
+        function findMarqueeAnimation() {
+          var animations = typeof track.getAnimations === 'function' ? track.getAnimations() : [];
+          return animations.find(function (item) {
+            return item.animationName === 'category-marquee-scroll' ||
+              (item.effect && item.effect.getTiming && item.effect.getTiming().duration === 38000);
+          }) || null;
+        }
+
+        viewport.addEventListener('pointerdown', function (event) {
+          if (event.button !== 0 || pointerId !== null) return;
+          var groups = track.querySelectorAll('.category-marquee-group');
+          if (!groups.length) return;
+
+          pointerId = event.pointerId;
+          startX = event.clientX;
+          startY = event.clientY;
+          moved = false;
+          animation = findMarqueeAnimation();
+          if (animation) {
+            var timing = animation.effect.getTiming();
+            duration = typeof timing.duration === 'number' ? timing.duration : 38000;
+            startTime = Number(animation.currentTime) || 0;
+            animation.pause();
+          }
+        });
+
+        viewport.addEventListener('pointermove', function (event) {
+          if (pointerId === null || event.pointerId !== pointerId) return;
+          var dx = event.clientX - startX;
+          var dy = event.clientY - startY;
+          if (!moved && Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+          if (!moved) {
+            if (Math.abs(dy) > Math.abs(dx)) {
+              if (animation) animation.play();
+              pointerId = null;
+              animation = null;
+              return;
+            }
+            moved = true;
+            if (event.target && event.target.setPointerCapture) {
+              try { event.target.setPointerCapture(event.pointerId); } catch (ignore) {}
+            }
+            viewport.classList.add('is-dragging');
+          }
+          if (animation && duration > 0) {
+            var halfWidth = track.scrollWidth / 2;
+            if (halfWidth > 0) {
+              var nextTime = startTime - (dx / halfWidth) * duration;
+              animation.currentTime = ((nextTime % duration) + duration) % duration;
+            }
+          }
+          event.preventDefault();
+        }, { passive: false });
+
+        function finishDrag(event) {
+          if (pointerId === null || (event && event.pointerId !== pointerId)) return;
+          var wasMoved = moved;
+          pointerId = null;
+          viewport.classList.remove('is-dragging');
+          if (animation) animation.play();
+          animation = null;
+          if (wasMoved) {
+            suppressClick = true;
+            if (clickResetTimer) window.clearTimeout(clickResetTimer);
+            clickResetTimer = window.setTimeout(function () {
+              suppressClick = false;
+              clickResetTimer = null;
+            }, 350);
+          }
+          moved = false;
+        }
+
+        viewport.addEventListener('pointerup', finishDrag);
+        viewport.addEventListener('pointercancel', finishDrag);
+        viewport.addEventListener('lostpointercapture', finishDrag);
+        viewport.addEventListener('click', function (event) {
+          if (!suppressClick) return;
+          event.preventDefault();
+          event.stopPropagation();
+          suppressClick = false;
+          if (clickResetTimer) window.clearTimeout(clickResetTimer);
+          clickResetTimer = null;
+        }, true);
+      }
+      initCategoryMarqueeDrag();
+
       loadManagedStorefrontBanners().finally(initHomeSlider);
     });
   })();
