@@ -21,6 +21,10 @@
   margin: -4px -2px -14px;
 }
 .category-rail:focus-visible { outline: 2px solid var(--green-mid, var(--green)); outline-offset: 4px; }
+.category-rail { cursor: grab; user-select: none; }
+.category-rail.is-dragging { cursor: grabbing; scroll-snap-type: none; }
+.category-rail.is-dragging .category-card { pointer-events: none; }
+
 
 .category-card {
   scroll-snap-align: start;
