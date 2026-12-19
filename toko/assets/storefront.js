@@ -440,7 +440,7 @@
     }
 
     function categories() {
-      var preferred = ['Alat Pertanian', 'Benih', 'Hasil Tani', 'Pestisida', 'Pupuk'];
+      var preferred = ['Alat Pertanian', 'Benih', 'Hasil Tani', 'Pestisida', 'Pupuk', 'Peralatan Pertanian', 'Perlengkapan Pertanian', 'Produk Peternakan'];
       var cats = preferred.slice();
       activeProducts().forEach(function (p) {
         var name = String(p.category || 'Lainnya').trim() || 'Lainnya';
