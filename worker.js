@@ -4344,6 +4344,7 @@ async function handleApi(request, env, url) {
     })) });
   }
 
+  // Public storefront banner feed; updates are restricted to owner and warehouse roles.
   if (path === "/api/storefront/banners" && method === "GET") {
     return json({ banners: await store.getStorefrontBanners() });
   }
