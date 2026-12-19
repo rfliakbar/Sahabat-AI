@@ -13,25 +13,25 @@
   content: none;
 }
 
-.card { background: #ffffff; border: 1px solid rgb(22 51 0 / 0.14); border-radius: 10px; box-shadow: none; }
+.card { background: #ffffff; border: 1px solid #e9edf7; border-radius: 20px; box-shadow: 0 20px 45px -12px rgb(67 24 255 / 0.10), 0 8px 20px rgb(112 144 255 / 0.08); }
 .drill-card { cursor: pointer; transition: border-color .16s ease, background-color .16s ease; }
-.drill-card:hover, .drill-card:focus-visible { border-color: #163300; background-color: #f9fbf7; box-shadow: none; outline: none; }
+.drill-card:hover, .drill-card:focus-visible { border-color: #4318ff; background-color: #ffffff; outline: none; }
 .drill-card:active { transform: none; }
 .drill-arrow { transition: transform .16s ease; }
 .drill-card:hover .drill-arrow, .drill-card:focus-visible .drill-arrow { transform: translate(2px, -2px); }
-.transaction-dialog { width: min(48rem, calc(100vw - 1.5rem)); max-width: 48rem; max-height: 90vh; border: 1px solid rgb(22 51 0 / 0.16); border-radius: 10px; }
+.transaction-dialog { width: min(48rem, calc(100vw - 1.5rem)); max-width: 48rem; max-height: 90vh; border: 1px solid #e0e5f2; border-radius: 20px; }
 .transaction-dialog::backdrop { background: rgb(14 15 12 / .55); }
 
 .kpi-spark { height: 34px; }
 
 .nav-link {
   display: flex; align-items: center; gap: 0.65rem;
-  padding: 0.55rem 0.85rem; border-radius: 9999px;
-  font-size: 0.8125rem; font-weight: 600; color: #e2f6d5;
+  padding: 0.55rem 0.85rem; border-radius: 12px;
+  font-size: 0.8125rem; font-weight: 600; color: #5e6b8c;
   transition: background-color .15s ease, color .15s ease; border: 1px solid transparent;
 }
-.nav-link:hover { background: #054d28; color: #fff; }
-.nav-link.active { background: #9fe870; color: #163300; border-color: #9fe870; box-shadow: none; }
+.nav-link:hover { background: #f4f5fb; color: #1b2559; }
+.nav-link.active { background: #4318ff; color: #ffffff; border-color: #4318ff; box-shadow: 0 10px 24px rgb(67 24 255 / 0.28); }
 
 .view { display: none; }
 .view.active { display: block; animation: fadeUp .22s ease; }
@@ -187,7 +187,7 @@ table.data tbody tr:hover { background: #effaf3; }
 /* ---------------- Sidebar tetap & diagram Sankey ---------------- */
 .sidebar-scroll { scrollbar-width: thin; scrollbar-color: #1f6f47 transparent; }
 .sidebar-scroll::-webkit-scrollbar { width: 6px; }
-.sidebar-scroll::-webkit-scrollbar-thumb { background: #1f6f47; border-radius: 9999px; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: #c3cadf; border-radius: 9999px; }
 .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
 
 .sankey-wrap { width: 100%; overflow-x: auto; }

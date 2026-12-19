@@ -58,18 +58,18 @@
             height: 6px;
         }
         ::-webkit-scrollbar-track {
-            background: #f5f8f6;
+            background: #f4f5fb;
         }
         ::-webkit-scrollbar-thumb {
-            background: #c4edd2;
+            background: #c3cadf;
             border-radius: 9999px;
         }
         ::-webkit-scrollbar-thumb:hover {
-            background: #38ab63;
+            background: #4318ff;
         }
 
         :focus-visible {
-            outline: 2px solid #163300;
+            outline: 2px solid #4318ff;
             outline-offset: 2px;
         }
 
@@ -123,21 +123,21 @@
             padding: .6rem .75rem;
             font-size: .8125rem;
             font-weight: 600;
-            color: #cfe9db;
+            color: #5e6b8c;
             text-align: left;
             transition: background-color .15s ease, color .15s ease;
         }
         .sidebar-link:hover {
-            background: rgba(255, 255, 255, .08);
-            color: #ffffff;
+            background: #f4f5fb;
+            color: #1b2559;
         }
         .sidebar-link.is-active {
-            background: #68ef3f;
-            color: #122314;
+            background: #4318ff;
+            color: #ffffff;
             font-weight: 700;
         }
         .sidebar-link.is-active svg {
-            color: #122314;
+            color: #ffffff;
         }
 
         @media print {
@@ -157,21 +157,21 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="/assets/mertani-brand.css?v=20261219-1">
-    <link rel="stylesheet" href="/assets/app-shell.css?v=20261219-2">
+    <link rel="stylesheet" href="/assets/mertani-brand.css?v=20261219-2">
+    <link rel="stylesheet" href="/assets/app-shell.css?v=20261219-3">
     <style>
-        /* Hijau aksi yang lebih gelap khusus halaman kasir agar teks putih tetap lolos kontras AA. */
+        /* Aksi utama indigo Venus khusus halaman kasir (kontras AA dengan teks putih). */
         .bg-agri-600,
         .bg-agri-700 {
-            background-color: #007a3a !important;
+            background-color: #4318ff !important;
         }
         #btn-checkout:disabled {
-            background-color: #e2e8f0 !important;
-            color: #475569 !important;
+            background-color: #eceef7 !important;
+            color: #8a94b8 !important;
         }
     </style>
 </head>
-<body class="bg-[#f5f8f6] text-slate-800 font-sans antialiased min-h-screen">
+<body class="bg-[#f4f5fb] text-slate-800 font-sans antialiased min-h-screen">
 
     <!-- Overlay sidebar (mobile) -->
     <div id="sidebar-overlay" class="fixed inset-0 z-40 hidden bg-slate-900/40 lg:hidden" onclick="closeSidebar()"></div>
@@ -181,7 +181,7 @@
         <!-- =====================================================================
              SIDEBAR: NAVIGASI FITUR KASIR
         ====================================================================== -->
-        <aside id="app-sidebar" class="tm-sidebar fixed inset-y-0 left-0 z-50 w-64 bg-[#163300] text-white flex flex-col -translate-x-full lg:translate-x-0 lg:static lg:z-auto transition-transform duration-200 ease-out">
+        <aside id="app-sidebar" class="tm-sidebar fixed inset-y-0 left-0 z-50 w-64 bg-white text-white flex flex-col -translate-x-full lg:translate-x-0 lg:static lg:z-auto transition-transform duration-200 ease-out">
             <div class="tm-sidebar-brand px-5 py-5 flex items-center gap-3 border-b border-white/10">
                 <a href="/" class="flex items-center" aria-label="Kembali ke beranda Toko Mertani">
                     <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" width="44" height="44" class="mertani-logo mertani-logo-sidebar">

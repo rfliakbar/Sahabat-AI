@@ -1,30 +1,32 @@
 :root {
-  /* Token dari DESIGN.md (Wise): dipetakan ke variabel Mertani lama. */
-  --color-forest-ink: #163300;
-  --color-lime-voltage: #9fe870;
-  --color-spruce: #054d28;
-  --color-linen-mist: #e2f6d5;
-  --color-alarm-red: #cb272f;
-  --color-charcoal: #454745;
-  --color-obsidian: #0e0f0c;
-  --color-pebble: #868685;
-  --color-slate: #6a6c6a;
-  --color-fog: #e8ebe6;
-  --color-paper: #ffffff;
+  /* Token Venus Dashboard (Figma Simmmple): dipetakan ke variabel Mertani lama.
+     Canvas lavender terang, kartu putih, aksen indigo, ink navy. */
+  --venus-indigo: #4318ff;
+  --venus-violet: #7b5cff;
+  --venus-coral: #ee5d50;
+  --venus-green: #01b574;
+  --venus-canvas: #f4f5fb;
+  --venus-card: #ffffff;
+  --venus-ink: #1b2559;
+  --venus-body: #2b3674;
+  --venus-muted: #5e6b8c;
+  --venus-line: #e0e5f2;
+  --venus-tint: #e9e7ff;
+  --venus-shadow: 0 20px 45px -12px rgb(67 24 255 / 0.10), 0 8px 20px rgb(112 144 255 / 0.08);
 
-  --mertani-green: #9fe870;
-  --mertani-green-dark: #163300;
-  --mertani-green-deep: #163300;
-  --mertani-green-soft: #e2f6d5;
+  --mertani-green: #4318ff;
+  --mertani-green-dark: #1b2559;
+  --mertani-green-deep: #1b2559;
+  --mertani-green-soft: #e9e7ff;
   --mertani-blue: #056fb5;
   --mertani-blue-soft: #edf7fd;
-  --mertani-ink: #454745;
-  --mertani-line: #d9dcd2;
-  --mertani-canvas: #ffffff;
+  --mertani-ink: #2b3674;
+  --mertani-line: #e0e5f2;
+  --mertani-canvas: #f4f5fb;
 }
 
 body {
-  color: #454745;
+  color: #2b3674;
   font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -35,34 +37,35 @@ body {
 }
 .pulse-dot::before { background-color: var(--mertani-green) !important; }
 
-::-webkit-scrollbar-track { background: #e8ebe6 !important; }
-::-webkit-scrollbar-thumb { background: #b9bcb2 !important; border-radius: 9999px; }
-::-webkit-scrollbar-thumb:hover { background: #868685 !important; }
+::-webkit-scrollbar-track { background: #f4f5fb !important; }
+::-webkit-scrollbar-thumb { background: #c3cadf !important; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #4318ff !important; }
 
 .bg-agri-950 { background-color: var(--mertani-green-deep) !important; }
 .bg-agri-900 { background-color: var(--mertani-green-dark) !important; }
-.bg-agri-800 { background-color: #054d28 !important; }
+.bg-agri-800 { background-color: #1b2559 !important; }
 .bg-agri-700,
-.bg-agri-600 { background-color: var(--mertani-green) !important; color: #163300 !important; }
+.bg-agri-600 { background-color: var(--mertani-green) !important; color: #ffffff !important; }
 .bg-agri-700 *, .bg-agri-600 * { color: inherit !important; }
-.bg-agri-500 { background-color: #1d6a38 !important; color: #ffffff !important; }
+.bg-agri-500 { background-color: #4318ff !important; color: #ffffff !important; }
 .bg-agri-500 * { color: inherit !important; }
-.bg-agri-100 { background-color: #e2f6d5 !important; }
+.bg-agri-100 { background-color: #e9e7ff !important; }
 .bg-agri-50 { background-color: var(--mertani-green-soft) !important; }
-.text-agri-950 { color: #163300 !important; }
+.text-agri-950 { color: #1b2559 !important; }
 .text-agri-900,
-.text-agri-800 { color: #163300 !important; }
+.text-agri-800 { color: #1b2559 !important; }
 .text-agri-700,
-.text-agri-600 { color: #054d28 !important; }
-.text-agri-500,
-.text-agri-400 { color: #14662e !important; }
+.text-agri-600 { color: #4318ff !important; }
+.text-agri-500 { color: #4318ff !important; }
+.text-agri-400 { color: #5e6b8c !important; }
 .text-agri-300,
-.text-agri-200 { color: #e2f6d5 !important; }
-.border-agri-200 { border-color: #d9dcd2 !important; }
+.text-agri-200 { color: #b9c4f2 !important; }
+.border-agri-200 { border-color: #e0e5f2 !important; }
+.border-agri-600 { border-color: #4318ff !important; }
 .border-agri-700,
-.border-agri-800 { border-color: #054d28 !important; }
-.from-agri-400 { --tw-gradient-from: #054d28 var(--tw-gradient-from-position) !important; }
-.to-agri-600 { --tw-gradient-to: #163300 var(--tw-gradient-to-position) !important; }
+.border-agri-800 { border-color: #c9cdff !important; }
+.from-agri-400 { --tw-gradient-from: #4318ff var(--tw-gradient-from-position) !important; }
+.to-agri-600 { --tw-gradient-to: #7b5cff var(--tw-gradient-to-position) !important; }
 
 .bg-sky-50,
 .bg-blue-50 { background-color: var(--mertani-blue-soft) !important; }
@@ -80,8 +83,8 @@ body {
   flex: 0 0 auto;
   object-fit: contain;
   background: #fff;
-  border: 1px solid rgb(22 51 0 / 0.16);
-  border-radius: 10px;
+  border: 1px solid #e0e5f2;
+  border-radius: 12px;
   box-shadow: none;
 }
 .mertani-logo-mobile { width: 2.5rem; height: 2.5rem; padding: 1px; }
@@ -90,19 +93,19 @@ body {
 .card,
 .bg-white.rounded-2xl.border,
 .bg-white.rounded-xl.border {
-  border-color: rgb(22 51 0 / 0.14) !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
+  border-color: #e9edf7 !important;
+  border-radius: 20px !important;
+  box-shadow: var(--venus-shadow) !important;
 }
 
 .tm-topbar {
-  border-bottom-color: rgb(22 51 0 / 0.14) !important;
+  border-bottom-color: #e9edf7 !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 .tm-sidebar {
-  background-color: #163300 !important;
+  background-color: #ffffff !important;
   box-shadow: none !important;
 }
 
@@ -111,9 +114,9 @@ body {
 .nav-btn.bg-agri-600,
 .sidebar-link.is-active {
   background-color: var(--mertani-green) !important;
-  color: #163300 !important;
+  color: #ffffff !important;
   border-color: var(--mertani-green) !important;
-  border-radius: 9999px !important;
+  border-radius: 12px !important;
 }
 
 input:not([type="checkbox"]):not([type="radio"]),
@@ -126,20 +129,20 @@ select:focus-visible,
 textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
-  outline: 2px solid #163300;
+  outline: 2px solid #4318ff;
   outline-offset: 2px;
 }
 
 table th {
-  color: #454745;
-  background-color: #e8ebe6;
+  color: #5e6b8c;
+  background-color: transparent;
   padding: 0.5rem 0.75rem !important;
 }
 table td {
   padding: 0.5rem 0.75rem !important;
-  border-bottom-color: rgb(22 51 0 / 0.1) !important;
+  border-bottom-color: #e9edf7 !important;
 }
-table tbody tr:hover { background-color: #f6f8f1; }
+table tbody tr:hover { background-color: #f4f5fb; }
 .overflow-x-auto > table,
 .table-wrap > table.data { min-width: 38rem; }
 
@@ -156,13 +159,13 @@ table tbody tr:hover { background-color: #f6f8f1; }
   min-height: 2.35rem;
   border-radius: 9999px;
   border-color: transparent;
-  color: #454745;
+  color: #2b3674;
   background-color: transparent;
   white-space: nowrap;
 }
-.period-segmented .chip:hover { background-color: #e2f6d5; }
+.period-segmented .chip:hover { background-color: #e9e7ff; }
 .period-segmented .chip.active {
-  color: #163300;
+  color: #ffffff;
   background-color: var(--mertani-green) !important;
   border-color: var(--mertani-green) !important;
 }
@@ -177,25 +180,25 @@ table tbody tr:hover { background-color: #f6f8f1; }
 #header-actions { min-width: 0; }
 .period-calendar-wrap { position: relative; min-width: 0; }
 .period-calendar-wrap > .calendar-trigger { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.35rem; }
-.period-calendar-wrap > .calendar-trigger.calendar-open { outline: 2px solid rgb(0 147 69 / .18); }
+.period-calendar-wrap > .calendar-trigger.calendar-open { outline: 2px solid rgb(67 24 255 / .25); }
 .period-calendar-popover {
   position: absolute; top: calc(100% + .5rem); right: 0; z-index: 80;
   width: min(20rem, calc(100vw - 2rem)); padding: .85rem;
-  border: 1px solid #16330033; border-radius: 10px; background: #fff;
-  box-shadow: none; color: #454745;
+  border: 1px solid #e0e5f2; border-radius: 20px; background: #fff;
+  box-shadow: var(--venus-shadow); color: #2b3674;
 }
 .period-calendar-header { display: grid; grid-template-columns: 2rem minmax(0, 1fr) 4.7rem 2rem; align-items: center; gap: .35rem; }
-.period-calendar-header select { width: 100%; min-width: 0; border: 1px solid #dce9e0; border-radius: .6rem; background: #fff; padding: .45rem .35rem; color: #173b2a; font-size: .75rem; font-weight: 700; }
-.period-calendar-nav { width: 2rem; height: 2rem; border-radius: 9999px; color: #163300; font-size: 1.2rem; font-weight: 800; }
-.period-calendar-nav:hover:not(:disabled) { background: #e2f6d5; }
-.period-calendar-nav:disabled { color: #c9cbc2; cursor: not-allowed; }
+.period-calendar-header select { width: 100%; min-width: 0; border: 1px solid #e0e5f2; border-radius: .6rem; background: #fff; padding: .45rem .35rem; color: #1b2559; font-size: .75rem; font-weight: 700; }
+.period-calendar-nav { width: 2rem; height: 2rem; border-radius: 9999px; color: #4318ff; font-size: 1.2rem; font-weight: 800; }
+.period-calendar-nav:hover:not(:disabled) { background: #e9e7ff; }
+.period-calendar-nav:disabled { color: #c9cdd9; cursor: not-allowed; }
 .period-calendar-weekdays,.period-calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .2rem; }
-.period-calendar-weekdays { margin: .75rem 0 .3rem; text-align: center; color: #6a6c6a; font-size: .65rem; font-weight: 800; }
-.period-calendar-day { aspect-ratio: 1; min-width: 0; border-radius: 9999px; color: #454745; font-size: .75rem; font-weight: 650; }
-.period-calendar-day:hover:not(:disabled) { background: #e2f6d5; color: #163300; }
-.period-calendar-day.outside-month { color: #a9aaa3; font-weight: 500; }
-.period-calendar-day.today:not(.selected) { box-shadow: inset 0 0 0 1px #163300; color: #163300; }
-.period-calendar-day.selected { background: var(--mertani-green); color: #163300; }
+.period-calendar-weekdays { margin: .75rem 0 .3rem; text-align: center; color: #5e6b8c; font-size: .65rem; font-weight: 800; }
+.period-calendar-day { aspect-ratio: 1; min-width: 0; border-radius: 9999px; color: #2b3674; font-size: .75rem; font-weight: 650; }
+.period-calendar-day:hover:not(:disabled) { background: #e9e7ff; color: #4318ff; }
+.period-calendar-day.outside-month { color: #a9aeca; font-weight: 500; }
+.period-calendar-day.today:not(.selected) { box-shadow: inset 0 0 0 1px #4318ff; color: #4318ff; }
+.period-calendar-day.selected { background: var(--mertani-green); color: #ffffff; }
 .period-calendar-day:disabled { color: #d4ddd8; cursor: not-allowed; }
 
 @media (max-width: 680px) {
