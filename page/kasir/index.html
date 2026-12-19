@@ -172,6 +172,11 @@
     </style>
 </head>
 <body class="bg-[#f4f5fb] text-slate-800 font-sans antialiased min-h-screen">
+    <!-- Shortcut back to ERP, shown only for owner/admin account -->
+    <a id="owner-erp-return" href="/page/erp/" class="hidden fixed top-3 right-4 z-[100] items-center gap-2 rounded-xl bg-indigo-700 px-4 py-2.5 text-sm font-bold text-white shadow-lg hover:bg-indigo-800 focus:outline-none focus:ring-2 focus:ring-indigo-400" aria-label="Kembali ke Sistem ERP">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Kembali ke ERP</span>
+    </a>
+
 
     <!-- Overlay sidebar (mobile) -->
     <div id="sidebar-overlay" class="fixed inset-0 z-40 hidden bg-slate-900/40 lg:hidden" onclick="closeSidebar()"></div>
@@ -2228,6 +2233,8 @@
                 var user = data.user || {};
                 var name = user.name || 'Kasir';
                 var role = user.role_label || user.role || 'Kasir';
+                var erpReturn = document.getElementById('owner-erp-return');
+                if (erpReturn && user.role === 'owner') erpReturn.classList.remove('hidden');
 
                 document.getElementById('greeting-name').textContent = name;
                 document.getElementById('sidebar-user-name').textContent = name;
