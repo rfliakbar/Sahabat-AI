@@ -314,6 +314,24 @@ button { cursor: pointer; }
 .page-head .eyebrow { background: rgba(255, 255, 255, 0.16); color: #fff; }
 .page-head h1 { margin: 8px 0 6px; font-size: 34px; letter-spacing: -0.03em; }
 .page-head p { margin: 0; color: rgba(255, 255, 255, 0.88); font-size: 14px; }
+.page-head-produk {
+  position: relative;
+  overflow: hidden;
+  background-image: url('/toko/assets/header-sawah-produk.jfif');
+  background-size: cover;
+  background-position: center 42%;
+  background-repeat: no-repeat;
+}
+.page-head-produk::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(23, 76, 53, 0.72) 0%, rgba(22, 131, 74, 0.62) 55%, rgba(54, 166, 106, 0.56) 100%);
+}
+.page-head-produk > .container {
+  position: relative;
+  z-index: 1;
+}
 .panel { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
 .panel-pad { padding: 24px; }
 .cart-layout, .checkout-layout { display: grid; grid-template-columns: 1.55fr .85fr; gap: 24px; align-items: start; }
