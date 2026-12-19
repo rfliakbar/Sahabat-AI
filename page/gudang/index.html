@@ -69,33 +69,23 @@
             background: #009345;
         }
 
-        /* Subtle organic pattern background */
+        /* Flat Paper surface */
         .agri-pattern {
-            background-color: #f8faf9;
-            background-image: radial-gradient(#00934510 1px, transparent 1px);
-            background-size: 20px 20px;
+            background-color: #ffffff;
+            background-image: none;
         }
 
-        @keyframes pulse-ring {
-            0% { transform: scale(0.8); opacity: 0.8; }
-            100% { transform: scale(2); opacity: 0; }
-        }
         .pulse-dot::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            border-radius: 9999px;
-            background-color: #22c55e;
-            animation: pulse-ring 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+            content: none;
         }
     </style>
     <link rel="stylesheet" href="/assets/mertani-brand.css?v=20261219-1">
     <link rel="stylesheet" href="/assets/app-shell.css?v=20261219-2">
 </head>
-<body class="agri-pattern text-slate-800 font-sans antialiased min-h-screen flex flex-col lg:flex-row tm-shell">
+<body class="agri-pattern text-[#454745] font-sans antialiased min-h-screen flex flex-col lg:flex-row tm-shell">
 
     <!-- MOBILE HEADER -->
-    <header class="lg:hidden bg-agri-950 text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-40 shadow-lg shadow-agri-950/20 border-b border-agri-800">
+    <header class="lg:hidden bg-agri-950 text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-40 border-b border-agri-800">
         <a href="/" class="flex items-center gap-3">
             <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-mobile">
             <div>
@@ -104,17 +94,17 @@
             </div>
         </a>
         <div class="flex items-center gap-2">
-            <button onclick="openPosSimulatorModal()" class="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-xs rounded-lg flex items-center gap-1 transition">
+            <button onclick="openPosSimulatorModal()" class="px-3 py-1.5 bg-[#9fe870] text-[#163300] font-semibold text-xs rounded-full flex items-center gap-1 transition">
                 <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Simulasi POS
             </button>
-            <button onclick="toggleMobileMenu()" class="p-2 rounded-lg bg-agri-800 hover:bg-agri-700">
+            <button onclick="toggleMobileMenu()" class="p-2 rounded-full bg-agri-800 hover:bg-agri-700">
                 <i data-lucide="menu" class="w-5 h-5"></i>
             </button>
         </div>
     </header>
 
     <!-- SIDEBAR NAVIGATION -->
-    <aside id="sidebar" class="tm-sidebar fixed inset-y-0 left-0 z-40 w-72 bg-agri-950 text-white transform -translate-x-full lg:translate-x-0 lg:static lg:flex-shrink-0 transition-transform duration-300 ease-in-out flex flex-col shadow-xl">
+    <aside id="sidebar" class="tm-sidebar fixed inset-y-0 left-0 z-40 w-72 bg-agri-950 text-white transform -translate-x-full lg:translate-x-0 lg:static lg:flex-shrink-0 transition-transform duration-300 ease-in-out flex flex-col">
             <!-- Brand Logo -->
             <div class="tm-sidebar-brand p-6 border-b border-agri-800/70 flex items-center justify-between">
                 <div class="flex min-w-0 items-center gap-3">
@@ -203,54 +193,50 @@
 
     <!-- MAIN CONTENT AREA -->
     <div class="tm-maincol flex-1 min-w-0 flex flex-col">
-        <header class="tm-topbar hidden lg:flex items-center justify-between gap-3 bg-white/95 backdrop-blur border-b border-slate-200 px-6 py-3 z-30">
+        <header class="tm-topbar hidden lg:flex items-center justify-between gap-3 bg-white border-b border-[#16330024] px-6 py-3 z-30">
             <div class="min-w-0">
-                <nav aria-label="Breadcrumb" class="text-[11px] text-slate-400"><span>Gudang</span><span class="mx-1">/</span><span id="gudang-page-title" class="text-agri-700 font-semibold">Katalog &amp; Stok Gudang</span></nav>
-                <p class="text-base font-extrabold text-slate-900 leading-tight truncate">Manajemen Gudang</p>
+                <nav aria-label="Breadcrumb" class="text-[11px] text-[#6a6c6a]"><span>Gudang</span><span class="mx-1">/</span><span id="gudang-page-title" class="text-[#163300] font-semibold">Katalog &amp; Stok Gudang</span></nav>
+                <p class="text-base font-extrabold text-[#0e0f0c] leading-tight truncate">Manajemen Gudang</p>
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
-                <span id="gudang-role-badge" class="badge bg-agri-50 text-agri-700 border border-agri-200">Gudang</span>
-                <button type="button" onclick="refreshWeatherStatus(true)" class="px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 flex items-center gap-1.5"><i data-lucide="cloud-sun" class="w-3.5 h-3.5"></i> Sinkronkan Cuaca</button>
-                <button type="button" onclick="openProductModal()" class="px-3 py-2 rounded-xl bg-agri-600 hover:bg-agri-700 text-white text-xs font-bold flex items-center gap-1.5"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Tambah Barang</button>
+                <span id="gudang-role-badge" class="badge bg-[#e2f6d5] text-[#163300] border border-[#16330024]">Gudang</span>
+                <button type="button" onclick="refreshWeatherStatus(true)" class="px-3.5 py-2 rounded-full bg-white border border-[#163300] text-[#163300] text-xs font-semibold hover:bg-[#e2f6d5] flex items-center gap-1.5"><i data-lucide="cloud-sun" class="w-3.5 h-3.5"></i> Sinkronkan Cuaca</button>
+                <button type="button" onclick="openProductModal()" class="px-4 py-2 rounded-full bg-[#9fe870] hover:bg-[#8fe05c] text-[#163300] text-xs font-semibold flex items-center gap-1.5"><i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Tambah Barang</button>
             </div>
         </header>
     <main class="tm-content flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
 
         <!-- TOP BANNER ALERT (If any shelf needs replenishment) -->
-        <div id="urgent-shelf-banner" class="hidden mb-6 bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div class="flex items-start gap-3.5">
-                <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-700 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
-                </div>
+        <div id="urgent-shelf-banner" class="hidden mb-6 bg-amber-50 border border-[#cb272f4d] rounded-[10px] p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-[#cb272f] flex-shrink-0 mt-0.5"></i>
                 <div>
                     <div class="flex items-center gap-2">
-                        <h3 class="font-bold text-amber-950 text-sm sm:text-base">Perhatian: Stok Display Rak Menipis!</h3>
-                        <span id="banner-alert-badge" class="px-2 py-0.5 text-xs font-bold bg-amber-500 text-white rounded-full">0 Item</span>
+                        <h3 class="font-bold text-[#0e0f0c] text-sm sm:text-base">Perhatian: Stok Display Rak Menipis!</h3>
+                        <span id="banner-alert-badge" class="px-2.5 py-0.5 text-xs font-bold bg-[#cb272f] text-white rounded-full">0 Item</span>
                     </div>
-                    <p id="banner-alert-desc" class="text-xs sm:text-sm text-amber-800 mt-0.5">
+                    <p id="banner-alert-desc" class="text-xs sm:text-sm text-[#454745] mt-0.5">
                         Beberapa produk di rak pajangan toko berada di bawah batas minimal. Segera lakukan pengisian ulang dari gudang.
                     </p>
                 </div>
             </div>
-            <button onclick="handleUrgentStockNavigation()" class="w-full sm:w-auto px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition whitespace-nowrap flex items-center justify-center gap-1.5">
+            <button onclick="handleUrgentStockNavigation()" class="w-full sm:w-auto px-4 py-2 bg-[#163300] hover:bg-[#054d28] text-white text-xs sm:text-sm font-semibold rounded-full transition whitespace-nowrap flex items-center justify-center gap-1.5">
                 <span id="urgent-shelf-cta-label">Lihat & Isi Ulang Rak</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
         </div>
 
         <!-- BANNER STATUS CUACA / SAFETY STOCK -->
-        <div id="weather-status-banner" class="mb-6 bg-agri-50 border border-agri-200 rounded-2xl p-4 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div id="weather-status-banner" class="mb-6 bg-[#e2f6d5] border border-[#16330024] rounded-[10px] p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div class="flex items-start gap-3">
-                <div class="w-9 h-9 rounded-xl bg-white border border-agri-200 text-agri-700 flex items-center justify-center flex-shrink-0">
-                    <i data-lucide="cloud-sun" class="w-4 h-4"></i>
-                </div>
+                <i data-lucide="cloud-sun" class="w-4 h-4 text-[#163300] flex-shrink-0 mt-0.5"></i>
                 <div>
-                    <p class="font-bold text-agri-950 text-sm">Cuaca &amp; Batas Aman Rak</p>
-                    <p id="weather-status-text" class="text-xs text-slate-600 mt-0.5">Memuat status cuaca...</p>
-                    <p id="weather-adjustment-text" class="text-[11px] text-slate-500 mt-0.5"></p>
+                    <p class="font-bold text-[#163300] text-sm">Cuaca &amp; Batas Aman Rak</p>
+                    <p id="weather-status-text" class="text-xs text-[#454745] mt-0.5">Memuat status cuaca...</p>
+                    <p id="weather-adjustment-text" class="text-[11px] text-[#6a6c6a] mt-0.5"></p>
                 </div>
             </div>
-            <button type="button" onclick="refreshWeatherStatus(true)" class="px-3 py-2 bg-white hover:bg-agri-100 border border-agri-200 text-agri-800 text-xs font-bold rounded-xl transition whitespace-nowrap flex items-center gap-1.5">
+            <button type="button" onclick="refreshWeatherStatus(true)" class="px-3.5 py-2 bg-white hover:bg-[#e8ebe6] border border-[#163300] text-[#163300] text-xs font-semibold rounded-full transition whitespace-nowrap flex items-center gap-1.5">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sinkronkan Cuaca
             </button>
         </div>

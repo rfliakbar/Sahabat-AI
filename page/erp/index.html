@@ -41,7 +41,7 @@
 <body class="agri-pattern text-slate-800 font-sans antialiased min-h-screen lg:flex tm-shell">
 
 <!-- ================= MOBILE HEADER ================= -->
-<header class="lg:hidden bg-agri-950 text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-40 shadow-lg shadow-agri-950/20 border-b border-agri-800 no-print">
+<header class="lg:hidden bg-agri-950 text-white px-4 py-3.5 flex items-center justify-between sticky top-0 z-40 border-b border-agri-800 no-print">
   <a href="/" class="flex items-center gap-3">
     <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-mobile">
     <div>
@@ -49,13 +49,13 @@
       <p class="text-[10.5px] text-agri-300 mt-1">ERP · Kasir · Gudang</p>
     </div>
   </a>
-  <button onclick="document.getElementById('sidebar').classList.toggle('-translate-x-full')" class="p-2 rounded-lg bg-agri-800 hover:bg-agri-700">
+  <button onclick="document.getElementById('sidebar').classList.toggle('-translate-x-full')" class="p-2 rounded-full bg-agri-800 hover:bg-agri-700">
     <i data-lucide="menu" class="w-5 h-5"></i>
   </button>
 </header>
 
 <!-- ================= SIDEBAR ================= -->
-<aside id="sidebar" class="tm-sidebar fixed inset-y-0 left-0 z-50 w-72 bg-agri-950 text-white transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:bottom-auto lg:h-screen lg:self-start flex flex-col max-h-screen overflow-hidden shadow-xl no-print">
+<aside id="sidebar" class="tm-sidebar fixed inset-y-0 left-0 z-50 w-72 bg-agri-950 text-white transform -translate-x-full lg:translate-x-0 lg:sticky lg:top-0 lg:bottom-auto lg:h-screen lg:self-start flex flex-col max-h-screen overflow-hidden no-print">
   <div class="flex-1 min-h-0 flex flex-col">
     <div class="tm-sidebar-brand px-5 py-5 flex items-center gap-3 border-b border-agri-800/70 shrink-0">
       <img src="/toko/assets/logo-mertani.png" alt="Toko Mertani" class="mertani-logo mertani-logo-sidebar">
@@ -162,14 +162,14 @@
             <option value="year">Per Tahun</option>
           </select>
 
-          <button id="filter-refresh-btn" onclick="App.refresh(true)" title="Muat ulang data" class="p-2 rounded-xl bg-agri-50 border border-agri-200 text-agri-700 hover:bg-agri-100 transition">
+          <button id="filter-refresh-btn" onclick="App.refresh(true)" title="Muat ulang data" class="p-2 rounded-full bg-white border border-[#16330024] text-[#163300] hover:bg-[#e2f6d5] transition">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
         </div>
 
-        <div class="ml-auto flex items-center gap-2 pl-2 border-l border-slate-200">
-          <span id="user-role" class="badge bg-agri-50 text-agri-700 border border-agri-200" title="Peran akun aktif">Pemilik</span>
-          <button id="export-csv-btn" onclick="App.exportCSV()" class="px-3 py-2 rounded-xl bg-agri-700 hover:bg-agri-800 text-white text-xs font-bold flex items-center gap-1.5 transition">
+        <div class="ml-auto flex items-center gap-2 pl-2 border-l border-[#16330024]">
+          <span id="user-role" class="badge bg-[#e2f6d5] text-[#163300] border border-[#16330024]" title="Peran akun aktif">Pemilik</span>
+          <button id="export-csv-btn" onclick="App.exportCSV()" class="px-4 py-2 rounded-full bg-[#9fe870] hover:bg-[#8fe05c] text-[#163300] text-xs font-semibold flex items-center gap-1.5 transition">
             <i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor CSV
           </button>
         </div>
@@ -219,14 +219,14 @@
         <div class="card p-4 drill-card" data-drill="revenue" data-label="Penjualan periode aktif" data-target="penjualan" role="button" tabindex="0" aria-label="Lihat rincian penjualan periode aktif">
           <div class="flex items-start justify-between">
             <div>
-              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Penjualan</p>
-              <p class="text-2xl font-extrabold text-agri-900 mt-1" id="kpi-revenue">-</p>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-[#6a6c6a] flex items-center gap-1.5"><i data-lucide="wallet" class="w-3.5 h-3.5 text-[#163300]"></i> Total Penjualan</p>
+              <p class="text-2xl font-extrabold text-[#0e0f0c] mt-1.5" id="kpi-revenue">-</p>
             </div>
-            <div class="flex items-center gap-2"><span class="w-10 h-10 rounded-xl bg-agri-100 text-agri-700 flex items-center justify-center"><i data-lucide="wallet" class="w-5 h-5"></i></span><i data-lucide="arrow-up-right" class="drill-arrow w-4 h-4 text-agri-600"></i></div>
+            <i data-lucide="arrow-up-right" class="drill-arrow w-4 h-4 text-[#163300]"></i>
           </div>
           <div class="flex items-center gap-2 mt-2">
-            <span class="badge bg-slate-100 text-slate-600" id="kpi-revenue-delta">-</span>
-            <span class="text-[10.5px] text-slate-400">vs periode sebelumnya</span>
+            <span class="badge bg-[#e8ebe6] text-[#454745]" id="kpi-revenue-delta">-</span>
+            <span class="text-[10.5px] text-[#6a6c6a]">vs periode sebelumnya</span>
           </div>
           <div class="h-9 mt-2"><canvas class="kpi-spark" id="spark-revenue"></canvas></div>
         </div>
@@ -234,36 +234,36 @@
         <div class="card p-4 drill-card" data-drill="transactions" data-label="Transaksi periode aktif" data-target="penjualan" role="button" tabindex="0" aria-label="Lihat transaksi periode aktif">
           <div class="flex items-start justify-between">
             <div>
-              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Transaksi</p>
-              <p class="text-2xl font-extrabold text-agri-900 mt-1" id="kpi-tx">-</p>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-[#6a6c6a] flex items-center gap-1.5"><i data-lucide="receipt-text" class="w-3.5 h-3.5 text-[#163300]"></i> Transaksi</p>
+              <p class="text-2xl font-extrabold text-[#0e0f0c] mt-1.5" id="kpi-tx">-</p>
             </div>
-            <div class="flex items-center gap-2"><span class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="receipt-text" class="w-5 h-5"></i></span><i data-lucide="arrow-up-right" class="drill-arrow w-4 h-4 text-agri-600"></i></div>
+            <i data-lucide="arrow-up-right" class="drill-arrow w-4 h-4 text-[#163300]"></i>
           </div>
-          <p class="text-[10.5px] text-slate-400 mt-2" id="kpi-tx-sub">Rata-rata transaksi -</p>
+          <p class="text-[10.5px] text-[#6a6c6a] mt-2" id="kpi-tx-sub">Rata-rata transaksi -</p>
           <div class="h-9 mt-2"><canvas class="kpi-spark" id="spark-tx"></canvas></div>
         </div>
 
         <div class="card p-4 drill-card" data-drill="profit" data-label="Ringkasan laba rugi" data-target="keuangan" role="button" tabindex="0" aria-label="Lihat laporan laba rugi">
           <div class="flex items-start justify-between">
             <div>
-              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Laba Bersih</p>
-              <p class="text-2xl font-extrabold text-agri-900 mt-1" id="kpi-net">-</p>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-[#6a6c6a] flex items-center gap-1.5"><i data-lucide="trending-up" class="w-3.5 h-3.5 text-[#163300]"></i> Laba Bersih</p>
+              <p class="text-2xl font-extrabold text-[#0e0f0c] mt-1.5" id="kpi-net">-</p>
             </div>
-            <div class="flex items-center gap-2"><span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="trending-up" class="w-5 h-5"></i></span><i data-lucide="arrow-up-right" class="drill-arrow w-4 h-4 text-agri-600"></i></div>
+            <i data-lucide="arrow-up-right" class="drill-arrow w-4 h-4 text-[#163300]"></i>
           </div>
-          <p class="text-[10.5px] text-slate-400 mt-2" id="kpi-net-sub">Margin -</p>
+          <p class="text-[10.5px] text-[#6a6c6a] mt-2" id="kpi-net-sub">Margin -</p>
           <div class="h-9 mt-2"><canvas class="kpi-spark" id="spark-net"></canvas></div>
         </div>
 
         <div class="card p-4 drill-card" data-drill="inventory" data-label="Nilai dan daftar inventori" data-target="stok" role="button" tabindex="0" aria-label="Lihat nilai dan daftar inventori">
           <div class="flex items-start justify-between">
             <div>
-              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Nilai Inventori</p>
-              <p class="text-2xl font-extrabold text-agri-900 mt-1" id="kpi-inventory">-</p>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-[#6a6c6a] flex items-center gap-1.5"><i data-lucide="package-search" class="w-3.5 h-3.5 text-[#163300]"></i> Nilai Inventori</p>
+              <p class="text-2xl font-extrabold text-[#0e0f0c] mt-1.5" id="kpi-inventory">-</p>
             </div>
-            <div class="flex items-center gap-2"><span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="package-search" class="w-5 h-5"></i></span><i data-lucide="arrow-up-right" class="drill-arrow w-4 h-4 text-agri-600"></i></div>
+            <i data-lucide="arrow-up-right" class="drill-arrow w-4 h-4 text-[#163300]"></i>
           </div>
-          <p class="text-[10.5px] text-slate-400 mt-2" id="kpi-inventory-sub">- SKU aktif</p>
+          <p class="text-[10.5px] text-[#6a6c6a] mt-2" id="kpi-inventory-sub">- SKU aktif</p>
           <div class="h-9 mt-2"><canvas class="kpi-spark" id="spark-stock"></canvas></div>
         </div>
       </div>
@@ -272,10 +272,10 @@
         <div class="card p-4">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <h3 class="font-bold text-sm text-agri-950">Aktivitas Penjualan</h3>
-              <p class="text-[11px] text-slate-500">Akumulasi penuh periode aktif</p>
+              <h3 class="font-bold text-sm text-[#0e0f0c]">Aktivitas Penjualan</h3>
+              <p class="text-[11px] text-[#6a6c6a]">Akumulasi penuh periode aktif</p>
             </div>
-            <span class="w-9 h-9 rounded-xl bg-agri-100 text-agri-700 flex items-center justify-center flex-shrink-0"><i data-lucide="receipt-text" class="w-4 h-4"></i></span>
+            <i data-lucide="receipt-text" class="w-4 h-4 text-[#163300] flex-shrink-0"></i>
           </div>
           <div class="mt-4 grid grid-cols-3 gap-2">
             <div class="dash-stat">
