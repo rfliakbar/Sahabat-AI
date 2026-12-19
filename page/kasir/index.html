@@ -730,7 +730,7 @@
                 <div id="payment-qris-section" class="hidden space-y-3 text-center">
                     <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
                         <div class="mx-auto max-w-[270px] rounded-xl border border-slate-200 bg-white p-2">
-                            <img id="qris-payment-image" class="w-full h-auto rounded-lg" alt="QRIS Poplines, Digital & Kreatif untuk pembayaran" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&amp;data=00020101021126610014COM.GO-JEK.WWW01189360091436036312140210G6036312140303UMI51440014ID.CO.QRIS.WWW0215ID10265238517840303UMI5204899953033605802ID5925Poplines%2C%20Digital%20%26%20Kreatif6008SEMARANG61055027562070703A016304FBA5">
+                            <img id="qris-payment-image" class="w-full h-auto rounded-lg object-contain" alt="QRIS untuk pembayaran" src="/toko/assets/qris-poplines.jpg">
                         </div>
                         <p class="text-xs font-bold text-slate-800">Scan QRIS untuk melakukan pembayaran</p>
                         <div class="flex items-center justify-center gap-2 text-[11px] text-amber-700"><i data-lucide="clock-3" class="w-4 h-4"></i><span>Menunggu verifikasi payment gateway...</span></div>
@@ -1741,7 +1741,7 @@
         }
 
         function onlinePaymentMethodLabel(order) {
-            if (order.payment === 'qris') return 'QRIS Poplines';
+            if (order.payment === 'qris') return 'QRIS';
             if (order.payment === 'transfer') return 'Transfer Bank';
             return 'Bayar di Tempat (Kasir)';
         }

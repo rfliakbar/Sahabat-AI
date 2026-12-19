@@ -812,8 +812,8 @@ main.section .cart-layout > aside.panel[style*="linear-gradient"] {
 .qris-total-box { margin: 14px 0 18px; padding: 14px 16px; border-radius: var(--radius-sm); background: #E8F5EE; border: 1px solid #b7e1c9; }
 .qris-total-box span { display: block; font-size: 12px; color: #174C35; font-weight: 600; }
 .qris-total-box strong { display: block; font-size: 26px; color: #174C35; margin-top: 2px; }
-.qris-img-wrap { display: inline-block; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 8px 24px rgba(23, 76, 53, .08); }
-.qris-img-wrap img { display: block; width: 100%; max-width: 320px; height: auto; border-radius: 8px; }
+.qris-img-wrap { display: inline-block; max-width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: #fff; box-shadow: 0 8px 24px rgba(23, 76, 53, .08); }
+.qris-img-wrap img { display: block; width: 100%; max-width: 340px; height: auto; object-fit: contain; border-radius: 8px; margin: 0 auto; }
 .qris-merchant { margin-top: 12px; font-size: 12.5px; color: #174C35; }
 .qris-instructions { margin: 14px 0 0; padding: 14px 16px; border-radius: var(--radius-sm); background: #EAF2FF; border: 1px solid #bfdbfe; text-align: left; font-size: 12.5px; color: #1e3a8a; }
 .qris-instructions ol { margin: 8px 0 0; padding-left: 18px; line-height: 1.6; }

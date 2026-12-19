@@ -312,7 +312,7 @@
         box.innerHTML = '<div class="alert alert-error" style="margin:12px 0;">Perbaiki keranjang sebelum checkout.</div>';
       } else {
         btn.disabled = false;
-        box.innerHTML = '<div class="alert alert-info" style="margin:12px 0;">Pesanan dibuat dengan status Menunggu Pembayaran melalui QRIS Poplines.</div>';
+        box.innerHTML = '<div class="alert alert-info" style="margin:12px 0;">Pesanan dibuat dengan status Menunggu Pembayaran melalui QRIS.</div>';
       }
       if (hadQuote && !M.getShippingQuote()) renderShipping();
     }
@@ -320,7 +320,7 @@
     function renderPayments(methods) {
       var qris = (methods || []).find(function (m) { return m.id === 'qris'; }) || {
         id: 'qris',
-        label: 'QRIS Poplines',
+        label: 'QRIS',
         detail: 'Bayar menggunakan aplikasi mobile banking atau e-wallet yang mendukung QRIS.'
       };
       el('paymentList').innerHTML =
@@ -481,7 +481,7 @@
       el('successShipping').textContent = Number(shipping.cost) > 0
         ? M.money(shipping.cost) + (shipping.service ? ' · ' + shipping.service : '')
         : 'Diambil di toko / belum ditentukan';
-      el('successPayment').textContent = order.payment === 'qris' ? 'QRIS Poplines' : (order.payment === 'transfer' ? 'Transfer Bank' : 'Bayar di Tempat (Kasir)');
+      el('successPayment').textContent = order.payment === 'qris' ? 'QRIS' : (order.payment === 'transfer' ? 'Transfer Bank' : 'Bayar di Tempat (Kasir)');
       el('successPaymentStatus').textContent = statusLabel[order.paymentStatus] || order.paymentStatus;
       el('successStatus').textContent = statusLabel[order.status] || order.status;
       el('successReceipt').href = '/toko/receipt/?id=' + encodeURIComponent(order.id);
@@ -591,7 +591,7 @@
         M.clearCart();
         showSuccess(order);
         M.syncHeader();
-        // Arahkan ke halaman pembayaran khusus QRIS Poplines.
+        // Arahkan ke halaman pembayaran khusus QRIS.
         window.location.assign('/toko/bayar/?id=' + encodeURIComponent(order.id));
       } catch (error) {
         M.toast(error.message || 'Pesanan gagal dibuat.', 'error');

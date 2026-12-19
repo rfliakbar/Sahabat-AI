@@ -58,7 +58,7 @@ const CUSTOMER_LANDING = "/toko/";
 const STORE_PAYMENT_METHODS = [
   {
     id: "qris",
-    label: "QRIS Poplines",
+    label: "QRIS",
     detail: "Bayar menggunakan aplikasi mobile banking atau e-wallet yang mendukung QRIS.",
     initialStatus: "belum_dibayar",
     image: "/toko/assets/qris-poplines.jpg",
