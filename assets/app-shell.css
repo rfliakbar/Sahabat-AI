@@ -417,6 +417,15 @@
   background-color: #f4f5fb !important;
 }
 
+/* Header mobile ERP berupa bar putih Venus, bukan panel navy. */
+@media (max-width: 1023px) {
+  .tm-shell > header[class*="lg:hidden"] {
+    background-color: #ffffff !important;
+    color: #1b2559 !important;
+    border-bottom: 1px solid #e9edf7 !important;
+  }
+}
+
 @keyframes tm-rise {
   from {
     opacity: 0;
