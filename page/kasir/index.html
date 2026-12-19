@@ -231,6 +231,10 @@
                         <span data-shell-label>Riwayat Transaksi</span>
                         <span id="sidebar-tx-count" class="ml-auto rounded-full bg-agri-700 px-1.5 py-0.5 font-mono text-[10px] font-bold text-agri-100">0</span>
                     </button>
+                    <button onclick="showCashierTab('posters')" data-cashier-tab="posters" class="cashier-tab sidebar-link">
+                        <i data-lucide="images" class="w-4 h-4"></i>
+                        <span data-shell-label>Pengaturan Poster</span>
+                    </button>
                 </div>
             </nav>
 
@@ -550,6 +554,38 @@
             <div id="online-orders-list" class="space-y-3"></div>
         </section>
     </section>
+
+        <!-- =====================================================================
+             TAB: PENGATURAN POSTER TOKO
+        ====================================================================== -->
+        <section id="cashier-posters-panel" class="hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-agri-100 text-agri-800 text-xs font-semibold mb-2"><i data-lucide="images" class="w-3.5 h-3.5"></i> Konten Visual Toko</div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Pengaturan Poster</h2><span id="badge-poster-count" class="inline-flex mt-2 rounded-full bg-agri-100 px-2.5 py-1 text-xs font-bold text-agri-800">0 poster aktif</span>
+                    <p class="text-sm text-slate-600 mt-1">Kelola banner promosi yang tampil pada halaman utama Toko Mertani.</p>
+                </div>
+                <button type="button" onclick="document.getElementById('poster-image-input').click()" class="px-4 py-2.5 bg-agri-600 hover:bg-agri-700 text-white text-xs font-bold rounded-xl flex items-center gap-2"><i data-lucide="upload" class="w-4 h-4"></i> Tambah Poster</button>
+                <input id="poster-image-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" onchange="handlePosterUpload(event)">
+            </div>
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+                <div class="xl:col-span-2 space-y-4">
+                    <div class="flex items-center justify-between"><h3 class="font-bold text-slate-800">Daftar Poster</h3><span id="poster-count-label" class="text-xs text-slate-500">Memuat poster…</span></div>
+                    <div id="poster-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"><div class="col-span-full rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-400">Memuat daftar poster…</div></div>
+                </div>
+                <form id="poster-editor-form" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4" onsubmit="savePoster(event)">
+                    <div><h3 id="poster-editor-title" class="font-bold text-slate-800">Detail Poster</h3><p class="text-xs text-slate-500 mt-1">Atur gambar, deskripsi, tautan, dan status tampil.</p></div>
+                    <input type="hidden" id="poster-edit-id">
+                    <div id="poster-preview-wrap" class="hidden rounded-xl overflow-hidden border border-slate-200 bg-slate-50"><img id="poster-preview" src="" alt="Pratinjau poster" class="w-full aspect-video object-contain"></div>
+                    <div><label for="poster-title" class="block text-xs font-bold text-slate-600 mb-1">Nama poster</label><input id="poster-title" type="text" maxlength="100" required placeholder="Contoh: Promo Akhir Tahun" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl"></div>
+                    <div><label for="poster-alt" class="block text-xs font-bold text-slate-600 mb-1">Deskripsi gambar (alt)</label><input id="poster-alt" type="text" maxlength="180" placeholder="Deskripsi singkat poster" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl"></div>
+                    <div><label for="poster-link" class="block text-xs font-bold text-slate-600 mb-1">Tautan saat poster diklik (opsional)</label><input id="poster-link" type="text" maxlength="500" placeholder="https://…" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl"></div>
+                    <div class="flex items-center gap-2"><input id="poster-active" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-agri-600"><label for="poster-active" class="text-sm font-medium text-slate-700">Tampilkan di halaman toko</label></div>
+                    <p id="poster-image-hint" class="text-xs text-slate-500">Pilih gambar PNG, JPG, WEBP, atau GIF maksimal 1,8 MB.</p>
+                    <div class="flex flex-wrap gap-2"><button type="submit" class="px-4 py-2.5 bg-agri-600 hover:bg-agri-700 text-white text-xs font-bold rounded-xl">Simpan Poster</button><button type="button" onclick="resetPosterEditor()" class="px-4 py-2.5 border border-slate-200 text-slate-600 text-xs font-bold rounded-xl">Batal</button></div>
+                </form>
+            </div>
+        </section>
 
             </main>
 
@@ -1450,12 +1486,139 @@
             } catch (error) { showToast(error.message, 'error'); }
         }
 
+        let storefrontBanners = [];
+        let posterDraftImage = '';
+        function escapePosterText(value) { return String(value == null ? '' : value).replace(/[&<>\"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[char])); }
+
+        let storefrontBanners = [];
+        let posterDraftImage = '';
+        function escapePosterText(value) { return String(value == null ? '' : value).replace(/[&<>\"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[char])); }
+
+        async function loadStorefrontBanners() {
+            const list = document.getElementById('poster-list');
+            try {
+                const response = await fetch('/api/storefront/banners', { credentials: 'same-origin', cache: 'no-store' });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Poster gagal dimuat.');
+                storefrontBanners = Array.isArray(data.banners) ? data.banners : [];
+                renderStorefrontBanners();
+            } catch (error) {
+                if (list) list.innerHTML = '<div class="col-span-full rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-700">' + escapePosterText(error.message) + '</div>';
+            }
+        }
+
+        function renderStorefrontBanners() {
+            const list = document.getElementById('poster-list');
+            if (!list) return;
+            const activeCount = storefrontBanners.filter(item => item.active).length;
+            document.getElementById('poster-count-label').textContent = storefrontBanners.length + ' poster · ' + activeCount + ' aktif';
+            const badge = document.getElementById('badge-poster-count');
+            if (badge) badge.textContent = activeCount + ' poster aktif';
+            if (!storefrontBanners.length) {
+                list.innerHTML = '<div class="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">Belum ada poster yang dikelola. Tambahkan poster untuk mengganti banner bawaan toko.</div>';
+                return;
+            }
+            list.innerHTML = storefrontBanners.map((item, index) => '<article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div class="aspect-video bg-slate-50"><img src="' + item.image + '" alt="' + escapePosterText(item.alt || item.title) + '" class="w-full h-full object-contain"></div><div class="p-4"><div class="flex items-start justify-between gap-2"><div><h4 class="font-bold text-sm text-slate-800">' + escapePosterText(item.title || 'Poster') + '</h4><p class="text-xs mt-1 ' + (item.active ? 'text-emerald-700' : 'text-slate-400') + '">' + (item.active ? 'Aktif di halaman toko' : 'Disembunyikan') + '</p></div><span class="text-xs text-slate-400">#' + (index + 1) + '</span></div><div class="mt-3 flex flex-wrap gap-2"><button type="button" onclick="editStorefrontBanner(\'' + item.id + '\')" class="px-3 py-2 rounded-lg bg-agri-50 text-agri-700 text-xs font-bold">Edit</button><button type="button" onclick="moveStorefrontBanner(\'' + item.id + '\',-1)" class="px-3 py-2 rounded-lg border text-xs font-bold" ' + (index === 0 ? 'disabled' : '') + '>Naik</button><button type="button" onclick="moveStorefrontBanner(\'' + item.id + '\',1)" class="px-3 py-2 rounded-lg border text-xs font-bold" ' + (index === storefrontBanners.length - 1 ? 'disabled' : '') + '>Turun</button><button type="button" onclick="toggleStorefrontBanner(\'' + item.id + '\')" class="px-3 py-2 rounded-lg border text-xs font-bold">' + (item.active ? 'Nonaktifkan' : 'Aktifkan') + '</button><button type="button" onclick="deleteStorefrontBanner(\'' + item.id + '\')" class="px-3 py-2 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">Hapus</button></div></div></article>').join('');
+        }
+
+        function resetPosterEditor() {
+            posterDraftImage = '';
+            document.getElementById('poster-editor-form').reset();
+            document.getElementById('poster-edit-id').value = '';
+            document.getElementById('poster-preview-wrap').classList.add('hidden');
+            document.getElementById('poster-editor-title').textContent = 'Detail Poster';
+        }
+
+        function editStorefrontBanner(id) {
+            const item = storefrontBanners.find(banner => banner.id === id);
+            if (!item) return;
+            document.getElementById('poster-edit-id').value = item.id;
+            document.getElementById('poster-title').value = item.title || '';
+            document.getElementById('poster-alt').value = item.alt || '';
+            document.getElementById('poster-link').value = item.link || '';
+            document.getElementById('poster-active').checked = item.active !== false;
+            posterDraftImage = item.image;
+            document.getElementById('poster-preview').src = item.image;
+            document.getElementById('poster-preview-wrap').classList.remove('hidden');
+            document.getElementById('poster-editor-title').textContent = 'Edit Poster';
+        }
+
+        function handlePosterUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type) || file.size > 1800000) {
+                showToast('Gunakan PNG, JPG, WEBP, atau GIF maksimal 1,8 MB.', 'error');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                posterDraftImage = String(reader.result || '');
+                document.getElementById('poster-preview').src = posterDraftImage;
+                document.getElementById('poster-preview-wrap').classList.remove('hidden');
+                document.getElementById('poster-image-hint').textContent = file.name + ' · ' + (file.size / 1024).toFixed(0) + ' KB';
+                if (!document.getElementById('poster-title').value) document.getElementById('poster-title').value = file.name.replace(/\.[^.]+$/, '');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function persistStorefrontBanners() {
+            const response = await fetch('/api/storefront/banners', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ banners: storefrontBanners }) });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Poster gagal disimpan.');
+            storefrontBanners = data.banners || storefrontBanners;
+            renderStorefrontBanners();
+        }
+
+        async function savePoster(event) {
+            event.preventDefault();
+            const id = document.getElementById('poster-edit-id').value;
+            const title = document.getElementById('poster-title').value.trim();
+            if (!posterDraftImage) { showToast('Pilih gambar poster terlebih dahulu.', 'error'); return; }
+            const item = { id: id || ('poster-' + Date.now()), title, alt: document.getElementById('poster-alt').value.trim() || title, link: document.getElementById('poster-link').value.trim(), active: document.getElementById('poster-active').checked, image: posterDraftImage };
+            const next = storefrontBanners.slice();
+            const index = next.findIndex(banner => banner.id === id);
+            if (index >= 0) next[index] = item;
+            else { if (next.length >= 8) { showToast('Maksimal 8 poster.', 'error'); return; } next.push(item); }
+            storefrontBanners = next;
+            try { await persistStorefrontBanners(); resetPosterEditor(); showToast('Poster berhasil disimpan.'); }
+            catch (error) { showToast(error.message, 'error'); }
+        }
+
+        async function updatePosterList(next) {
+            const previous = storefrontBanners;
+            storefrontBanners = next;
+            try { await persistStorefrontBanners(); }
+            catch (error) { storefrontBanners = previous; renderStorefrontBanners(); showToast(error.message, 'error'); }
+        }
+
+        function toggleStorefrontBanner(id) {
+            updatePosterList(storefrontBanners.map(item => item.id === id ? { ...item, active: !item.active } : item));
+        }
+
+        function moveStorefrontBanner(id, direction) {
+            const next = storefrontBanners.slice();
+            const index = next.findIndex(item => item.id === id);
+            const target = index + direction;
+            if (index < 0 || target < 0 || target >= next.length) return;
+            [next[index], next[target]] = [next[target], next[index]];
+            updatePosterList(next);
+        }
+
+        function deleteStorefrontBanner(id) {
+            const item = storefrontBanners.find(banner => banner.id === id);
+            if (!item || !confirm('Hapus poster "' + item.title + '"?')) return;
+            updatePosterList(storefrontBanners.filter(banner => banner.id !== id));
+            resetPosterEditor();
+        }
+
+
         function escapeHtml(value) {
             return String(value || '').replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
         }
 
         function showCashierTab(tab) {
-            const panels = { pos: 'cashier-pos-panel', crm: 'cashier-crm-panel', customers: 'cashier-customers-panel', orders: 'cashier-orders-panel' };
+            const panels = { pos: 'cashier-pos-panel', crm: 'cashier-crm-panel', customers: 'cashier-customers-panel', orders: 'cashier-orders-panel', posters: 'cashier-posters-panel' };
             Object.entries(panels).forEach(([key, id]) => document.getElementById(id).classList.toggle('hidden', key !== tab));
             document.querySelectorAll('.cashier-tab').forEach(button => {
                 const active = button.dataset.cashierTab === tab;
@@ -1468,6 +1631,7 @@
             });
             if (tab === 'crm' || tab === 'customers') loadPosCustomers();
             if (tab === 'orders') loadOnlineOrders();
+            if (tab === 'posters') loadStorefrontBanners();
             const sidebar = document.getElementById('app-sidebar');
             const focusWasInSidebar = sidebar && sidebar.contains(document.activeElement);
             closeSidebar(false);
