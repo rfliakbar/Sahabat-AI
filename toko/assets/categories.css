@@ -111,6 +111,8 @@
   .category-name { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .category-card, .category-illustration img { transition: none; }
+  .category-marquee-track { animation: none; transform: none; }
+  .category-marquee-group[aria-hidden="true"] { display: none; }
+  .category-card { transition: none; }
   .category-card:hover, .category-card:focus-visible { transform: none; }
 }
