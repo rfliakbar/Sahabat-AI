@@ -440,24 +440,7 @@
     }
 
     function categories() {
-      var preferred = ['Alat Pertanian', 'Benih', 'Hasil Tani', 'Pestisida', 'Pupuk', 'Peralatan Pertanian', 'Perlengkapan Pertanian', 'Produk Peternakan'];
-      var cats = preferred.slice();
-      activeProducts().forEach(function (p) {
-        var name = String(p.category || 'Lainnya').trim() || 'Lainnya';
-        if (!cats.some(function (existing) { return normalizeCategory(existing) === normalizeCategory(name); })) cats.push(name);
-      });
-      cats = cats.filter(function (name) { return normalizeCategory(name) !== 'semua'; });
-      cats.sort(function (a, b) {
-        var ai = preferred.findIndex(function (item) { return normalizeCategory(item) === normalizeCategory(a); });
-        var bi = preferred.findIndex(function (item) { return normalizeCategory(item) === normalizeCategory(b); });
-        if (ai !== -1 || bi !== -1) {
-          if (ai === -1) return 1;
-          if (bi === -1) return -1;
-          return ai - bi;
-        }
-        return a.localeCompare(b, 'id');
-      });
-      return ['Semua'].concat(cats);
+      return ['Semua'].concat(["Produk Pertanian","Pupuk","Benih dan Bibit","Peralatan Pertanian","Perlengkapan Pertanian","Produk Perikanan","Produk Peternakan","Produk Hewan Peliharaan"]);
     }
     function renderCategories() {
       var cats = categories();
