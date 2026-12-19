@@ -23,4 +23,4 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: 2c19b73685c85dfed6ea48c033a88839
           wranglerVersion: "4"
-          command: deploy --name sahabat-ai
+          command: deploy --name toko-mertani
