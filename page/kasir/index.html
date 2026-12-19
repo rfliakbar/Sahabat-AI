@@ -1490,10 +1490,6 @@
         let posterDraftImage = '';
         function escapePosterText(value) { return String(value == null ? '' : value).replace(/[&<>\"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[char])); }
 
-        let storefrontBanners = [];
-        let posterDraftImage = '';
-        function escapePosterText(value) { return String(value == null ? '' : value).replace(/[&<>\"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', "'": '&#39;' }[char])); }
-
         async function loadStorefrontBanners() {
             const list = document.getElementById('poster-list');
             try {
