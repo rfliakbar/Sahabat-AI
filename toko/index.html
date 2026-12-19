@@ -305,6 +305,61 @@
           '<div class="empty-state">Produk unggulan belum dapat dimuat.<br><small>' + M.esc(err.message) + '</small></div>';
       });
 
+      // Kategori: swipe native di layar sentuh dan drag dengan mouse di desktop.
+      (function initCategoryRailDrag() {
+        var rail = document.querySelector('[data-category-rail]');
+        if (!rail) return;
+
+        var pointerStartX = 0;
+        var startScrollLeft = 0;
+        var dragging = false;
+        var moved = false;
+        var suppressClick = false;
+
+        rail.addEventListener('dragstart', function (event) {
+          event.preventDefault();
+        });
+
+        rail.addEventListener('pointerdown', function (event) {
+          if (event.pointerType !== 'mouse' || event.button !== 0) return;
+          pointerStartX = event.clientX;
+          startScrollLeft = rail.scrollLeft;
+          dragging = true;
+          moved = false;
+          rail.classList.add('is-dragging');
+          rail.setPointerCapture(event.pointerId);
+        });
+
+        rail.addEventListener('pointermove', function (event) {
+          if (!dragging) return;
+          var distance = event.clientX - pointerStartX;
+          if (Math.abs(distance) > 5) moved = true;
+          if (moved) {
+            rail.scrollLeft = startScrollLeft - distance;
+            event.preventDefault();
+          }
+        });
+
+        function finishDrag(event) {
+          if (!dragging) return;
+          dragging = false;
+          rail.classList.remove('is-dragging');
+          if (moved) suppressClick = true;
+          if (event && rail.hasPointerCapture(event.pointerId)) {
+            rail.releasePointerCapture(event.pointerId);
+          }
+        }
+
+        rail.addEventListener('pointerup', finishDrag);
+        rail.addEventListener('pointercancel', finishDrag);
+        rail.addEventListener('click', function (event) {
+          if (!suppressClick) return;
+          event.preventDefault();
+          event.stopPropagation();
+          suppressClick = false;
+        }, true);
+      })();
+
       // Slider homepage (dibatasi ke halaman ini).
       (function initHomeSlider() {
         var root = document.querySelector('[data-slider]');
