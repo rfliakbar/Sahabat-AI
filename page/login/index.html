@@ -478,6 +478,7 @@
     badge.className = 'inline-flex items-center gap-1 text-[10.5px] font-extrabold px-2 py-1 rounded-full border ' +
       (staff ? 'role-staff' : 'role-customer');
     $('loginBtnText').textContent = staff ? ('Masuk ke ' + moduleName) : 'Masuk sebagai customer';
+    $('authTabs').classList.toggle('hide', staff);
     icons();
   }
   $('loginMode').addEventListener('change', () => {
