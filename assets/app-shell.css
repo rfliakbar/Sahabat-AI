@@ -12,21 +12,21 @@
 
 /* Token Venus Dashboard (Figma): canvas lavender, kartu putih, indigo, coral. */
 :root {
-  --venus-indigo: #4318ff;
-  --venus-violet: #7b5cff;
+  --venus-indigo: #009345;
+  --venus-violet: #14a85a;
   --venus-coral: #ee5d50;
   --venus-coral-dark: #d92d20;
   --venus-green: #01b574;
   --venus-green-dark: #057a55;
-  --venus-canvas: #f4f5fb;
+  --venus-canvas: #f6faf7;
   --venus-card: #ffffff;
-  --venus-ink: #1b2559;
-  --venus-body: #2b3674;
-  --venus-muted: #5e6b8c;
-  --venus-line: #e0e5f2;
-  --venus-tint: #e9e7ff;
-  --venus-shadow: 0 20px 45px -12px rgb(67 24 255 / 0.10), 0 8px 20px rgb(112 144 255 / 0.08);
-  --hairline: #e9edf7;
+  --venus-ink: #003f1f;
+  --venus-body: #334155;
+  --venus-muted: #64748b;
+  --venus-line: #e2e8f0;
+  --venus-tint: #ddf4e6;
+  --venus-shadow: 0 20px 45px -12px rgb(0 63 31 / 0.10), 0 8px 20px rgb(20 168 90 / 0.08);
+  --hairline: #e2e8f0;
 }
 
 .tm-topbar {
@@ -46,12 +46,12 @@
 }
 
 .tm-shell :focus-visible {
-  outline: 2px solid #4318ff;
+  outline: 2px solid #009345;
   outline-offset: 2px;
 }
 
 .tm-shell .tm-sidebar :focus-visible {
-  outline-color: #4318ff;
+  outline-color: #009345;
 }
 
 .tm-shell .pulse-dot::before {
@@ -116,8 +116,8 @@
   margin: 0.75rem 1rem 0;
   padding: 0.65rem 0.75rem;
   border-radius: 0.85rem;
-  background: #f4f5fb;
-  border: 1px solid #e9edf7;
+  background: #f6faf7;
+  border: 1px solid #e2e8f0;
 }
 
 .tm-logout-btn {
@@ -152,45 +152,45 @@
  */
 .tm-shell .tm-sidebar {
   background-color: #ffffff !important;
-  border-right: 1px solid #e9edf7;
-  box-shadow: 8px 0 32px rgb(112 144 255 / 0.08) !important;
-  color: #2b3674 !important;
+  border-right: 1px solid #e2e8f0;
+  box-shadow: 8px 0 32px rgb(20 168 90 / 0.08) !important;
+  color: #334155 !important;
 }
 
 .tm-sidebar .tm-profile-card {
   margin: 12px 16px 0 !important;
   border-radius: 16px;
-  border-color: #e9edf7;
-  background-color: #f4f5fb;
+  border-color: #e2e8f0;
+  background-color: #f6faf7;
 }
 
 /* Utility warna gelap dari markup lama dipetakan ke permukaan terang Venus. */
 .tm-sidebar .text-white {
-  color: #1b2559 !important;
+  color: #003f1f !important;
 }
 
 .tm-sidebar [class*="text-agri-300"],
 .tm-sidebar [class*="text-agri-200"],
 .tm-sidebar [class*="text-agri-400"] {
-  color: #5e6b8c !important;
+  color: #64748b !important;
 }
 
 .tm-sidebar [class*="text-agri-100"] {
-  color: #2b3674 !important;
+  color: #334155 !important;
 }
 
 .tm-sidebar [class*="border-agri-800"],
 .tm-sidebar [class*="border-white"] {
-  border-color: #e9edf7 !important;
+  border-color: #e2e8f0 !important;
 }
 
 .tm-sidebar [class*="bg-agri-900"],
 .tm-sidebar [class*="bg-agri-950"] {
-  background-color: #f4f5fb !important;
+  background-color: #f6faf7 !important;
 }
 
 .tm-sidebar [class*="hover:bg-agri-800"]:hover {
-  background-color: #e9e7ff !important;
+  background-color: #ddf4e6 !important;
 }
 
 .tm-sidebar .text-emerald-300 {
@@ -198,11 +198,11 @@
 }
 
 .tm-sidebar .text-amber-300 {
-  color: #4318ff !important;
+  color: #009345 !important;
 }
 
 .tm-sidebar [class*="hover:bg-white/10"]:hover {
-  background-color: #e9e7ff !important;
+  background-color: #ddf4e6 !important;
 }
 
 .tm-sidebar nav a,
@@ -215,13 +215,13 @@
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
-  color: #5e6b8c !important;
+  color: #64748b !important;
 }
 
 .tm-sidebar nav a:hover,
 .tm-sidebar nav button:hover {
-  background: #f4f5fb;
-  color: #1b2559 !important;
+  background: #f6faf7;
+  color: #003f1f !important;
 }
 
 .tm-sidebar nav a.active,
@@ -230,7 +230,7 @@
 .tm-sidebar nav button.is-active,
 .tm-sidebar nav a.bg-agri-600,
 .tm-sidebar nav button.bg-agri-600 {
-  background: #4318ff;
+  background: #009345;
   color: #ffffff !important;
   box-shadow: 0 10px 24px rgb(67 24 255 / 0.28);
 }
@@ -247,31 +247,31 @@
 }
 
 .tm-topbar {
-  border-bottom-color: #e9edf7 !important;
+  border-bottom-color: #e2e8f0 !important;
   box-shadow: 0 8px 24px rgb(112 144 255 / 0.06);
 }
 
 .tm-topbar h1,
 .tm-topbar h2 {
   letter-spacing: -0.02em;
-  color: #1b2559;
+  color: #003f1f;
 }
 
 .tm-content {
-  background-color: #f4f5fb;
-  color: #2b3674;
+  background-color: #f6faf7;
+  color: #334155;
 }
 
 .tm-content h1,
 .tm-content h2,
 .tm-content h3 {
-  color: #1b2559;
+  color: #003f1f;
 }
 
 .tm-content .card,
 .tm-content .bg-white.rounded-2xl {
   background-color: #ffffff;
-  border-color: #e9edf7;
+  border-color: #e2e8f0;
   border-radius: 20px;
 }
 
@@ -286,7 +286,7 @@
 /* Gradien indigo Venus khusus tombol bayar utama Kasir. */
 .tm-content #btn-checkout:not(:disabled),
 .tm-content #btn-confirm-cash {
-  background-image: linear-gradient(112deg, #4318ff, #7b5cff) !important;
+  background-image: linear-gradient(112deg, #009345, #14a85a) !important;
   border-radius: 14px;
 }
 
@@ -301,14 +301,14 @@
 .tm-content select,
 .tm-content textarea {
   border-radius: 12px;
-  border-color: #e0e5f2;
+  border-color: #e2e8f0;
   background-color: #ffffff;
 }
 
 .tm-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
 .tm-content select:focus,
 .tm-content textarea:focus {
-  border-color: #4318ff;
+  border-color: #009345;
   outline: none;
   box-shadow: 0 0 0 3px rgb(67 24 255 / 0.15);
 }
@@ -360,69 +360,69 @@
  * di markup ERP dan Gudang (commit remediation sebelumnya).
  */
 .tm-shell [class*="text-[#163300]"] {
-  color: #1b2559 !important;
+  color: #003f1f !important;
 }
 
 .tm-shell [class*="text-[#6a6c6a]"],
 .tm-shell [class*="text-[#454745]"] {
-  color: #5e6b8c !important;
+  color: #64748b !important;
 }
 
 .tm-shell [class*="border-[#16330024]"] {
-  border-color: #e9edf7 !important;
+  border-color: #e2e8f0 !important;
 }
 
 .tm-shell #weather-status-banner button {
-  border-color: #4318ff !important;
-  color: #4318ff !important;
+  border-color: #009345 !important;
+  color: #009345 !important;
   border-radius: 14px;
 }
 
 .tm-shell button[class*="bg-[#9fe870]"] {
-  background-color: #4318ff !important;
+  background-color: #009345 !important;
   color: #ffffff !important;
   border-radius: 14px;
   box-shadow: 0 10px 24px rgb(67 24 255 / 0.22);
 }
 
 .tm-shell button[class*="bg-[#9fe870]"]:hover {
-  background-color: #7b5cff !important;
+  background-color: #14a85a !important;
 }
 
 .tm-shell button[class*="bg-[#163300]"] {
-  background-color: #4318ff !important;
+  background-color: #009345 !important;
   color: #ffffff !important;
 }
 
 .tm-shell button[class*="bg-[#163300]"]:hover {
-  background-color: #7b5cff !important;
+  background-color: #14a85a !important;
 }
 
 .tm-shell #user-role,
 .tm-shell #gudang-role-badge {
-  background-color: #e9e7ff !important;
-  color: #4318ff !important;
+  background-color: #ddf4e6 !important;
+  color: #009345 !important;
   border-color: #d9d4ff !important;
 }
 
 .tm-shell #weather-status-banner {
   background-color: #ffffff !important;
-  border-color: #e9edf7 !important;
+  border-color: #e2e8f0 !important;
   border-radius: 20px;
   box-shadow: var(--venus-shadow);
 }
 
 .tm-shell [class*="hover:bg-[#e2f6d5]"]:hover,
 .tm-shell [class*="hover:bg-[#e8ebe6]"]:hover {
-  background-color: #f4f5fb !important;
+  background-color: #f6faf7 !important;
 }
 
 /* Header mobile ERP berupa bar putih Venus, bukan panel navy. */
 @media (max-width: 1023px) {
   .tm-shell > header[class*="lg:hidden"] {
     background-color: #ffffff !important;
-    color: #1b2559 !important;
-    border-bottom: 1px solid #e9edf7 !important;
+    color: #003f1f !important;
+    border-bottom: 1px solid #e2e8f0 !important;
   }
 }
 
