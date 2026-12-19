@@ -15,14 +15,14 @@
 
 /* Banner / promo slider */
 .home-banner{padding:18px 0 0;background:linear-gradient(180deg,#f6fbf8 0%,#ffffff 100%)}
-.promo-slider{position:relative}
+.promo-slider{position:relative;width:min(100%,1120px);max-width:92%;margin:0 auto}
 .promo-viewport{position:relative}
-.promo-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:20px;box-shadow:0 10px 28px rgba(11,61,46,.10)}
+.promo-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:20px;box-shadow:0 10px 28px rgba(11,61,46,.10);background:#eef6f1}
 .promo-track::-webkit-scrollbar{display:none}
-.promo-slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;position:relative;overflow:hidden;background:#e8f5ee}
-.promo-slide-image{padding:0;min-height:clamp(220px,24vw,320px)}
-.promo-image-frame{position:absolute;inset:0;background:#dfe8e3}
-.promo-banner-img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.promo-slide{flex:0 0 100%;min-width:0;scroll-snap-align:start;position:relative;overflow:hidden;background:#eef6f1}
+.promo-slide-image{padding:0}
+.promo-image-frame{display:flex;align-items:center;justify-content:center;width:100%;height:clamp(220px,24vw,320px);background:#eef6f1}
+.promo-banner-img{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;object-position:center;margin:0 auto}
 .promo-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:12px}
 .promo-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:rgba(20,20,20,.42);color:#fff;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:0 6px 16px rgba(0,0,0,.16);transition:background-color .2s ease,transform .2s ease}
 .promo-nav:hover{background:rgba(20,20,20,.66);transform:translateY(-50%) scale(1.03)}
@@ -53,8 +53,9 @@
   .header-home .main-nav a{padding:10px 12px;font-size:13px;border-bottom:2px solid transparent}
   .menu-btn{display:inline-flex}
   .home-banner{padding-top:12px}
+  .promo-slider{max-width:100%}
   .promo-track{border-radius:16px}
-  .promo-slide-image{min-height:clamp(170px,46vw,250px)}
+  .promo-image-frame{height:clamp(170px,46vw,250px)}
   .promo-nav{width:40px;height:40px}
   .promo-nav-prev{left:10px}
   .promo-nav-next{right:10px}
@@ -63,7 +64,7 @@
 }
 @media (max-width: 460px){
   .header-home .main-nav a{padding:10px 10px;font-size:12.5px}
-  .promo-slide-image{min-height:clamp(150px,48vw,210px)}
+  .promo-image-frame{height:clamp(150px,48vw,210px)}
   .promo-nav{width:36px;height:36px}
   .promo-nav svg{width:18px;height:18px}
 }
