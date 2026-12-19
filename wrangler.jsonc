@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "sahabat-ai",
+  "name": "toko-mertani,
   "main": "worker.js",
   "compatibility_date": "2026-11-24",
   "observability": {
