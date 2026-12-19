@@ -1,0 +1,106 @@
+/* Mobile-only header UI for all customer-facing /toko/ pages.
+   Semua aturan berada di dalam breakpoint mobile agar tampilan desktop tidak berubah. */
+
+@media (max-width: 760px) {
+  /* BARIS 1: logo di kiri, 4 ikon di kanan, satu baris horizontal */
+  .site-header .header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    min-height: 60px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .site-header .header-inner .brand {
+    order: 1;
+    flex: 0 1 auto;
+    min-width: 0;
+    gap: 7px;
+  }
+  .site-header .header-inner .brand img {
+    width: clamp(30px, 9vw, 36px);
+    height: clamp(30px, 9vw, 36px);
+    flex: 0 0 auto;
+  }
+  .site-header .header-inner .brand-text strong {
+    display: block;
+    font-size: clamp(11px, 3.4vw, 15px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+  .site-header .header-inner .brand-text span {
+    display: block;
+    font-size: 9px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .site-header .header-inner .header-actions {
+    order: 2;
+    flex: 0 0 auto;
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: clamp(4px, 1.6vw, 8px);
+  }
+  .site-header .header-inner .header-actions .icon-btn {
+    width: clamp(35px, 10.5vw, 42px);
+    height: clamp(35px, 10.5vw, 42px);
+    flex: 0 0 auto;
+  }
+  .site-header .header-inner .header-actions .icon-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* BARIS 2: Home | Produk | Tentang Kami, tepat di tengah */
+  .site-header .header-inner .main-nav {
+    order: 3;
+    flex: 1 0 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(14px, 6vw, 34px);
+    min-height: 38px;
+    padding: 4px 0 2px;
+    margin-top: 2px;
+    border-top: 1px solid var(--line);
+    background: transparent;
+  }
+  .site-header .header-inner .main-nav a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    line-height: 1.2;
+    padding: 6px 0;
+    font-size: clamp(12px, 3.3vw, 13.5px);
+  }
+
+  /* Search bar bawaan tetap di bawah dua baris header (halaman utama) */
+  .site-header .header-search-mobile { padding: 0 0 10px; }
+}
+
+/* 375–460px: sembunyikan tagline agar logo + 4 ikon tetap satu baris */
+@media (max-width: 460px) {
+  .site-header .header-inner .brand-text span { display: none; }
+  .site-header .header-inner .brand-text strong { font-size: 12px; }
+  .site-header .header-inner .header-actions { gap: 5px; }
+  .site-header .header-inner .header-actions .icon-btn { width: 38px; height: 38px; }
+}
+
+/* Layar sangat sempit: kecilkan proporsional, ikon tetap 4 dan tidak turun baris */
+@media (max-width: 360px) {
+  .site-header .header-inner { gap: 5px 8px; }
+  .site-header .header-inner .brand { gap: 5px; }
+  .site-header .header-inner .brand img { width: 30px; height: 30px; }
+  .site-header .header-inner .brand-text span { display: none; }
+  .site-header .header-inner .brand-text strong { font-size: 11px; }
+  .site-header .header-inner .header-actions { gap: 4px; }
+  .site-header .header-inner .header-actions .icon-btn { width: 35px; height: 35px; }
+  .site-header .header-inner .main-nav { gap: 14px; }
+  .site-header .header-inner .main-nav a { font-size: 12px; }
+}
