@@ -1645,7 +1645,10 @@ export class AuthStore extends DurableObject {
         price: Math.max(0, Number(p.price) || 0),
         unit: cleanText(p.unit || "unit", 30) || "unit",
         stock: Math.max(0, Number(p.stock) || 0),
-        weightGrams: Math.max(100, Math.floor(Number(p.weightGrams) || 1000)),
+        weightGrams: (() => {
+          const rawWeight = p.weightGrams === undefined || p.weightGrams === null || p.weightGrams === "" ? old?.weightGrams : p.weightGrams;
+          return Math.max(100, Math.floor(Number(rawWeight) || 1000));
+        })(),
         image: typeof p.image === "string" ? p.image.slice(0, MAX_PRODUCT_IMAGE_LENGTH) : "",
         active: p.active !== false,
           rackCategory: cleanText(p.rackCategory === undefined ? old?.rackCategory : p.rackCategory, 100),
@@ -3485,6 +3488,16 @@ export class AuthStore extends DurableObject {
   }
 
   async saveShippingCheck(check) {
+    const originId = cleanText(check && check.originId, 40);
+    const originLabel = cleanText(check && check.originLabel, 220);
+    const destinationId = cleanText(check && check.destinationId, 40);
+    const destinationLabel = cleanText(check && check.destinationLabel, 220);
+    const courier = cleanText(check && check.courier, 20).toLowerCase();
+    const courierName = cleanText(check && check.courierName, 100);
+    const quotes = Array.isArray(check && check.quotes) ? check.quotes : [];
+    if (!originId || !originLabel || !destinationId || !destinationLabel || !courier || !courierName || !quotes.length) {
+      throw new Error("Data kutipan ongkir tidak lengkap.");
+    }
     this.ctx.storage.sql.exec(
       `INSERT INTO shipping_checks
         (id, identity_key, day, courier, destination, weight_grams, rate_count, created_at)
@@ -3495,37 +3508,54 @@ export class AuthStore extends DurableObject {
       check.id,
       check.identityKey,
       check.day,
-      check.courier,
-      check.destination,
+      courier,
+      destinationLabel,
       check.weightGrams,
-      check.quotes.length,
+      quotes.length,
       check.createdAt,
     );
-    for (const quote of check.quotes) {
-      this.ctx.storage.sql.exec(
-        `INSERT INTO shipping_quotes
-          (id, check_id, identity_key, origin_id, origin_label, destination_id, destination_label,
-           courier, courier_name, service, description, cost, etd, weight_grams,
-           address_fingerprint, items_fingerprint, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        quote.id,
-        check.id,
-        check.identityKey,
-        check.originId,
-        check.originLabel,
-        check.destinationId,
-        check.destinationLabel,
-        check.courier,
-        check.courierName,
-        check.service,
-        check.description,
-        quote.cost,
-        quote.etd,
-        check.weightGrams,
-        check.addressFingerprint || "",
-        check.itemsFingerprint || "",
-        check.createdAt,
-      );
+    try {
+      for (const quote of quotes) {
+        const quoteId = cleanText(quote && quote.id, 120);
+        const quoteCourier = cleanText((quote && quote.courier) || courier, 20).toLowerCase();
+        const quoteCourierName = cleanText((quote && quote.courierName) || courierName, 100) || courierName;
+        const service = cleanText(quote && quote.service, 80);
+        const description = cleanText(quote && quote.description, 160);
+        const etd = cleanText(quote && quote.etd, 60);
+        const cost = Math.max(0, Math.floor(Number(quote && quote.cost) || 0));
+        if (!quoteId || !service || cost <= 0) {
+          throw new Error("Detail tarif pengiriman tidak valid.");
+        }
+        this.ctx.storage.sql.exec(
+          `INSERT INTO shipping_quotes
+            (id, check_id, identity_key, origin_id, origin_label, destination_id, destination_label,
+             courier, courier_name, service, description, cost, etd, weight_grams,
+             address_fingerprint, items_fingerprint, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          quoteId,
+          check.id,
+          check.identityKey,
+          originId,
+          originLabel,
+          destinationId,
+          destinationLabel,
+          quoteCourier,
+          quoteCourierName,
+          service,
+          description,
+          cost,
+          etd,
+          check.weightGrams,
+          check.addressFingerprint || "",
+          check.itemsFingerprint || "",
+          check.createdAt,
+        );
+      }
+    } catch (error) {
+      try {
+        this.ctx.storage.sql.exec("DELETE FROM shipping_quotes WHERE check_id = ?", check.id);
+      } catch { /* abaikan error pembersihan */ }
+      throw error;
     }
   }
 
@@ -3835,25 +3865,104 @@ function canReadOrder(user, order) {
 /** Satu-satunya tempat API key RajaOngkir dipakai: di server, tidak di browser. */
 async function rajaongkirRequest(env, path, options = {}) {
   const key = cleanText(env.RAJAONGKIR_API_KEY, 200);
-  if (!key) return { configured: false, ok: false, data: null };
+  if (!key) {
+    return {
+      configured: false,
+      ok: false,
+      status: 0,
+      errorType: "not_configured",
+      metaStatus: "",
+      metaMessage: "",
+      data: null,
+    };
+  }
+  const redactKey = (text) => {
+    const cleaned = cleanText(text, 200);
+    return key.length >= 6 ? cleaned.split(key).join("[REDACTED]") : cleaned;
+  };
   const target = new URL(`${RAJAONGKIR_BASE}/${path}`);
   for (const [name, value] of Object.entries(options.query || {})) {
     if (value !== undefined && value !== null && value !== "") {
       target.searchParams.set(name, String(value));
     }
   }
-  const init = { method: options.method || "GET", headers: { key, Accept: "application/json" } };
+  const controller = new AbortController();
+  const timeoutMs = clampInt(options.timeoutMs, 1000, 30000, 10000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const init = {
+    method: options.method || "GET",
+    headers: { key, Accept: "application/json" },
+    signal: controller.signal,
+  };
   if (options.body) {
     init.headers["Content-Type"] = "application/x-www-form-urlencoded";
     init.body = new URLSearchParams(options.body).toString();
   }
   try {
     const response = await fetch(target.toString(), init);
+    const rawText = await response.text();
     let data = null;
-    try { data = await response.json(); } catch { /* respons bukan JSON */ }
-    return { configured: true, ok: response.ok, data };
-  } catch {
-    return { configured: true, ok: false, data: null };
+    let parseError = false;
+    if (rawText) {
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        parseError = true;
+      }
+    } else {
+      parseError = true;
+    }
+    const meta = data && typeof data === "object" && data.meta && typeof data.meta === "object" ? data.meta : null;
+    const metaStatus = redactKey(meta && meta.status);
+    const metaMessage = redactKey(meta && meta.message);
+    const ok = Boolean(response.ok && !parseError);
+    const errorType = ok ? "" : parseError ? "invalid_json" : "http_error";
+    if (!ok) {
+      console.error(
+        "rajaongkir_request_failed",
+        JSON.stringify({
+          path: cleanText(path, 80),
+          method: init.method,
+          status: response.status,
+          errorType,
+          metaStatus: metaStatus || null,
+          metaMessage: metaMessage || null,
+        }),
+      );
+    }
+    return {
+      configured: true,
+      ok,
+      status: response.status,
+      errorType,
+      metaStatus,
+      metaMessage,
+      data,
+    };
+  } catch (error) {
+    const errorType = error && error.name === "AbortError" ? "timeout" : "network_error";
+    console.error(
+      "rajaongkir_request_failed",
+      JSON.stringify({
+        path: cleanText(path, 80),
+        method: init.method,
+        status: 0,
+        errorType,
+        metaStatus: null,
+        metaMessage: null,
+      }),
+    );
+    return {
+      configured: true,
+      ok: false,
+      status: 0,
+      errorType,
+      metaStatus: "",
+      metaMessage: "",
+      data: null,
+    };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -4006,6 +4115,9 @@ async function resolveShippingOrigin(store, env) {
   const result = await rajaongkirRequest(env, "destination/domestic-destination", {
     query: { search: SHIPPING_ORIGIN_SEARCH, limit: 20, offset: 0 },
   });
+  if (!result.ok) {
+    return { error: "Layanan pencarian lokasi asal sedang tidak tersedia." };
+  }
   const rows = Array.isArray(result.data && result.data.data) ? result.data.data : [];
   const target =
     rows.find(
@@ -4390,8 +4502,32 @@ async function handleApi(request, env, url) {
       query: { search, limit: 10, offset: 0 },
     });
     if (!result.ok) {
+      let error = "Pencarian wilayah sedang tidak tersedia.";
+      if (result.errorType === "timeout") {
+        error = "Pencarian wilayah timeout. Silakan coba lagi.";
+      } else if (result.errorType === "network_error") {
+        error = "Gagal menghubungi layanan pencarian wilayah.";
+      } else if (result.errorType === "invalid_json") {
+        error = "Respons layanan pencarian wilayah tidak valid.";
+      } else if (result.status === 401 || result.status === 403) {
+        error = result.metaMessage
+          ? `Autentikasi layanan ongkir ditolak (${result.status}): ${result.metaMessage}`
+          : `Autentikasi layanan ongkir ditolak (${result.status}).`;
+      } else if (result.status === 429) {
+        error = "Batas permintaan layanan pencarian wilayah tercapai. Silakan coba lagi nanti.";
+      } else if (result.metaMessage) {
+        error = `Pencarian wilayah gagal (${result.status || 502}): ${result.metaMessage}`;
+      }
       return json(
-        { configured: true, error: "Pencarian wilayah sedang tidak tersedia.", destinations: [] },
+        {
+          configured: true,
+          error,
+          upstreamStatus: result.status || 0,
+          errorType: result.errorType || "http_error",
+          metaStatus: result.metaStatus || "",
+          metaMessage: result.metaMessage || "",
+          destinations: [],
+        },
         502,
       );
     }
@@ -4606,18 +4742,39 @@ async function handleApi(request, env, url) {
       );
     }
 
-    await store.saveShippingCheck({
-      id: checkId,
-      identityKey: context.identityKey,
-      day,
-      courier,
-      destination: destinationLabel,
-      weightGrams: weight,
-      addressFingerprint: addressFingerprint(customerFields),
-      itemsFingerprint: itemsFingerprint(quoteLines),
-      createdAt: now,
-      quotes: rates,
-    });
+    try {
+      await store.saveShippingCheck({
+        id: checkId,
+        identityKey: context.identityKey,
+        day,
+        originId: String(origin.id),
+        originLabel: String(origin.label || SHIPPING_ORIGIN_LABEL),
+        destinationId: String(destinationId),
+        destinationLabel: String(destinationLabel),
+        courier,
+        courierName: courierInfo.label,
+        destination: destinationLabel,
+        weightGrams: weight,
+        addressFingerprint: addressFingerprint(customerFields),
+        itemsFingerprint: itemsFingerprint(quoteLines),
+        createdAt: now,
+        quotes: rates,
+      });
+    } catch {
+      await store.releaseShippingCheck(checkId);
+      return appendCookies(
+        json(
+          {
+            configured: true,
+            error: "Gagal menyimpan tarif pengiriman. Kuota cek ongkir Anda tidak dikurangi. Silakan coba lagi.",
+            remaining: Math.max(0, limit - used),
+            limit,
+          },
+          500,
+        ),
+        context.cookies,
+      );
+    }
     await store.recordEvent(
       context,
       "shipping_check",
