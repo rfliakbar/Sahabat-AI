@@ -1581,12 +1581,18 @@ export class AuthStore extends DurableObject {
   }
 
   async getStorefrontBanners() {
-    const value = await this.ctx.storage.get("storefront_banners_v1");
-    return Array.isArray(value) ? value : [];
+    this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS storefront_banners (id TEXT PRIMARY KEY, data TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0)");
+    return this.ctx.storage.sql.exec("SELECT data FROM storefront_banners ORDER BY sort_order ASC").toArray().map((row) => {
+      try { return JSON.parse(row.data); } catch { return null; }
+    }).filter(Boolean);
   }
 
   async setStorefrontBanners(banners) {
-    await this.ctx.storage.put("storefront_banners_v1", banners);
+    this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS storefront_banners (id TEXT PRIMARY KEY, data TEXT NOT NULL, sort_order INTEGER NOT NULL DEFAULT 0)");
+    this.ctx.storage.sql.exec("DELETE FROM storefront_banners");
+    banners.forEach((banner, index) => {
+      this.ctx.storage.sql.exec("INSERT INTO storefront_banners (id, data, sort_order) VALUES (?, ?, ?)", banner.id, JSON.stringify(banner), index);
+    });
     return banners;
   }
 
