@@ -313,7 +313,12 @@
           var data = await response.json();
           if (!Array.isArray(data.banners)) return;
           var active = data.banners.filter(function (item) { return item && item.active && item.image; });
-          if (!active.length) return;
+          var bannerSection = document.querySelector('.home-banner');
+          if (!active.length) {
+            if (data.banners.length && bannerSection) bannerSection.hidden = true;
+            return;
+          }
+          if (bannerSection) bannerSection.hidden = false;
           var track = document.querySelector('[data-slider-track]');
           var dotsRoot = document.querySelector('.promo-dots');
           if (!track || !dotsRoot) return;
