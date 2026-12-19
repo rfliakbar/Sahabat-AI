@@ -13,10 +13,97 @@
   <link rel="stylesheet" href="/toko/assets/categories.css">
   <link rel="stylesheet" href="/toko/assets/home.css">
   <link rel="stylesheet" href="/toko/assets/mobile-header.css">
+
+  <style>
+    /* MERTANI first-entry loading screen */
+    .mertani-loader {
+      position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center;
+      padding: 24px; background: radial-gradient(circle at 50% 38%, #f5fff7 0%, #e8f5eb 54%, #dcefe1 100%);
+      opacity: 1; visibility: visible; transition: opacity .55s ease, visibility .55s ease;
+    }
+    .mertani-loader.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+    .mertani-loader-card { width: min(100%, 430px); text-align: center; }
+    .mertani-loader-scene { width: min(100%, 330px); height: auto; overflow: visible; margin: 0 auto 8px; }
+    .mertani-loader-brand { margin: 0; color: #075b36; font-size: clamp(22px, 5vw, 29px); font-weight: 850; letter-spacing: .12em; }
+    .mertani-loader-copy { margin: 8px 0 0; color: #547363; font-size: 14px; font-weight: 600; }
+    .mertani-loader-track { width: 150px; height: 5px; margin: 22px auto 0; overflow: hidden; border-radius: 99px; background: #cce4d3; }
+    .mertani-loader-track::after { content: ""; display: block; width: 42%; height: 100%; border-radius: inherit; background: #07834a; animation: mertani-progress 1.25s ease-in-out infinite; }
+    .mertani-loader-sun { transform-origin: 250px 76px; animation: mertani-sun 3s ease-in-out infinite; }
+    .mertani-loader-farmer { transform-origin: 170px 180px; animation: mertani-body 1.15s ease-in-out infinite; }
+    .mertani-loader-arm { transform-origin: 174px 145px; animation: mertani-arm 1.15s ease-in-out infinite; }
+    .mertani-loader-hoe { transform-origin: 196px 113px; animation: mertani-hoe 1.15s ease-in-out infinite; }
+    .mertani-loader-soil { animation: mertani-soil 1.15s ease-in-out infinite; }
+    @keyframes mertani-progress { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+    @keyframes mertani-sun { 0%,100% { opacity: .7; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.06); } }
+    @keyframes mertani-body { 0%,100% { transform: rotate(0deg); } 50% { transform: rotate(3deg) translateY(2px); } }
+    @keyframes mertani-arm { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(10deg); } }
+    @keyframes mertani-hoe { 0%,100% { transform: rotate(-18deg); } 50% { transform: rotate(19deg); } }
+    @keyframes mertani-soil { 0%,100% { transform: translateY(0); opacity: .85; } 50% { transform: translateY(3px); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .mertani-loader *, .mertani-loader *::before { animation: none !important; }
+      .mertani-loader { transition-duration: .15s; }
+    }
+  </style>
+
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="/toko/assets/storefront.js"></script>
 </head>
 <body>
+  <div class="mertani-loader" id="mertaniLoader" role="status" aria-live="polite" aria-label="Memuat Toko Mertani">
+    <div class="mertani-loader-card">
+      <svg class="mertani-loader-scene" viewBox="0 0 340 250" role="img" aria-label="Ilustrasi petani sedang mencangkul">
+        <defs>
+          <linearGradient id="mertaniField" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cce9d2"/><stop offset="1" stop-color="#83bd91"/></linearGradient>
+          <linearGradient id="mertaniShirt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#26965b"/><stop offset="1" stop-color="#075b36"/></linearGradient>
+        </defs>
+        <ellipse cx="170" cy="213" rx="139" ry="16" fill="#c8e3cf"/>
+        <g class="mertani-loader-sun"><circle cx="250" cy="76" r="28" fill="#f6c85f" opacity=".22"/><circle cx="250" cy="76" r="17" fill="#f6c85f"/></g>
+        <path d="M24 190 Q92 166 165 190 T316 185 L316 215 L24 215Z" fill="url(#mertaniField)" opacity=".8"/>
+        <path d="M32 204 Q90 194 148 204 T310 202" fill="none" stroke="#4d9564" stroke-width="3" stroke-linecap="round"/>
+        <g class="mertani-loader-soil" fill="#795536"><ellipse cx="221" cy="198" rx="21" ry="5"/><circle cx="240" cy="196" r="3"/><circle cx="249" cy="201" r="2.5"/><circle cx="211" cy="194" r="2.5"/></g>
+        <g class="mertani-loader-farmer">
+          <path d="M143 153 L132 194 Q130 201 137 203 L164 203 L172 175 L183 204 L207 204 Q213 202 209 195 L193 150Z" fill="#324b3e"/>
+          <path d="M144 106 Q160 94 181 105 L197 145 Q185 159 147 151 L133 129Z" fill="url(#mertaniShirt)"/>
+          <path d="M144 111 L126 138 L145 151 L159 132Z" fill="#167c49"/>
+          <path d="M180 108 L196 126 L181 143 L167 128Z" fill="#0b6a3e"/>
+          <path d="M145 123 L130 143 L119 159" fill="none" stroke="#b9784c" stroke-width="10" stroke-linecap="round"/>
+          <g class="mertani-loader-arm"><path d="M181 119 L197 139 L211 151" fill="none" stroke="#b9784c" stroke-width="10" stroke-linecap="round"/><circle cx="211" cy="151" r="5.5" fill="#9e623d"/></g>
+          <path d="M139 95 Q135 78 151 68 Q170 60 184 75 L187 96 Q174 109 151 103Z" fill="#b9784c"/>
+          <path d="M130 82 Q130 55 159 51 Q185 51 193 76 Q173 66 155 73 Q143 81 130 82Z" fill="#315b3e"/>
+          <path d="M126 81 Q159 70 195 81 L192 88 Q158 80 127 89Z" fill="#e9b84e"/>
+          <path d="M155 89 Q161 92 166 89" fill="none" stroke="#513a2b" stroke-width="2" stroke-linecap="round"/>
+          <path d="M155 101 L160 106 L166 101" fill="none" stroke="#8d5135" stroke-width="2" stroke-linecap="round"/>
+        </g>
+        <g class="mertani-loader-hoe">
+          <path d="M196 113 L231 191" fill="none" stroke="#8a5b32" stroke-width="7" stroke-linecap="round"/>
+          <path d="M222 185 L248 194 L241 205 L216 197Z" fill="#586b65" stroke="#3f514b" stroke-width="2" stroke-linejoin="round"/>
+        </g>
+        <path d="M81 197 Q88 183 95 197 M99 200 Q106 184 113 199 M274 194 Q282 180 289 194" fill="none" stroke="#3b8a53" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <p class="mertani-loader-brand">TOKO MERTANI</p>
+      <p class="mertani-loader-copy">Menyiapkan kebutuhan pertanian Anda…</p>
+      <div class="mertani-loader-track" aria-hidden="true"></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var loader = document.getElementById('mertaniLoader');
+      if (!loader) return;
+      var startedAt = Date.now();
+      var dismissed = false;
+      function dismissLoader() {
+        if (dismissed) return;
+        dismissed = true;
+        var wait = Math.max(0, 1250 - (Date.now() - startedAt));
+        window.setTimeout(function () {
+          loader.classList.add('is-leaving');
+          window.setTimeout(function () { if (loader.parentNode) loader.parentNode.removeChild(loader); }, 650);
+        }, wait);
+      }
+      window.addEventListener('load', dismissLoader, { once: true });
+      window.setTimeout(dismissLoader, 6500);
+    })();
+  </script>
   <header class="site-header header-store">
     <div class="container">
       <div class="header-inner header-home">

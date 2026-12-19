@@ -693,70 +693,65 @@
                     <p id="pay-modal-total" class="text-3xl font-extrabold font-mono text-agri-700 mt-1">Rp 0</p>
                 </div>
 
-                <!-- Payment Method Tabs -->
-                <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" onclick="switchPaymentMethod('cash')" id="pay-tab-cash" class="p-3 rounded-xl border-2 border-agri-600 bg-agri-50 text-agri-900 font-bold text-xs flex flex-col items-center gap-1.5 transition">
-                        <i data-lucide="banknote" class="w-5 h-5 text-agri-600"></i>
-                        <span>Option 1: Tunai</span>
+                <!-- Payment Method: Tunai, QRIS, atau EDC -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <button type="button" onclick="switchPaymentMethod('cash')" id="pay-tab-cash" aria-pressed="true" class="p-3 rounded-xl border-2 border-agri-600 bg-agri-50 text-agri-900 font-bold text-xs flex flex-col items-center gap-1.5 transition">
+                        <i data-lucide="banknote" class="w-5 h-5 text-agri-600"></i><span>Tunai</span>
                     </button>
-                    <button type="button" onclick="switchPaymentMethod('gateway')" id="pay-tab-gateway" class="p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs flex flex-col items-center gap-1.5 transition">
-                        <i data-lucide="qr-code" class="w-5 h-5 text-sky-600"></i>
-                        <span>Option 2: QRIS / Kartu</span>
+                    <button type="button" onclick="switchPaymentMethod('qris')" id="pay-tab-qris" aria-pressed="false" class="p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs flex flex-col items-center gap-1.5 transition">
+                        <i data-lucide="qr-code" class="w-5 h-5 text-sky-600"></i><span>QRIS</span>
+                    </button>
+                    <button type="button" onclick="switchPaymentMethod('edc')" id="pay-tab-edc" aria-pressed="false" class="p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs flex flex-col items-center gap-1.5 transition">
+                        <i data-lucide="credit-card" class="w-5 h-5 text-violet-600"></i><span>Kartu Debit (EDC)</span>
                     </button>
                 </div>
 
-                <!-- OPTION 1: CASH INPUT -->
+                <!-- Pembayaran Tunai -->
                 <div id="payment-cash-section" class="space-y-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Uang Tunai Diterima (Rp)</label>
                         <input type="number" id="cash-received-input" oninput="calculateChange()" class="w-full px-3.5 py-2.5 text-lg font-mono font-bold border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-agri-500">
                     </div>
-
-                    <!-- Quick Cash Buttons -->
                     <div class="grid grid-cols-3 gap-2">
                         <button type="button" onclick="setExactCash()" class="py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg">Uang Pas</button>
                         <button type="button" onclick="addCashAmount(50000)" class="py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-mono font-bold rounded-lg">+50.000</button>
                         <button type="button" onclick="addCashAmount(100000)" class="py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-mono font-bold rounded-lg">+100.000</button>
                     </div>
-
                     <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
                         <span class="text-xs font-semibold text-slate-600">Kembalian:</span>
                         <span id="cash-change-display" class="text-base font-extrabold font-mono text-slate-900">Rp 0</span>
                     </div>
-
                     <button type="button" onclick="completeTransaction('Tunai')" id="btn-confirm-cash" class="w-full py-3 bg-agri-600 hover:bg-agri-700 text-white font-extrabold text-sm rounded-xl shadow transition flex items-center justify-center gap-2">
-                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                        <span>Catat Lunas & Selesaikan Transaksi</span>
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Catat Lunas & Selesaikan Transaksi</span>
                     </button>
                 </div>
 
-                <!-- OPTION 2: PAYMENT GATEWAY (QRIS / E-WALLET / KARTU) -->
-                <div id="payment-gateway-section" class="hidden space-y-3 text-center">
+                <!-- QRIS: kode QR merchant statis dan status gateway -->
+                <div id="payment-qris-section" class="hidden space-y-3 text-center">
                     <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-                        <div class="w-36 h-36 mx-auto bg-white p-2.5 rounded-xl border border-slate-300 flex items-center justify-center">
-                            <!-- Inline SVG QRIS Mockup -->
-                            <svg viewBox="0 0 100 100" class="w-full h-full text-slate-900">
-                                <rect x="10" y="10" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
-                                <rect x="17" y="17" width="11" height="11" fill="currentColor"/>
-                                <rect x="65" y="10" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
-                                <rect x="72" y="17" width="11" height="11" fill="currentColor"/>
-                                <rect x="10" y="65" width="25" height="25" fill="none" stroke="currentColor" stroke-width="5"/>
-                                <rect x="17" y="72" width="11" height="11" fill="currentColor"/>
-                                <rect x="45" y="15" width="10" height="10" fill="currentColor"/>
-                                <rect x="45" y="35" width="10" height="25" fill="currentColor"/>
-                                <rect x="15" y="45" width="20" height="10" fill="currentColor"/>
-                                <rect x="65" y="45" width="25" height="10" fill="currentColor"/>
-                                <rect x="45" y="70" width="15" height="20" fill="currentColor"/>
-                                <rect x="70" y="65" width="20" height="25" fill="currentColor"/>
-                            </svg>
+                        <div class="mx-auto max-w-[270px] rounded-xl border border-slate-200 bg-white p-2">
+                            <img id="qris-payment-image" class="w-full h-auto rounded-lg" alt="QRIS Poplines, Digital & Kreatif untuk pembayaran" src="https://api.qrserver.com/v1/create-qr-code/?size=320x320&amp;data=00020101021126610014COM.GO-JEK.WWW01189360091436036312140210G6036312140303UMI51440014ID.CO.QRIS.WWW0215ID10265238517840303UMI5204899953033605802ID5925Poplines%2C%20Digital%20%26%20Kreatif6008SEMARANG61055027562070703A016304FBA5">
                         </div>
-                        <p class="text-xs font-bold text-slate-800">Scan QRIS / Tap Kartu Debit / E-Wallet</p>
-                        <p class="text-[11px] text-slate-500">Menunggu verifikasi otomatis Payment Gateway...</p>
+                        <p class="text-xs font-bold text-slate-800">Scan QRIS untuk melakukan pembayaran</p>
+                        <div class="flex items-center justify-center gap-2 text-[11px] text-amber-700"><i data-lucide="clock-3" class="w-4 h-4"></i><span>Menunggu verifikasi payment gateway...</span></div>
                     </div>
-
                     <button type="button" onclick="simulateGatewayVerification()" id="btn-verify-gateway" class="w-full py-3 bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm rounded-xl shadow transition flex items-center justify-center gap-2">
-                        <i data-lucide="shield-check" class="w-4 h-4"></i>
-                        <span>Verifikasi Otomatis & Selesaikan</span>
+                        <i data-lucide="shield-check" class="w-4 h-4"></i><span>Verifikasi Pembayaran & Selesaikan</span>
+                    </button>
+                </div>
+
+                <!-- Kartu Debit melalui mesin EDC -->
+                <div id="payment-edc-section" class="hidden space-y-3 text-center">
+                    <div class="p-5 bg-violet-50 border border-violet-200 rounded-xl space-y-3">
+                        <div class="mx-auto flex h-24 w-24 items-center justify-center rounded-2xl bg-white border border-violet-200 text-violet-700">
+                            <i data-lucide="credit-card" class="w-12 h-12"></i>
+                        </div>
+                        <p class="text-sm font-extrabold text-slate-800">Pembayaran Kartu Debit (EDC)</p>
+                        <p class="text-xs leading-relaxed text-slate-600">Silakan proses pembayaran sebesar <strong id="edc-payment-total">Rp 0</strong> pada mesin EDC terintegrasi. Minta pelanggan memasukkan atau menempelkan kartu, lalu tunggu transaksi disetujui mesin.</p>
+                        <p class="text-[11px] text-amber-700">Pastikan status transaksi pada mesin EDC berhasil sebelum menyelesaikan transaksi di POS.</p>
+                    </div>
+                    <button type="button" onclick="completeTransaction('Kartu Debit (EDC)')" id="btn-confirm-edc" class="w-full py-3 bg-violet-700 hover:bg-violet-800 text-white font-extrabold text-sm rounded-xl shadow transition flex items-center justify-center gap-2">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i><span>Konfirmasi EDC & Selesaikan</span>
                     </button>
                 </div>
             </div>
@@ -1981,6 +1976,7 @@
             const { grandTotal } = getCalculationSummary();
             document.getElementById('pay-modal-total').textContent = formatRupiah(grandTotal);
             document.getElementById('cash-received-input').value = grandTotal;
+            document.getElementById('edc-payment-total').textContent = formatRupiah(grandTotal);
             switchPaymentMethod('cash');
             calculateChange();
             document.getElementById('payment-modal').classList.remove('hidden');
@@ -1991,22 +1987,20 @@
         }
 
         function switchPaymentMethod(method) {
-            const cashTab = document.getElementById('pay-tab-cash');
-            const gwTab = document.getElementById('pay-tab-gateway');
-            const cashSec = document.getElementById('payment-cash-section');
-            const gwSec = document.getElementById('payment-gateway-section');
-
-            if (method === 'cash') {
-                cashTab.className = 'p-3 rounded-xl border-2 border-agri-600 bg-agri-50 text-agri-900 font-bold text-xs flex flex-col items-center gap-1.5 transition';
-                gwTab.className = 'p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs flex flex-col items-center gap-1.5 transition';
-                cashSec.classList.remove('hidden');
-                gwSec.classList.add('hidden');
-            } else {
-                gwTab.className = 'p-3 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-950 font-bold text-xs flex flex-col items-center gap-1.5 transition';
-                cashTab.className = 'p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs flex flex-col items-center gap-1.5 transition';
-                gwSec.classList.remove('hidden');
-                cashSec.classList.add('hidden');
-            }
+            const methods = {
+                cash: { tab: 'pay-tab-cash', section: 'payment-cash-section', active: 'border-agri-600 bg-agri-50 text-agri-900' },
+                qris: { tab: 'pay-tab-qris', section: 'payment-qris-section', active: 'border-sky-600 bg-sky-50 text-sky-950' },
+                edc: { tab: 'pay-tab-edc', section: 'payment-edc-section', active: 'border-violet-600 bg-violet-50 text-violet-950' }
+            };
+            if (!methods[method]) method = 'cash';
+            Object.keys(methods).forEach(function (key) {
+                const item = methods[key];
+                const tab = document.getElementById(item.tab);
+                const section = document.getElementById(item.section);
+                tab.className = 'p-3 rounded-xl border-2 ' + (key === method ? item.active : 'border-slate-200 bg-white text-slate-600') + ' font-bold text-xs flex flex-col items-center gap-1.5 transition';
+                tab.setAttribute('aria-pressed', key === method ? 'true' : 'false');
+                section.classList.toggle('hidden', key !== method);
+            });
         }
 
         function setExactCash() {
