@@ -367,11 +367,14 @@
     var initialQ = '';
     var initialCategory = 'Semua';
     function normalizeCategory(value) {
-      return String(value == null ? '' : value)
+      var normalized = String(value == null ? '' : value)
         .normalize('NFKC')
         .replace(/\\s+/g, ' ')
         .trim()
         .toLocaleLowerCase('id-ID');
+      if (normalized === 'benih dan bibit' || normalized === 'benih/bibit') return 'benih';
+      if (normalized === 'alat-alat pertanian') return 'alat pertanian';
+      return normalized;
     }
     try {
       var params = new URLSearchParams(location.search);
@@ -437,14 +440,25 @@
     }
 
     function categories() {
-      var cats = [];
+      var preferred = ['Alat Pertanian', 'Benih', 'Hasil Tani', 'Pestisida', 'Pupuk'];
+      var cats = preferred.slice();
       activeProducts().forEach(function (p) {
         var name = String(p.category || 'Lainnya').trim() || 'Lainnya';
         if (!cats.some(function (existing) { return normalizeCategory(existing) === normalizeCategory(name); })) cats.push(name);
       });
-      return ['Semua'].concat(cats.sort(function (a, b) { return a.localeCompare(b, 'id'); }));
+      cats = cats.filter(function (name) { return normalizeCategory(name) !== 'semua'; });
+      cats.sort(function (a, b) {
+        var ai = preferred.findIndex(function (item) { return normalizeCategory(item) === normalizeCategory(a); });
+        var bi = preferred.findIndex(function (item) { return normalizeCategory(item) === normalizeCategory(b); });
+        if (ai !== -1 || bi !== -1) {
+          if (ai === -1) return 1;
+          if (bi === -1) return -1;
+          return ai - bi;
+        }
+        return a.localeCompare(b, 'id');
+      });
+      return ['Semua'].concat(cats);
     }
-
     function renderCategories() {
       var cats = categories();
       var chips = el(cfg.categoryChips || 'categoryChips');
