@@ -1010,67 +1010,25 @@ posChannel.postMessage({
          * 1. INITIAL MOCK DATA (PRODUK PERTANIAN)
          * Menyimpan data master produk, harga, foto, stok gudang, serta kapasitas & display rak.
          */
-        let products = [
-            {
-                id: 'PRD-1001',
-                sku: 'BNH-PADI-32',
-                name: 'Benih Padi Unggul Inpari 32 (5kg)',
-                price: 75000,
-                image: 'https://placehold.co/400x300/278b4d/ffffff?text=Benih+Padi+Inpari+32',
-                warehouseStock: 85,
-                shelfMax: 20,
-                shelfMin: 5,
-                shelfCurrent: 14,
-                rackCategory: '',
-                rackMinStock: 0,
-                updatedAt: new Date().toISOString()
-            },
-            {
-                id: 'PRD-1002',
-                sku: 'PPK-NPK-16',
-                name: 'Pupuk NPK Mutiara 16-16-16 (1kg)',
-                price: 22000,
-                image: 'https://placehold.co/400x300/38ab63/ffffff?text=Pupuk+NPK+Mutiara',
-                warehouseStock: 140,
-                shelfMax: 25,
-                shelfMin: 6,
-                shelfCurrent: 5, // Sudah menyentuh batas minimal untuk demonstrasi alert
-                rackCategory: '',
-                rackMinStock: 0,
-                updatedAt: new Date().toISOString()
-            },
-            {
-                id: 'PRD-1003',
-                sku: 'PST-ORG-500',
-                name: 'Pestisida Nabati Neem Oil 500ml',
-                price: 48000,
-                image: 'https://placehold.co/400x300/1e5835/ffffff?text=Pestisida+Nabati',
-                warehouseStock: 42,
-                shelfMax: 15,
-                shelfMin: 4,
-                shelfCurrent: 11,
-                rackCategory: '',
-                rackMinStock: 0,
-                updatedAt: new Date().toISOString()
-            },
-            {
-                id: 'PRD-1004',
-                sku: 'ALT-SPRY-16L',
-                name: 'Tangki Sprayer Elektrik Pertanian 16L',
-                price: 465000,
-                image: 'https://placehold.co/400x300/216e3f/ffffff?text=Sprayer+Elektrik+16L',
-                warehouseStock: 12,
-                shelfMax: 6,
-                shelfMin: 2,
-                shelfCurrent: 2, // Sudah menyentuh batas minimal
-                rackCategory: '',
-                rackMinStock: 0,
-                updatedAt: new Date().toISOString()
-            }
-        ];
+        // Fallback awal sebelum katalog server termuat: turunan SEED_PRODUCTS (100 item, 20 per kategori)
+        // dari /page/shop/store.js agar gudang tidak memelihara daftar produk duplikat.
+        let products = (window.AgriShop ? AgriShop.SEED_PRODUCTS : []).map((p, i) => ({
+            id: p.id,
+            sku: p.sku,
+            name: p.name,
+            price: p.price,
+            image: p.image,
+            warehouseStock: Math.max(4, Math.round((p.stock || 20) * 1.6)),
+            shelfMax: 20,
+            shelfMin: 5,
+            shelfCurrent: 3 + ((i * 7) % 16),
+            rackCategory: '',
+            rackMinStock: 0,
+            updatedAt: new Date().toISOString()
+        }));
 
         // Penyimpanan utama produk di perangkat (agar hasil tambah/ubah/hapus tetap tersimpan)
-        const PRODUCTS_STORAGE_KEY = 'agristock_products_v1';
+        const PRODUCTS_STORAGE_KEY = 'agristock_products_v2';
 
         function weatherBaseMin(p) {
             const v = Number(p?.baseMinStock ?? p?.base_min_stock ?? p?.shelfMin);

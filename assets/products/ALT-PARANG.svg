@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450" role="img" aria-label="Parang Baja Punggung Tebal">
+  <rect width="600" height="450" fill="#e2f6d5"/>
+  <rect width="600" height="64" fill="#163300"/>
+  <text x="28" y="42" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#ffffff">ALAT PERTANIAN</text>
+  <text x="572" y="42" font-family="Inter, Arial, sans-serif" font-size="18" fill="#9fe870" text-anchor="end">TOKO MERTANI</text>
+  <g fill="#454745"><rect x="288" y="150" width="24" height="34" rx="6" transform="rotate(0 300 245)"/><rect x="288" y="150" width="24" height="34" rx="6" transform="rotate(45 300 245)"/><rect x="288" y="150" width="24" height="34" rx="6" transform="rotate(90 300 245)"/><rect x="288" y="150" width="24" height="34" rx="6" transform="rotate(135 300 245)"/><rect x="288" y="150" width="24" height="34" rx="6" transform="rotate(180 300 245)"/><rect x="288" y="150" width="24" height="34" rx="6" transform="rotate(225 300 245)"/><rect x="288" y="150" width="24" height="34" rx="6" transform="rotate(270 300 245)"/><rect x="288" y="150" width="24" height="34" rx="6" transform="rotate(315 300 245)"/><circle cx="300" cy="245" r="58"/><circle cx="300" cy="245" r="26" fill="#e2f6d5"/></g>
+  <text x="300" y="392" font-family="Inter, Arial, sans-serif" font-size="27" font-weight="700" fill="#163300" text-anchor="middle">Parang Baja Punggung Tebal</text>
+  <text x="300" y="424" font-family="Inter, Arial, sans-serif" font-size="19" fill="#6a6c6a" text-anchor="middle">ALT-PARANG · unit</text>
+</svg>

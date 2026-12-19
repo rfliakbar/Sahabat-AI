@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="450" viewBox="0 0 600 450" role="img" aria-label="Tomat Segar (10kg)">
+  <rect width="600" height="450" fill="#e2f6d5"/>
+  <rect width="600" height="64" fill="#163300"/>
+  <text x="28" y="42" font-family="Inter, Arial, sans-serif" font-size="24" font-weight="700" fill="#ffffff">HASIL TANI</text>
+  <text x="572" y="42" font-family="Inter, Arial, sans-serif" font-size="18" fill="#9fe870" text-anchor="end">TOKO MERTANI</text>
+  <path d="M300 348 V170" stroke="#054d28" stroke-width="12" stroke-linecap="round" fill="none"/><ellipse cx="272" cy="190" rx="34" ry="15" fill="#054d28" transform="rotate(-38 272 190)"/><ellipse cx="328" cy="190" rx="34" ry="15" fill="#2e7d32" transform="rotate(38 328 190)"/><ellipse cx="272" cy="226" rx="34" ry="15" fill="#054d28" transform="rotate(-38 272 226)"/><ellipse cx="328" cy="226" rx="34" ry="15" fill="#2e7d32" transform="rotate(38 328 226)"/><ellipse cx="272" cy="262" rx="34" ry="15" fill="#054d28" transform="rotate(-38 272 262)"/><ellipse cx="328" cy="262" rx="34" ry="15" fill="#2e7d32" transform="rotate(38 328 262)"/><ellipse cx="272" cy="298" rx="34" ry="15" fill="#054d28" transform="rotate(-38 272 298)"/><ellipse cx="328" cy="298" rx="34" ry="15" fill="#2e7d32" transform="rotate(38 328 298)"/>
+  <text x="300" y="392" font-family="Inter, Arial, sans-serif" font-size="27" font-weight="700" fill="#163300" text-anchor="middle">Tomat Segar (10kg)</text>
+  <text x="300" y="424" font-family="Inter, Arial, sans-serif" font-size="19" fill="#6a6c6a" text-anchor="middle">HSL-TOMAT-10 · karung</text>
+</svg>

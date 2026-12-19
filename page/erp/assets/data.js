@@ -8,7 +8,7 @@
   'use strict';
 
   const STORAGE_KEY = 'agripos_erp_v1';
-  const SCHEMA_VERSION = 3;
+  const SCHEMA_VERSION = 4;
   const CHANNEL_NAME = 'agristock_pos_sync';
 
   /* ------------------------------------------------------------------ */
@@ -86,21 +86,108 @@
   }
 
   const PRODUCTS = [
-    { id: 'PRD-1001', sku: 'BNH-PADI-32', name: 'Benih Padi Unggul Inpari 32 (5kg)', category: 'Benih', price: 75000, cost: 54000, unit: 'karung', image: 'https://placehold.co/400x300/278b4d/ffffff?text=Benih+Padi', shelfMax: 20, shelfMin: 5 },
-    { id: 'PRD-1002', sku: 'PPK-NPK-16', name: 'Pupuk NPK Mutiara 16-16-16 (1kg)', category: 'Pupuk', price: 22000, cost: 15500, unit: 'karung', image: 'https://placehold.co/400x300/38ab63/ffffff?text=Pupuk+NPK', shelfMax: 25, shelfMin: 6 },
-    { id: 'PRD-1003', sku: 'PST-ORG-500', name: 'Pestisida Nabati Neem Oil 500ml', category: 'Pestisida', price: 48000, cost: 31000, unit: 'botol', image: 'https://placehold.co/400x300/1e5835/ffffff?text=Pestisida+Nabati', shelfMax: 15, shelfMin: 4 },
-    { id: 'PRD-1004', sku: 'ALT-SPRY-16L', name: 'Tangki Sprayer Elektrik Pertanian 16L', category: 'Alat Pertanian', price: 465000, cost: 340000, unit: 'unit', image: 'https://placehold.co/400x300/216e3f/ffffff?text=Sprayer+16L', shelfMax: 6, shelfMin: 2 },
-    { id: 'PRD-1005', sku: 'PPK-UREA-50', name: 'Pupuk Urea Premium (50kg)', category: 'Pupuk', price: 185000, cost: 142000, unit: 'karung', image: 'https://placehold.co/400x300/5fc684/ffffff?text=Urea+50kg', shelfMax: 12, shelfMin: 3 },
-    { id: 'PRD-1006', sku: 'BNH-JAGUNG-1', name: 'Benih Jagung Hibrida Bisi-18 (1kg)', category: 'Benih', price: 62000, cost: 44000, unit: 'pak', image: 'https://placehold.co/400x300/96deaf/0d2718?text=Jagung+Bisi-18', shelfMax: 18, shelfMin: 4 },
-    { id: 'PRD-1007', sku: 'PST-GLIF-1L', name: 'Herbisida Glifosat 480 SL (1L)', category: 'Pestisida', price: 58000, cost: 39000, unit: 'botol', image: 'https://placehold.co/400x300/278b4d/ffffff?text=Glifosat', shelfMax: 20, shelfMin: 5 },
-    { id: 'PRD-1008', sku: 'ALT-CANGKUL', name: 'Cangkul Baja Handle Kayu', category: 'Alat Pertanian', price: 95000, cost: 61000, unit: 'unit', image: 'https://placehold.co/400x300/1a482d/ffffff?text=Cangkul+Baja', shelfMax: 10, shelfMin: 3 },
-    { id: 'PRD-1009', sku: 'ALT-SELANG-50', name: 'Selang Irigasi PE 1 inch (50m)', category: 'Alat Pertanian', price: 210000, cost: 155000, unit: 'roll', image: 'https://placehold.co/400x300/38ab63/ffffff?text=Selang+Irigasi', shelfMax: 8, shelfMin: 2 },
-    { id: 'PRD-1010', sku: 'HSL-BERAS-25', name: 'Beras Premium Hasil Tani (25kg)', category: 'Hasil Tani', price: 320000, cost: 265000, unit: 'karung', image: 'https://placehold.co/400x300/f3efe6/5c4d3c?text=Beras+Premium', shelfMax: 15, shelfMin: 4 },
-    { id: 'PRD-1011', sku: 'PPK-KMPK-25', name: 'Pupuk KCL / MOP (25kg)', category: 'Pupuk', price: 145000, cost: 108000, unit: 'karung', image: 'https://placehold.co/400x300/216e3f/ffffff?text=Pupuk+KCL', shelfMax: 12, shelfMin: 3 },
-    { id: 'PRD-1012', sku: 'PST-INSEK-250', name: 'Insektisida Cair 250ml', category: 'Pestisida', price: 39000, cost: 25000, unit: 'botol', image: 'https://placehold.co/400x300/5fc684/0d2718?text=Insektisida', shelfMax: 18, shelfMin: 5 },
-    { id: 'PRD-1013', sku: 'HSL-JAGUNG-50', name: 'Jagung Pipil Kering (50kg)', category: 'Hasil Tani', price: 385000, cost: 315000, unit: 'karung', image: 'https://placehold.co/400x300/f3efe6/5c4d3c?text=Jagung+Pipil', shelfMax: 10, shelfMin: 3 },
-    { id: 'PRD-1014', sku: 'ALT-GEMBOR', name: 'Gembor Semprot 5L', category: 'Alat Pertanian', price: 68000, cost: 43000, unit: 'unit', image: 'https://placehold.co/400x300/1e5835/ffffff?text=Gembor+5L', shelfMax: 12, shelfMin: 4 }
-  ];
+    /* DUMMY-CATALOG:START digenerate scripts/generate-dummy-catalog.mjs, 100 produk (20 per kategori) */
+      { id: 'PRD-1001', sku: 'BNH-PADI-32', name: 'Benih Padi Unggul Inpari 32 (5kg)', category: 'Benih', price: 75000, cost: 54000, unit: 'karung', image: '/assets/products/BNH-PADI-32.svg', shelfMax: 14, shelfMin: 4 },
+      { id: 'PRD-1002', sku: 'PPK-NPK-16', name: 'Pupuk NPK Mutiara 16-16-16 (1kg)', category: 'Pupuk', price: 22000, cost: 15800, unit: 'karung', image: '/assets/products/PPK-NPK-16.svg', shelfMax: 23, shelfMin: 6 },
+      { id: 'PRD-1003', sku: 'PST-ORG-500', name: 'Pestisida Nabati Neem Oil 500ml', category: 'Pestisida', price: 48000, cost: 34600, unit: 'botol', image: '/assets/products/PST-ORG-500.svg', shelfMax: 24, shelfMin: 6 },
+      { id: 'PRD-1004', sku: 'ALT-SPRY-16L', name: 'Tangki Sprayer Elektrik Pertanian 16L', category: 'Alat Pertanian', price: 465000, cost: 334800, unit: 'unit', image: '/assets/products/ALT-SPRY-16L.svg', shelfMax: 10, shelfMin: 3 },
+      { id: 'PRD-1005', sku: 'PPK-UREA-50', name: 'Pupuk Urea Premium (50kg)', category: 'Pupuk', price: 185000, cost: 133200, unit: 'karung', image: '/assets/products/PPK-UREA-50.svg', shelfMax: 17, shelfMin: 4 },
+      { id: 'PRD-1006', sku: 'BNH-JAGUNG-1', name: 'Benih Jagung Hibrida Bisi-18 (1kg)', category: 'Benih', price: 62000, cost: 44600, unit: 'pak', image: '/assets/products/BNH-JAGUNG-1.svg', shelfMax: 17, shelfMin: 4 },
+      { id: 'PRD-1007', sku: 'PST-GLIF-1L', name: 'Herbisida Glifosat 480 SL (1L)', category: 'Pestisida', price: 58000, cost: 41800, unit: 'botol', image: '/assets/products/PST-GLIF-1L.svg', shelfMax: 28, shelfMin: 7 },
+      { id: 'PRD-1008', sku: 'ALT-CANGKUL', name: 'Cangkul Baja Handle Kayu', category: 'Alat Pertanian', price: 95000, cost: 68400, unit: 'unit', image: '/assets/products/ALT-CANGKUL.svg', shelfMax: 13, shelfMin: 3 },
+      { id: 'PRD-1009', sku: 'ALT-SELANG-50', name: 'Selang Irigasi PE 1 inch (50m)', category: 'Alat Pertanian', price: 210000, cost: 151200, unit: 'roll', image: '/assets/products/ALT-SELANG-50.svg', shelfMax: 10, shelfMin: 3 },
+      { id: 'PRD-1010', sku: 'HSL-BERAS-25', name: 'Beras Premium Hasil Tani (25kg)', category: 'Hasil Tani', price: 320000, cost: 230400, unit: 'karung', image: '/assets/products/HSL-BERAS-25.svg', shelfMax: 12, shelfMin: 3 },
+      { id: 'PRD-1011', sku: 'PPK-KMPK-25', name: 'Pupuk KCL / MOP (25kg)', category: 'Pupuk', price: 145000, cost: 104400, unit: 'karung', image: '/assets/products/PPK-KMPK-25.svg', shelfMax: 16, shelfMin: 4 },
+      { id: 'PRD-1012', sku: 'PST-INSEK-250', name: 'Insektisida Cair 250ml', category: 'Pestisida', price: 39000, cost: 28100, unit: 'botol', image: '/assets/products/PST-INSEK-250.svg', shelfMax: 29, shelfMin: 7 },
+      { id: 'PRD-1013', sku: 'HSL-JAGUNG-50', name: 'Jagung Pipil Kering (50kg)', category: 'Hasil Tani', price: 385000, cost: 277200, unit: 'karung', image: '/assets/products/HSL-JAGUNG-50.svg', shelfMax: 24, shelfMin: 6 },
+      { id: 'PRD-1014', sku: 'ALT-GEMBOR', name: 'Gembor Semprot 5L', category: 'Alat Pertanian', price: 68000, cost: 49000, unit: 'unit', image: '/assets/products/ALT-GEMBOR.svg', shelfMax: 10, shelfMin: 3 },
+      { id: 'PRD-1015', sku: 'BNH-PADI-CIH', name: 'Benih Padi Ciherang (5kg)', category: 'Benih', price: 72000, cost: 51800, unit: 'karung', image: '/assets/products/BNH-PADI-CIH.svg', shelfMax: 19, shelfMin: 5 },
+      { id: 'PRD-1016', sku: 'BNH-PADI-MIK', name: 'Benih Padi Mikongga (5kg)', category: 'Benih', price: 69000, cost: 49700, unit: 'karung', image: '/assets/products/BNH-PADI-MIK.svg', shelfMax: 25, shelfMin: 6 },
+      { id: 'PRD-1017', sku: 'BNH-JGB-P36', name: 'Benih Jagung Hibrida Pioneer P36 (1kg)', category: 'Benih', price: 185000, cost: 133200, unit: 'pak', image: '/assets/products/BNH-JGB-P36.svg', shelfMax: 21, shelfMin: 5 },
+      { id: 'PRD-1018', sku: 'BNH-JGM-ASIA', name: 'Benih Jagung Manis Asia (1kg)', category: 'Benih', price: 54000, cost: 38900, unit: 'pak', image: '/assets/products/BNH-JGM-ASIA.svg', shelfMax: 15, shelfMin: 4 },
+      { id: 'PRD-1019', sku: 'BNH-CABAI-100', name: 'Benih Cabai Rawit Unggulan (100g)', category: 'Benih', price: 48000, cost: 34600, unit: 'pak', image: '/assets/products/BNH-CABAI-100.svg', shelfMax: 27, shelfMin: 7 },
+      { id: 'PRD-1020', sku: 'BNH-CABM-100', name: 'Benih Cabai Merah Besar (100g)', category: 'Benih', price: 65000, cost: 46800, unit: 'pak', image: '/assets/products/BNH-CABM-100.svg', shelfMax: 30, shelfMin: 8 },
+      { id: 'PRD-1021', sku: 'BNH-TOMAT-50', name: 'Benih Tomat Servo F1 (50g)', category: 'Benih', price: 39000, cost: 28100, unit: 'pak', image: '/assets/products/BNH-TOMAT-50.svg', shelfMax: 25, shelfMin: 6 },
+      { id: 'PRD-1022', sku: 'BNH-TERONG-50', name: 'Benih Terong Ungu (50g)', category: 'Benih', price: 28000, cost: 20200, unit: 'pak', image: '/assets/products/BNH-TERONG-50.svg', shelfMax: 19, shelfMin: 5 },
+      { id: 'PRD-1023', sku: 'BNH-MENTIM-100', name: 'Benih Mentimun Hercules (100g)', category: 'Benih', price: 34000, cost: 24500, unit: 'pak', image: '/assets/products/BNH-MENTIM-100.svg', shelfMax: 17, shelfMin: 4 },
+      { id: 'PRD-1024', sku: 'BNH-KCPJ-250', name: 'Benih Kacang Panjang (250g)', category: 'Benih', price: 31000, cost: 22300, unit: 'pak', image: '/assets/products/BNH-KCPJ-250.svg', shelfMax: 25, shelfMin: 6 },
+      { id: 'PRD-1025', sku: 'BNH-BAYAM-100', name: 'Benih Bayam Hijau (100g)', category: 'Benih', price: 18000, cost: 13000, unit: 'pak', image: '/assets/products/BNH-BAYAM-100.svg', shelfMax: 16, shelfMin: 4 },
+      { id: 'PRD-1026', sku: 'BNH-KANGK-250', name: 'Benih Kangkung Bangkok (250g)', category: 'Benih', price: 22000, cost: 15800, unit: 'pak', image: '/assets/products/BNH-KANGK-250.svg', shelfMax: 20, shelfMin: 5 },
+      { id: 'PRD-1027', sku: 'BNH-SAWI-100', name: 'Benih Sawi Hijau (100g)', category: 'Benih', price: 20000, cost: 14400, unit: 'pak', image: '/assets/products/BNH-SAWI-100.svg', shelfMax: 26, shelfMin: 7 },
+      { id: 'PRD-1028', sku: 'BNH-SEMANG-100', name: 'Benih Semangka Inul (100g)', category: 'Benih', price: 88000, cost: 63400, unit: 'pak', image: '/assets/products/BNH-SEMANG-100.svg', shelfMax: 26, shelfMin: 7 },
+      { id: 'PRD-1029', sku: 'BNH-MELON-50', name: 'Benih Melon Golden (50g)', category: 'Benih', price: 56000, cost: 40300, unit: 'pak', image: '/assets/products/BNH-MELON-50.svg', shelfMax: 20, shelfMin: 5 },
+      { id: 'PRD-1030', sku: 'BNH-KDEL-1', name: 'Benih Kedelai Anjasmoro (1kg)', category: 'Benih', price: 45000, cost: 32400, unit: 'kg', image: '/assets/products/BNH-KDEL-1.svg', shelfMax: 23, shelfMin: 6 },
+      { id: 'PRD-1031', sku: 'BNH-KCTG-1', name: 'Benih Kacang Tanah (1kg)', category: 'Benih', price: 52000, cost: 37400, unit: 'kg', image: '/assets/products/BNH-KCTG-1.svg', shelfMax: 16, shelfMin: 4 },
+      { id: 'PRD-1032', sku: 'BNH-BWM-1', name: 'Benih Bawang Merah (1kg)', category: 'Benih', price: 78000, cost: 56200, unit: 'kg', image: '/assets/products/BNH-BWM-1.svg', shelfMax: 18, shelfMin: 5 },
+      { id: 'PRD-1033', sku: 'PPK-UREA-NS50', name: 'Pupuk Urea Non Subsidi (50kg)', category: 'Pupuk', price: 210000, cost: 151200, unit: 'karung', image: '/assets/products/PPK-UREA-NS50.svg', shelfMax: 14, shelfMin: 4 },
+      { id: 'PRD-1034', sku: 'PPK-ZA-50', name: 'Pupuk ZA Amonium Sulfat (50kg)', category: 'Pupuk', price: 165000, cost: 118800, unit: 'karung', image: '/assets/products/PPK-ZA-50.svg', shelfMax: 22, shelfMin: 6 },
+      { id: 'PRD-1035', sku: 'PPK-SP36-50', name: 'Pupuk TSP SP36 (50kg)', category: 'Pupuk', price: 195000, cost: 140400, unit: 'karung', image: '/assets/products/PPK-SP36-50.svg', shelfMax: 24, shelfMin: 6 },
+      { id: 'PRD-1036', sku: 'PPK-KOMP-10', name: 'Pupuk Kompos Organik (10kg)', category: 'Pupuk', price: 38000, cost: 27400, unit: 'karung', image: '/assets/products/PPK-KOMP-10.svg', shelfMax: 16, shelfMin: 4 },
+      { id: 'PRD-1037', sku: 'PPK-KK-20', name: 'Pupuk Kandang Kambing Fermentasi (20kg)', category: 'Pupuk', price: 45000, cost: 32400, unit: 'karung', image: '/assets/products/PPK-KK-20.svg', shelfMax: 24, shelfMin: 6 },
+      { id: 'PRD-1038', sku: 'PPK-PHONSKA-25', name: 'Pupuk NPK Phonska (25kg)', category: 'Pupuk', price: 135000, cost: 97200, unit: 'karung', image: '/assets/products/PPK-PHONSKA-25.svg', shelfMax: 22, shelfMin: 6 },
+      { id: 'PRD-1039', sku: 'PPK-GROW-1', name: 'Pupuk NPK Grower (1kg)', category: 'Pupuk', price: 26000, cost: 18700, unit: 'pak', image: '/assets/products/PPK-GROW-1.svg', shelfMax: 14, shelfMin: 4 },
+      { id: 'PRD-1040', sku: 'PPK-GOND-100', name: 'Pupuk Daun Gondasil D (100g)', category: 'Pupuk', price: 15000, cost: 10800, unit: 'pak', image: '/assets/products/PPK-GOND-100.svg', shelfMax: 23, shelfMin: 6 },
+      { id: 'PRD-1041', sku: 'PPK-GAND-B100', name: 'Pupuk Gandasil B Buah (100g)', category: 'Pupuk', price: 17000, cost: 12200, unit: 'pak', image: '/assets/products/PPK-GAND-B100.svg', shelfMax: 24, shelfMin: 6 },
+      { id: 'PRD-1042', sku: 'PPK-MKP-1', name: 'Pupuk MKP Pak Tani (1kg)', category: 'Pupuk', price: 58000, cost: 41800, unit: 'pak', image: '/assets/products/PPK-MKP-1.svg', shelfMax: 16, shelfMin: 4 },
+      { id: 'PRD-1043', sku: 'PPK-DOLOM-25', name: 'Pupuk Kalsium Dolomit (25kg)', category: 'Pupuk', price: 68000, cost: 49000, unit: 'karung', image: '/assets/products/PPK-DOLOM-25.svg', shelfMax: 15, shelfMin: 4 },
+      { id: 'PRD-1044', sku: 'PPK-KIES-1', name: 'Pupuk Kieserit Magnesium (1kg)', category: 'Pupuk', price: 32000, cost: 23000, unit: 'pak', image: '/assets/products/PPK-KIES-1.svg', shelfMax: 20, shelfMin: 5 },
+      { id: 'PRD-1045', sku: 'PPK-MICRO-500', name: 'Pupuk Mikronutrien Multimicro (500g)', category: 'Pupuk', price: 42000, cost: 30200, unit: 'botol', image: '/assets/products/PPK-MICRO-500.svg', shelfMax: 19, shelfMin: 5 },
+      { id: 'PRD-1046', sku: 'PPK-POC-1', name: 'Pupuk Cair Organik POC (1L)', category: 'Pupuk', price: 28000, cost: 20200, unit: 'botol', image: '/assets/products/PPK-POC-1.svg', shelfMax: 19, shelfMin: 5 },
+      { id: 'PRD-1047', sku: 'PPK-HUMUS-10', name: 'Pupuk Humus Tanah (10kg)', category: 'Pupuk', price: 35000, cost: 25200, unit: 'karung', image: '/assets/products/PPK-HUMUS-10.svg', shelfMax: 22, shelfMin: 6 },
+      { id: 'PRD-1048', sku: 'PPK-BIO-500', name: 'Pupuk BioBoost Hayati (500ml)', category: 'Pupuk', price: 46000, cost: 33100, unit: 'botol', image: '/assets/products/PPK-BIO-500.svg', shelfMax: 25, shelfMin: 6 },
+      { id: 'PRD-1049', sku: 'PPK-NPK15-1', name: 'Pupuk NPK 15-15-15 Cap Pak Tani (1kg)', category: 'Pupuk', price: 24000, cost: 17300, unit: 'pak', image: '/assets/products/PPK-NPK15-1.svg', shelfMax: 20, shelfMin: 5 },
+      { id: 'PRD-1050', sku: 'PST-IMID-250', name: 'Insektisida Imidakloprid 250ml', category: 'Pestisida', price: 52000, cost: 37400, unit: 'botol', image: '/assets/products/PST-IMID-250.svg', shelfMax: 21, shelfMin: 5 },
+      { id: 'PRD-1051', sku: 'PST-MANK-500', name: 'Fungisida Mankozeb 80 WP (500g)', category: 'Pestisida', price: 64000, cost: 46100, unit: 'pak', image: '/assets/products/PST-MANK-500.svg', shelfMax: 24, shelfMin: 6 },
+      { id: 'PRD-1052', sku: 'PST-TEMB-250', name: 'Fungisida Tembaga Hidroksida (250g)', category: 'Pestisida', price: 44000, cost: 31700, unit: 'pak', image: '/assets/products/PST-TEMB-250.svg', shelfMax: 29, shelfMin: 7 },
+      { id: 'PRD-1053', sku: 'PST-ABAM-100', name: 'Akarisida Abamektin (100ml)', category: 'Pestisida', price: 38000, cost: 27400, unit: 'botol', image: '/assets/products/PST-ABAM-100.svg', shelfMax: 15, shelfMin: 4 },
+      { id: 'PRD-1054', sku: 'PST-PARA-1', name: 'Herbisida Paraquat 276 SL (1L)', category: 'Pestisida', price: 72000, cost: 51800, unit: 'botol', image: '/assets/products/PST-PARA-1.svg', shelfMax: 17, shelfMin: 4 },
+      { id: 'PRD-1055', sku: 'PST-ATRA-500', name: 'Herbisida Pra Tumbuh Atrazin (500ml)', category: 'Pestisida', price: 54000, cost: 38900, unit: 'botol', image: '/assets/products/PST-ATRA-500.svg', shelfMax: 25, shelfMin: 6 },
+      { id: 'PRD-1056', sku: 'PST-TIKUS-100', name: 'Rodentisida Umpan Tikus (100g)', category: 'Pestisida', price: 18000, cost: 13000, unit: 'pak', image: '/assets/products/PST-TIKUS-100.svg', shelfMax: 16, shelfMin: 4 },
+      { id: 'PRD-1057', sku: 'PST-KEONG-250', name: 'Moluskisida Keong Mas (250g)', category: 'Pestisida', price: 16000, cost: 11500, unit: 'pak', image: '/assets/products/PST-KEONG-250.svg', shelfMax: 24, shelfMin: 6 },
+      { id: 'PRD-1058', sku: 'PST-GIB-10', name: 'Zat Pengatur Tumbuh Giberelin (10ml)', category: 'Pestisida', price: 22000, cost: 15800, unit: 'botol', image: '/assets/products/PST-GIB-10.svg', shelfMax: 18, shelfMin: 5 },
+      { id: 'PRD-1059', sku: 'PST-SERAI-500', name: 'Pestisida Nabati Serai Wangi (500ml)', category: 'Pestisida', price: 35000, cost: 25200, unit: 'botol', image: '/assets/products/PST-SERAI-500.svg', shelfMax: 22, shelfMin: 6 },
+      { id: 'PRD-1060', sku: 'PST-LEM-10', name: 'Lembar Perekat Kuning Perangkap Lalat (10 lembar)', category: 'Pestisida', price: 15000, cost: 10800, unit: 'pak', image: '/assets/products/PST-LEM-10.svg', shelfMax: 29, shelfMin: 7 },
+      { id: 'PRD-1061', sku: 'PST-METIL-100', name: 'Perangkap Lalat Buah Metil Eugenol (100ml)', category: 'Pestisida', price: 26000, cost: 18700, unit: 'botol', image: '/assets/products/PST-METIL-100.svg', shelfMax: 18, shelfMin: 5 },
+      { id: 'PRD-1062', sku: 'PST-BEL-500', name: 'Fungisida Belerang WP (500g)', category: 'Pestisida', price: 30000, cost: 21600, unit: 'pak', image: '/assets/products/PST-BEL-500.svg', shelfMax: 28, shelfMin: 7 },
+      { id: 'PRD-1063', sku: 'PST-BAKT-100', name: 'Bakterisida Antibiotik Tanaman (100g)', category: 'Pestisida', price: 34000, cost: 24500, unit: 'pak', image: '/assets/products/PST-BAKT-100.svg', shelfMax: 22, shelfMin: 6 },
+      { id: 'PRD-1064', sku: 'PST-GRAN-1', name: 'Insektisida Granul Sistemik (1kg)', category: 'Pestisida', price: 42000, cost: 30200, unit: 'pak', image: '/assets/products/PST-GRAN-1.svg', shelfMax: 21, shelfMin: 5 },
+      { id: 'PRD-1065', sku: 'PST-ATSIRI-250', name: 'Minyak Atsiri Pengusir Hama (250ml)', category: 'Pestisida', price: 31000, cost: 22300, unit: 'botol', image: '/assets/products/PST-ATSIRI-250.svg', shelfMax: 23, shelfMin: 6 },
+      { id: 'PRD-1066', sku: 'PST-KAPUR-1', name: 'Kapur Belerang Pembasmi Jamur (1L)', category: 'Pestisida', price: 29000, cost: 20900, unit: 'botol', image: '/assets/products/PST-KAPUR-1.svg', shelfMax: 24, shelfMin: 6 },
+      { id: 'PRD-1067', sku: 'ALT-SPRY-14M', name: 'Sprayer Manual Tekan 14L', category: 'Alat Pertanian', price: 145000, cost: 104400, unit: 'unit', image: '/assets/products/ALT-SPRY-14M.svg', shelfMax: 7, shelfMin: 2 },
+      { id: 'PRD-1068', sku: 'ALT-NOZ-SET', name: 'Nozzle Sprayer Kuningan Set', category: 'Alat Pertanian', price: 38000, cost: 27400, unit: 'set', image: '/assets/products/ALT-NOZ-SET.svg', shelfMax: 8, shelfMin: 2 },
+      { id: 'PRD-1069', sku: 'ALT-SELSPR-50', name: 'Selang Sprayer Pertanian 50m', category: 'Alat Pertanian', price: 165000, cost: 118800, unit: 'roll', image: '/assets/products/ALT-SELSPR-50.svg', shelfMax: 12, shelfMin: 3 },
+      { id: 'PRD-1070', sku: 'ALT-POMPA-1', name: 'Mesin Pompa Air Irigasi 1 PK', category: 'Alat Pertanian', price: 1250000, cost: 900000, unit: 'unit', image: '/assets/products/ALT-POMPA-1.svg', shelfMax: 9, shelfMin: 2 },
+      { id: 'PRD-1071', sku: 'ALT-POMPCL-1', name: 'Pompa Air Celup Listrik', category: 'Alat Pertanian', price: 685000, cost: 493200, unit: 'unit', image: '/assets/products/ALT-POMPCL-1.svg', shelfMax: 13, shelfMin: 3 },
+      { id: 'PRD-1072', sku: 'ALT-PARANG', name: 'Parang Baja Punggung Tebal', category: 'Alat Pertanian', price: 88000, cost: 63400, unit: 'unit', image: '/assets/products/ALT-PARANG.svg', shelfMax: 7, shelfMin: 2 },
+      { id: 'PRD-1073', sku: 'ALT-ARIT', name: 'Arit Rumput Baja', category: 'Alat Pertanian', price: 62000, cost: 44600, unit: 'unit', image: '/assets/products/ALT-ARIT.svg', shelfMax: 12, shelfMin: 3 },
+      { id: 'PRD-1074', sku: 'ALT-GARPU', name: 'Garpu Tanah Baja', category: 'Alat Pertanian', price: 74000, cost: 53300, unit: 'unit', image: '/assets/products/ALT-GARPU.svg', shelfMax: 12, shelfMin: 3 },
+      { id: 'PRD-1075', sku: 'ALT-SEKOP', name: 'Sekop Tanah Baja', category: 'Alat Pertanian', price: 79000, cost: 56900, unit: 'unit', image: '/assets/products/ALT-SEKOP.svg', shelfMax: 13, shelfMin: 3 },
+      { id: 'PRD-1076', sku: 'ALT-TIMBA', name: 'Timba Irigasi Plastik', category: 'Alat Pertanian', price: 25000, cost: 18000, unit: 'unit', image: '/assets/products/ALT-TIMBA.svg', shelfMax: 12, shelfMin: 3 },
+      { id: 'PRD-1077', sku: 'ALT-GEMB-10', name: 'Gembor Besi 10L', category: 'Alat Pertanian', price: 92000, cost: 66200, unit: 'unit', image: '/assets/products/ALT-GEMB-10.svg', shelfMax: 7, shelfMin: 2 },
+      { id: 'PRD-1078', sku: 'ALT-EMBER-20', name: 'Ember Plastik 20L', category: 'Alat Pertanian', price: 28000, cost: 20200, unit: 'unit', image: '/assets/products/ALT-EMBER-20.svg', shelfMax: 8, shelfMin: 2 },
+      { id: 'PRD-1079', sku: 'ALT-TERPAL-34', name: 'Terpal PE Ukuran 3x4m', category: 'Alat Pertanian', price: 115000, cost: 82800, unit: 'lembar', image: '/assets/products/ALT-TERPAL-34.svg', shelfMax: 11, shelfMin: 3 },
+      { id: 'PRD-1080', sku: 'ALT-JARING', name: 'Jaring Pengaman Tanaman 2x10m', category: 'Alat Pertanian', price: 95000, cost: 68400, unit: 'roll', image: '/assets/products/ALT-JARING.svg', shelfMax: 12, shelfMin: 3 },
+      { id: 'PRD-1081', sku: 'ALT-MULSA-80', name: 'Mulsa Plastik Hitam Perak 80cm', category: 'Alat Pertanian', price: 210000, cost: 151200, unit: 'roll', image: '/assets/products/ALT-MULSA-80.svg', shelfMax: 8, shelfMin: 2 },
+      { id: 'PRD-1082', sku: 'ALT-TALI-1', name: 'Tali Rafia Pertanian 1kg', category: 'Alat Pertanian', price: 24000, cost: 17300, unit: 'gulung', image: '/assets/products/ALT-TALI-1.svg', shelfMax: 6, shelfMin: 2 },
+      { id: 'PRD-1083', sku: 'HSL-BERAS-M25', name: 'Beras Medium Hasil Tani (25kg)', category: 'Hasil Tani', price: 275000, cost: 198000, unit: 'karung', image: '/assets/products/HSL-BERAS-M25.svg', shelfMax: 24, shelfMin: 6 },
+      { id: 'PRD-1084', sku: 'HSL-BERASMR-5', name: 'Beras Merah Organik (5kg)', category: 'Hasil Tani', price: 115000, cost: 82800, unit: 'pak', image: '/assets/products/HSL-BERASMR-5.svg', shelfMax: 22, shelfMin: 6 },
+      { id: 'PRD-1085', sku: 'HSL-GABAH-50', name: 'Gabah Kering Panen (50kg)', category: 'Hasil Tani', price: 295000, cost: 212400, unit: 'karung', image: '/assets/products/HSL-GABAH-50.svg', shelfMax: 21, shelfMin: 5 },
+      { id: 'PRD-1086', sku: 'HSL-JAGUNG-25', name: 'Jagung Pipil Premium (25kg)', category: 'Hasil Tani', price: 205000, cost: 147600, unit: 'karung', image: '/assets/products/HSL-JAGUNG-25.svg', shelfMax: 15, shelfMin: 4 },
+      { id: 'PRD-1087', sku: 'HSL-KDEL-25', name: 'Kedelai Kering (25kg)', category: 'Hasil Tani', price: 320000, cost: 230400, unit: 'karung', image: '/assets/products/HSL-KDEL-25.svg', shelfMax: 13, shelfMin: 3 },
+      { id: 'PRD-1088', sku: 'HSL-KCTG-25', name: 'Kacang Tanah Kering (25kg)', category: 'Hasil Tani', price: 410000, cost: 295200, unit: 'karung', image: '/assets/products/HSL-KCTG-25.svg', shelfMax: 17, shelfMin: 4 },
+      { id: 'PRD-1089', sku: 'HSL-GAPLEK-25', name: 'Singkong Kering Gaplek (25kg)', category: 'Hasil Tani', price: 145000, cost: 104400, unit: 'karung', image: '/assets/products/HSL-GAPLEK-25.svg', shelfMax: 19, shelfMin: 5 },
+      { id: 'PRD-1090', sku: 'HSL-UBI-10', name: 'Ubi Kayu Segar (10kg)', category: 'Hasil Tani', price: 65000, cost: 46800, unit: 'karung', image: '/assets/products/HSL-UBI-10.svg', shelfMax: 24, shelfMin: 6 },
+      { id: 'PRD-1091', sku: 'HSL-BWM-5', name: 'Bawang Merah Kupas (5kg)', category: 'Hasil Tani', price: 185000, cost: 133200, unit: 'karung', image: '/assets/products/HSL-BWM-5.svg', shelfMax: 16, shelfMin: 4 },
+      { id: 'PRD-1092', sku: 'HSL-BWP-5', name: 'Bawang Putih (5kg)', category: 'Hasil Tani', price: 235000, cost: 169200, unit: 'karung', image: '/assets/products/HSL-BWP-5.svg', shelfMax: 25, shelfMin: 6 },
+      { id: 'PRD-1093', sku: 'HSL-CABM-5', name: 'Cabai Merah Segar (5kg)', category: 'Hasil Tani', price: 165000, cost: 118800, unit: 'karung', image: '/assets/products/HSL-CABM-5.svg', shelfMax: 25, shelfMin: 6 },
+      { id: 'PRD-1094', sku: 'HSL-CABR-5', name: 'Cabai Rawit Segar (5kg)', category: 'Hasil Tani', price: 145000, cost: 104400, unit: 'karung', image: '/assets/products/HSL-CABR-5.svg', shelfMax: 24, shelfMin: 6 },
+      { id: 'PRD-1095', sku: 'HSL-TOMAT-10', name: 'Tomat Segar (10kg)', category: 'Hasil Tani', price: 85000, cost: 61200, unit: 'karung', image: '/assets/products/HSL-TOMAT-10.svg', shelfMax: 14, shelfMin: 4 },
+      { id: 'PRD-1096', sku: 'HSL-KENT-10', name: 'Kentang Granola (10kg)', category: 'Hasil Tani', price: 125000, cost: 90000, unit: 'karung', image: '/assets/products/HSL-KENT-10.svg', shelfMax: 12, shelfMin: 3 },
+      { id: 'PRD-1097', sku: 'HSL-WORT-10', name: 'Wortel Segar (10kg)', category: 'Hasil Tani', price: 95000, cost: 68400, unit: 'karung', image: '/assets/products/HSL-WORT-10.svg', shelfMax: 15, shelfMin: 4 },
+      { id: 'PRD-1098', sku: 'HSL-PISANG-1', name: 'Pisang Raja (1 sisir)', category: 'Hasil Tani', price: 28000, cost: 20200, unit: 'sisir', image: '/assets/products/HSL-PISANG-1.svg', shelfMax: 22, shelfMin: 6 },
+      { id: 'PRD-1099', sku: 'HSL-KELAPA-10', name: 'Kelapa Tua (10 butir)', category: 'Hasil Tani', price: 75000, cost: 54000, unit: 'karung', image: '/assets/products/HSL-KELAPA-10.svg', shelfMax: 18, shelfMin: 5 },
+      { id: 'PRD-1100', sku: 'HSL-TELUR-30', name: 'Telur Ayam Kampung (30 butir)', category: 'Hasil Tani', price: 95000, cost: 68400, unit: 'pak', image: '/assets/products/HSL-TELUR-30.svg', shelfMax: 25, shelfMin: 6 },
+  /* DUMMY-CATALOG:END */];
 
   const CASHIERS = ['Rina', 'Bagus', 'Sari'];
   const PAYMENTS = [
@@ -141,7 +228,7 @@
   function seed() {
     const rnd = mulberry32(20261117);
     const now = new Date();
-    const start = new Date(now.getFullYear(), now.getMonth() - 17, 1);
+    const start = new Date(now.getFullYear(), now.getMonth() - 11, 1);
 
     const products = PRODUCTS.map((p) => ({
       ...p,
@@ -153,6 +240,7 @@
     const purchases = [];
     const expenses = [];
     const stockMoves = [];
+    const soldSkus = new Set();
     let invoiceSeq = 1;
 
     const cursor = new Date(start);
@@ -175,8 +263,14 @@
           const items = [];
           for (let l = 0; l < lineCount; l++) {
             let p = products[Math.floor(rnd() * products.length)];
+            // Jaminan cakupan: produk yang belum pernah terjual diprioritaskan berkala.
+            if (l === 0 && invoiceSeq % 12 === 0) {
+              const unsold = products.find((x) => !soldSkus.has(x.sku));
+              if (unsold) p = unsold;
+            }
             if (chosen.has(p.sku)) continue;
             chosen.add(p.sku);
+            soldSkus.add(p.sku);
             const bulky = /Pupuk|Hasil Tani/.test(p.category);
             const qty = bulky ? 1 + Math.floor(rnd() * 6) : 1 + Math.floor(rnd() * 4);
             items.push({ sku: p.sku, name: p.name, category: p.category, qty, price: p.price, cost: p.cost });
@@ -189,7 +283,9 @@
           const after = subtotal - discount;
           const tax = Math.round(after * 0.11);
           const total = after + tax;
-          const pay = pickPayment(rnd);
+          const isOnline = rnd() < 0.3;
+          const onlinePayments = PAYMENTS.filter((x) => x.id !== 'cash');
+          const pay = isOnline ? onlinePayments[Math.floor(rnd() * onlinePayments.length)] : pickPayment(rnd);
           const hpp = items.reduce((s, i) => s + i.cost * i.qty, 0);
 
           sales.push({
@@ -198,8 +294,8 @@
             ts: ts.toISOString(),
             items, subtotal, discount, discountPct, tax, total, hpp,
             payment: pay.id, paymentLabel: pay.label, paymentFee: Math.round(total * pay.fee),
-            cashier: CASHIERS[Math.floor(rnd() * CASHIERS.length)],
-            channel: 'toko'
+            cashier: isOnline ? 'Online' : CASHIERS[Math.floor(rnd() * CASHIERS.length)],
+            channel: isOnline ? 'online' : 'offline'
           });
           invoiceSeq++;
         }

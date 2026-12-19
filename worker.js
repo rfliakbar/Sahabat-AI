@@ -266,21 +266,108 @@ function deviceFromUserAgent(header) {
  * (mis. sebelum halaman Gudang pernah menyimpan produk).
  */
 const SEED_CATALOG = [
-  { id: "PRD-1001", sku: "BNH-PADI-32", name: "Benih Padi Unggul Inpari 32 (5kg)", category: "Benih", price: 75000, unit: "karung", stock: 42, image: "https://placehold.co/600x450/278b4d/ffffff?text=Benih+Padi", active: true },
-  { id: "PRD-1002", sku: "PPK-NPK-16", name: "Pupuk NPK Mutiara 16-16-16 (1kg)", category: "Pupuk", price: 22000, unit: "karung", stock: 120, image: "https://placehold.co/600x450/38ab63/ffffff?text=Pupuk+NPK", active: true },
-  { id: "PRD-1003", sku: "PST-ORG-500", name: "Pestisida Nabati Neem Oil 500ml", category: "Pestisida", price: 48000, unit: "botol", stock: 35, image: "https://placehold.co/600x450/1e5835/ffffff?text=Pestisida+Nabati", active: true },
-  { id: "PRD-1004", sku: "ALT-SPRY-16L", name: "Tangki Sprayer Elektrik Pertanian 16L", category: "Alat Pertanian", price: 465000, unit: "unit", stock: 8, image: "https://placehold.co/600x450/216e3f/ffffff?text=Sprayer+16L", active: true },
-  { id: "PRD-1005", sku: "PPK-UREA-50", name: "Pupuk Urea Premium (50kg)", category: "Pupuk", price: 185000, unit: "karung", stock: 26, image: "https://placehold.co/600x450/5fc684/ffffff?text=Urea+50kg", active: true },
-  { id: "PRD-1006", sku: "BNH-JAGUNG-1", name: "Benih Jagung Hibrida Bisi-18 (1kg)", category: "Benih", price: 62000, unit: "pak", stock: 54, image: "https://placehold.co/600x450/96deaf/0d2718?text=Jagung+Bisi-18", active: true },
-  { id: "PRD-1007", sku: "PST-GLIF-1L", name: "Herbisida Glifosat 480 SL (1L)", category: "Pestisida", price: 58000, unit: "botol", stock: 61, image: "https://placehold.co/600x450/278b4d/ffffff?text=Glifosat", active: true },
-  { id: "PRD-1008", sku: "ALT-CANGKUL", name: "Cangkul Baja Handle Kayu", category: "Alat Pertanian", price: 95000, unit: "unit", stock: 19, image: "https://placehold.co/600x450/1a482d/ffffff?text=Cangkul+Baja", active: true },
-  { id: "PRD-1009", sku: "ALT-SELANG-50", name: "Selang Irigasi PE 1 inch (50m)", category: "Alat Pertanian", price: 210000, unit: "roll", stock: 11, image: "https://placehold.co/600x450/38ab63/ffffff?text=Selang+Irigasi", active: true },
-  { id: "PRD-1010", sku: "HSL-BERAS-25", name: "Beras Premium Hasil Tani (25kg)", category: "Hasil Tani", price: 320000, unit: "karung", stock: 33, image: "https://placehold.co/600x450/f3efe6/5c4d3c?text=Beras+Premium", active: true },
-  { id: "PRD-1011", sku: "PPK-KMPK-25", name: "Pupuk KCL / MOP (25kg)", category: "Pupuk", price: 145000, unit: "karung", stock: 24, image: "https://placehold.co/600x450/216e3f/ffffff?text=Pupuk+KCL", active: true },
-  { id: "PRD-1012", sku: "PST-INSEK-250", name: "Insektisida Cair 250ml", category: "Pestisida", price: 39000, unit: "botol", stock: 47, image: "https://placehold.co/600x450/5fc684/0d2718?text=Insektisida", active: true },
-  { id: "PRD-1013", sku: "HSL-JAGUNG-50", name: "Jagung Pipil Kering (50kg)", category: "Hasil Tani", price: 385000, unit: "karung", stock: 14, image: "https://placehold.co/600x450/f3efe6/5c4d3c?text=Jagung+Pipil", active: true },
-  { id: "PRD-1014", sku: "ALT-GEMBOR", name: "Gembor Semprot 5L", category: "Alat Pertanian", price: 68000, unit: "unit", stock: 28, image: "https://placehold.co/600x450/1e5835/ffffff?text=Gembor+5L", active: true },
-];
+  /* DUMMY-CATALOG:START digenerate scripts/generate-dummy-catalog.mjs, 100 produk (20 per kategori) */
+  { id: "PRD-1001", sku: "BNH-PADI-32", name: "Benih Padi Unggul Inpari 32 (5kg)", category: "Benih", price: 75000, unit: "karung", stock: 98, image: "/assets/products/BNH-PADI-32.svg", active: true },
+  { id: "PRD-1002", sku: "PPK-NPK-16", name: "Pupuk NPK Mutiara 16-16-16 (1kg)", category: "Pupuk", price: 22000, unit: "karung", stock: 65, image: "/assets/products/PPK-NPK-16.svg", active: true },
+  { id: "PRD-1003", sku: "PST-ORG-500", name: "Pestisida Nabati Neem Oil 500ml", category: "Pestisida", price: 48000, unit: "botol", stock: 131, image: "/assets/products/PST-ORG-500.svg", active: true },
+  { id: "PRD-1004", sku: "ALT-SPRY-16L", name: "Tangki Sprayer Elektrik Pertanian 16L", category: "Alat Pertanian", price: 465000, unit: "unit", stock: 12, image: "/assets/products/ALT-SPRY-16L.svg", active: true },
+  { id: "PRD-1005", sku: "PPK-UREA-50", name: "Pupuk Urea Premium (50kg)", category: "Pupuk", price: 185000, unit: "karung", stock: 30, image: "/assets/products/PPK-UREA-50.svg", active: true },
+  { id: "PRD-1006", sku: "BNH-JAGUNG-1", name: "Benih Jagung Hibrida Bisi-18 (1kg)", category: "Benih", price: 62000, unit: "pak", stock: 94, image: "/assets/products/BNH-JAGUNG-1.svg", active: true },
+  { id: "PRD-1007", sku: "PST-GLIF-1L", name: "Herbisida Glifosat 480 SL (1L)", category: "Pestisida", price: 58000, unit: "botol", stock: 34, image: "/assets/products/PST-GLIF-1L.svg", active: true },
+  { id: "PRD-1008", sku: "ALT-CANGKUL", name: "Cangkul Baja Handle Kayu", category: "Alat Pertanian", price: 95000, unit: "unit", stock: 99, image: "/assets/products/ALT-CANGKUL.svg", active: true },
+  { id: "PRD-1009", sku: "ALT-SELANG-50", name: "Selang Irigasi PE 1 inch (50m)", category: "Alat Pertanian", price: 210000, unit: "roll", stock: 17, image: "/assets/products/ALT-SELANG-50.svg", active: true },
+  { id: "PRD-1010", sku: "HSL-BERAS-25", name: "Beras Premium Hasil Tani (25kg)", category: "Hasil Tani", price: 320000, unit: "karung", stock: 24, image: "/assets/products/HSL-BERAS-25.svg", active: true },
+  { id: "PRD-1011", sku: "PPK-KMPK-25", name: "Pupuk KCL / MOP (25kg)", category: "Pupuk", price: 145000, unit: "karung", stock: 21, image: "/assets/products/PPK-KMPK-25.svg", active: true },
+  { id: "PRD-1012", sku: "PST-INSEK-250", name: "Insektisida Cair 250ml", category: "Pestisida", price: 39000, unit: "botol", stock: 60, image: "/assets/products/PST-INSEK-250.svg", active: true },
+  { id: "PRD-1013", sku: "HSL-JAGUNG-50", name: "Jagung Pipil Kering (50kg)", category: "Hasil Tani", price: 385000, unit: "karung", stock: 26, image: "/assets/products/HSL-JAGUNG-50.svg", active: true },
+  { id: "PRD-1014", sku: "ALT-GEMBOR", name: "Gembor Semprot 5L", category: "Alat Pertanian", price: 68000, unit: "unit", stock: 72, image: "/assets/products/ALT-GEMBOR.svg", active: true },
+  { id: "PRD-1015", sku: "BNH-PADI-CIH", name: "Benih Padi Ciherang (5kg)", category: "Benih", price: 72000, unit: "karung", stock: 76, image: "/assets/products/BNH-PADI-CIH.svg", active: true },
+  { id: "PRD-1016", sku: "BNH-PADI-MIK", name: "Benih Padi Mikongga (5kg)", category: "Benih", price: 69000, unit: "karung", stock: 118, image: "/assets/products/BNH-PADI-MIK.svg", active: true },
+  { id: "PRD-1017", sku: "BNH-JGB-P36", name: "Benih Jagung Hibrida Pioneer P36 (1kg)", category: "Benih", price: 185000, unit: "pak", stock: 12, image: "/assets/products/BNH-JGB-P36.svg", active: true },
+  { id: "PRD-1018", sku: "BNH-JGM-ASIA", name: "Benih Jagung Manis Asia (1kg)", category: "Benih", price: 54000, unit: "pak", stock: 111, image: "/assets/products/BNH-JGM-ASIA.svg", active: true },
+  { id: "PRD-1019", sku: "BNH-CABAI-100", name: "Benih Cabai Rawit Unggulan (100g)", category: "Benih", price: 48000, unit: "pak", stock: 60, image: "/assets/products/BNH-CABAI-100.svg", active: true },
+  { id: "PRD-1020", sku: "BNH-CABM-100", name: "Benih Cabai Merah Besar (100g)", category: "Benih", price: 65000, unit: "pak", stock: 61, image: "/assets/products/BNH-CABM-100.svg", active: true },
+  { id: "PRD-1021", sku: "BNH-TOMAT-50", name: "Benih Tomat Servo F1 (50g)", category: "Benih", price: 39000, unit: "pak", stock: 96, image: "/assets/products/BNH-TOMAT-50.svg", active: true },
+  { id: "PRD-1022", sku: "BNH-TERONG-50", name: "Benih Terong Ungu (50g)", category: "Benih", price: 28000, unit: "pak", stock: 123, image: "/assets/products/BNH-TERONG-50.svg", active: true },
+  { id: "PRD-1023", sku: "BNH-MENTIM-100", name: "Benih Mentimun Hercules (100g)", category: "Benih", price: 34000, unit: "pak", stock: 87, image: "/assets/products/BNH-MENTIM-100.svg", active: true },
+  { id: "PRD-1024", sku: "BNH-KCPJ-250", name: "Benih Kacang Panjang (250g)", category: "Benih", price: 31000, unit: "pak", stock: 62, image: "/assets/products/BNH-KCPJ-250.svg", active: true },
+  { id: "PRD-1025", sku: "BNH-BAYAM-100", name: "Benih Bayam Hijau (100g)", category: "Benih", price: 18000, unit: "pak", stock: 62, image: "/assets/products/BNH-BAYAM-100.svg", active: true },
+  { id: "PRD-1026", sku: "BNH-KANGK-250", name: "Benih Kangkung Bangkok (250g)", category: "Benih", price: 22000, unit: "pak", stock: 107, image: "/assets/products/BNH-KANGK-250.svg", active: true },
+  { id: "PRD-1027", sku: "BNH-SAWI-100", name: "Benih Sawi Hijau (100g)", category: "Benih", price: 20000, unit: "pak", stock: 31, image: "/assets/products/BNH-SAWI-100.svg", active: true },
+  { id: "PRD-1028", sku: "BNH-SEMANG-100", name: "Benih Semangka Inul (100g)", category: "Benih", price: 88000, unit: "pak", stock: 43, image: "/assets/products/BNH-SEMANG-100.svg", active: true },
+  { id: "PRD-1029", sku: "BNH-MELON-50", name: "Benih Melon Golden (50g)", category: "Benih", price: 56000, unit: "pak", stock: 120, image: "/assets/products/BNH-MELON-50.svg", active: true },
+  { id: "PRD-1030", sku: "BNH-KDEL-1", name: "Benih Kedelai Anjasmoro (1kg)", category: "Benih", price: 45000, unit: "kg", stock: 122, image: "/assets/products/BNH-KDEL-1.svg", active: true },
+  { id: "PRD-1031", sku: "BNH-KCTG-1", name: "Benih Kacang Tanah (1kg)", category: "Benih", price: 52000, unit: "kg", stock: 57, image: "/assets/products/BNH-KCTG-1.svg", active: true },
+  { id: "PRD-1032", sku: "BNH-BWM-1", name: "Benih Bawang Merah (1kg)", category: "Benih", price: 78000, unit: "kg", stock: 51, image: "/assets/products/BNH-BWM-1.svg", active: true },
+  { id: "PRD-1033", sku: "PPK-UREA-NS50", name: "Pupuk Urea Non Subsidi (50kg)", category: "Pupuk", price: 210000, unit: "karung", stock: 40, image: "/assets/products/PPK-UREA-NS50.svg", active: true },
+  { id: "PRD-1034", sku: "PPK-ZA-50", name: "Pupuk ZA Amonium Sulfat (50kg)", category: "Pupuk", price: 165000, unit: "karung", stock: 42, image: "/assets/products/PPK-ZA-50.svg", active: true },
+  { id: "PRD-1035", sku: "PPK-SP36-50", name: "Pupuk TSP SP36 (50kg)", category: "Pupuk", price: 195000, unit: "karung", stock: 38, image: "/assets/products/PPK-SP36-50.svg", active: true },
+  { id: "PRD-1036", sku: "PPK-KOMP-10", name: "Pupuk Kompos Organik (10kg)", category: "Pupuk", price: 38000, unit: "karung", stock: 26, image: "/assets/products/PPK-KOMP-10.svg", active: true },
+  { id: "PRD-1037", sku: "PPK-KK-20", name: "Pupuk Kandang Kambing Fermentasi (20kg)", category: "Pupuk", price: 45000, unit: "karung", stock: 112, image: "/assets/products/PPK-KK-20.svg", active: true },
+  { id: "PRD-1038", sku: "PPK-PHONSKA-25", name: "Pupuk NPK Phonska (25kg)", category: "Pupuk", price: 135000, unit: "karung", stock: 13, image: "/assets/products/PPK-PHONSKA-25.svg", active: true },
+  { id: "PRD-1039", sku: "PPK-GROW-1", name: "Pupuk NPK Grower (1kg)", category: "Pupuk", price: 26000, unit: "pak", stock: 36, image: "/assets/products/PPK-GROW-1.svg", active: true },
+  { id: "PRD-1040", sku: "PPK-GOND-100", name: "Pupuk Daun Gondasil D (100g)", category: "Pupuk", price: 15000, unit: "pak", stock: 115, image: "/assets/products/PPK-GOND-100.svg", active: true },
+  { id: "PRD-1041", sku: "PPK-GAND-B100", name: "Pupuk Gandasil B Buah (100g)", category: "Pupuk", price: 17000, unit: "pak", stock: 81, image: "/assets/products/PPK-GAND-B100.svg", active: true },
+  { id: "PRD-1042", sku: "PPK-MKP-1", name: "Pupuk MKP Pak Tani (1kg)", category: "Pupuk", price: 58000, unit: "pak", stock: 23, image: "/assets/products/PPK-MKP-1.svg", active: true },
+  { id: "PRD-1043", sku: "PPK-DOLOM-25", name: "Pupuk Kalsium Dolomit (25kg)", category: "Pupuk", price: 68000, unit: "karung", stock: 108, image: "/assets/products/PPK-DOLOM-25.svg", active: true },
+  { id: "PRD-1044", sku: "PPK-KIES-1", name: "Pupuk Kieserit Magnesium (1kg)", category: "Pupuk", price: 32000, unit: "pak", stock: 127, image: "/assets/products/PPK-KIES-1.svg", active: true },
+  { id: "PRD-1045", sku: "PPK-MICRO-500", name: "Pupuk Mikronutrien Multimicro (500g)", category: "Pupuk", price: 42000, unit: "botol", stock: 20, image: "/assets/products/PPK-MICRO-500.svg", active: true },
+  { id: "PRD-1046", sku: "PPK-POC-1", name: "Pupuk Cair Organik POC (1L)", category: "Pupuk", price: 28000, unit: "botol", stock: 106, image: "/assets/products/PPK-POC-1.svg", active: true },
+  { id: "PRD-1047", sku: "PPK-HUMUS-10", name: "Pupuk Humus Tanah (10kg)", category: "Pupuk", price: 35000, unit: "karung", stock: 21, image: "/assets/products/PPK-HUMUS-10.svg", active: true },
+  { id: "PRD-1048", sku: "PPK-BIO-500", name: "Pupuk BioBoost Hayati (500ml)", category: "Pupuk", price: 46000, unit: "botol", stock: 45, image: "/assets/products/PPK-BIO-500.svg", active: true },
+  { id: "PRD-1049", sku: "PPK-NPK15-1", name: "Pupuk NPK 15-15-15 Cap Pak Tani (1kg)", category: "Pupuk", price: 24000, unit: "pak", stock: 62, image: "/assets/products/PPK-NPK15-1.svg", active: true },
+  { id: "PRD-1050", sku: "PST-IMID-250", name: "Insektisida Imidakloprid 250ml", category: "Pestisida", price: 52000, unit: "botol", stock: 28, image: "/assets/products/PST-IMID-250.svg", active: true },
+  { id: "PRD-1051", sku: "PST-MANK-500", name: "Fungisida Mankozeb 80 WP (500g)", category: "Pestisida", price: 64000, unit: "pak", stock: 94, image: "/assets/products/PST-MANK-500.svg", active: true },
+  { id: "PRD-1052", sku: "PST-TEMB-250", name: "Fungisida Tembaga Hidroksida (250g)", category: "Pestisida", price: 44000, unit: "pak", stock: 74, image: "/assets/products/PST-TEMB-250.svg", active: true },
+  { id: "PRD-1053", sku: "PST-ABAM-100", name: "Akarisida Abamektin (100ml)", category: "Pestisida", price: 38000, unit: "botol", stock: 37, image: "/assets/products/PST-ABAM-100.svg", active: true },
+  { id: "PRD-1054", sku: "PST-PARA-1", name: "Herbisida Paraquat 276 SL (1L)", category: "Pestisida", price: 72000, unit: "botol", stock: 66, image: "/assets/products/PST-PARA-1.svg", active: true },
+  { id: "PRD-1055", sku: "PST-ATRA-500", name: "Herbisida Pra Tumbuh Atrazin (500ml)", category: "Pestisida", price: 54000, unit: "botol", stock: 117, image: "/assets/products/PST-ATRA-500.svg", active: true },
+  { id: "PRD-1056", sku: "PST-TIKUS-100", name: "Rodentisida Umpan Tikus (100g)", category: "Pestisida", price: 18000, unit: "pak", stock: 131, image: "/assets/products/PST-TIKUS-100.svg", active: true },
+  { id: "PRD-1057", sku: "PST-KEONG-250", name: "Moluskisida Keong Mas (250g)", category: "Pestisida", price: 16000, unit: "pak", stock: 54, image: "/assets/products/PST-KEONG-250.svg", active: true },
+  { id: "PRD-1058", sku: "PST-GIB-10", name: "Zat Pengatur Tumbuh Giberelin (10ml)", category: "Pestisida", price: 22000, unit: "botol", stock: 71, image: "/assets/products/PST-GIB-10.svg", active: true },
+  { id: "PRD-1059", sku: "PST-SERAI-500", name: "Pestisida Nabati Serai Wangi (500ml)", category: "Pestisida", price: 35000, unit: "botol", stock: 114, image: "/assets/products/PST-SERAI-500.svg", active: true },
+  { id: "PRD-1060", sku: "PST-LEM-10", name: "Lembar Perekat Kuning Perangkap Lalat (10 lembar)", category: "Pestisida", price: 15000, unit: "pak", stock: 121, image: "/assets/products/PST-LEM-10.svg", active: true },
+  { id: "PRD-1061", sku: "PST-METIL-100", name: "Perangkap Lalat Buah Metil Eugenol (100ml)", category: "Pestisida", price: 26000, unit: "botol", stock: 130, image: "/assets/products/PST-METIL-100.svg", active: true },
+  { id: "PRD-1062", sku: "PST-BEL-500", name: "Fungisida Belerang WP (500g)", category: "Pestisida", price: 30000, unit: "pak", stock: 72, image: "/assets/products/PST-BEL-500.svg", active: true },
+  { id: "PRD-1063", sku: "PST-BAKT-100", name: "Bakterisida Antibiotik Tanaman (100g)", category: "Pestisida", price: 34000, unit: "pak", stock: 90, image: "/assets/products/PST-BAKT-100.svg", active: true },
+  { id: "PRD-1064", sku: "PST-GRAN-1", name: "Insektisida Granul Sistemik (1kg)", category: "Pestisida", price: 42000, unit: "pak", stock: 64, image: "/assets/products/PST-GRAN-1.svg", active: true },
+  { id: "PRD-1065", sku: "PST-ATSIRI-250", name: "Minyak Atsiri Pengusir Hama (250ml)", category: "Pestisida", price: 31000, unit: "botol", stock: 92, image: "/assets/products/PST-ATSIRI-250.svg", active: true },
+  { id: "PRD-1066", sku: "PST-KAPUR-1", name: "Kapur Belerang Pembasmi Jamur (1L)", category: "Pestisida", price: 29000, unit: "botol", stock: 47, image: "/assets/products/PST-KAPUR-1.svg", active: true },
+  { id: "PRD-1067", sku: "ALT-SPRY-14M", name: "Sprayer Manual Tekan 14L", category: "Alat Pertanian", price: 145000, unit: "unit", stock: 28, image: "/assets/products/ALT-SPRY-14M.svg", active: true },
+  { id: "PRD-1068", sku: "ALT-NOZ-SET", name: "Nozzle Sprayer Kuningan Set", category: "Alat Pertanian", price: 38000, unit: "set", stock: 71, image: "/assets/products/ALT-NOZ-SET.svg", active: true },
+  { id: "PRD-1069", sku: "ALT-SELSPR-50", name: "Selang Sprayer Pertanian 50m", category: "Alat Pertanian", price: 165000, unit: "roll", stock: 21, image: "/assets/products/ALT-SELSPR-50.svg", active: true },
+  { id: "PRD-1070", sku: "ALT-POMPA-1", name: "Mesin Pompa Air Irigasi 1 PK", category: "Alat Pertanian", price: 1250000, unit: "unit", stock: 6, image: "/assets/products/ALT-POMPA-1.svg", active: true },
+  { id: "PRD-1071", sku: "ALT-POMPCL-1", name: "Pompa Air Celup Listrik", category: "Alat Pertanian", price: 685000, unit: "unit", stock: 22, image: "/assets/products/ALT-POMPCL-1.svg", active: true },
+  { id: "PRD-1072", sku: "ALT-PARANG", name: "Parang Baja Punggung Tebal", category: "Alat Pertanian", price: 88000, unit: "unit", stock: 95, image: "/assets/products/ALT-PARANG.svg", active: true },
+  { id: "PRD-1073", sku: "ALT-ARIT", name: "Arit Rumput Baja", category: "Alat Pertanian", price: 62000, unit: "unit", stock: 113, image: "/assets/products/ALT-ARIT.svg", active: true },
+  { id: "PRD-1074", sku: "ALT-GARPU", name: "Garpu Tanah Baja", category: "Alat Pertanian", price: 74000, unit: "unit", stock: 61, image: "/assets/products/ALT-GARPU.svg", active: true },
+  { id: "PRD-1075", sku: "ALT-SEKOP", name: "Sekop Tanah Baja", category: "Alat Pertanian", price: 79000, unit: "unit", stock: 52, image: "/assets/products/ALT-SEKOP.svg", active: true },
+  { id: "PRD-1076", sku: "ALT-TIMBA", name: "Timba Irigasi Plastik", category: "Alat Pertanian", price: 25000, unit: "unit", stock: 82, image: "/assets/products/ALT-TIMBA.svg", active: true },
+  { id: "PRD-1077", sku: "ALT-GEMB-10", name: "Gembor Besi 10L", category: "Alat Pertanian", price: 92000, unit: "unit", stock: 63, image: "/assets/products/ALT-GEMB-10.svg", active: true },
+  { id: "PRD-1078", sku: "ALT-EMBER-20", name: "Ember Plastik 20L", category: "Alat Pertanian", price: 28000, unit: "unit", stock: 107, image: "/assets/products/ALT-EMBER-20.svg", active: true },
+  { id: "PRD-1079", sku: "ALT-TERPAL-34", name: "Terpal PE Ukuran 3x4m", category: "Alat Pertanian", price: 115000, unit: "lembar", stock: 22, image: "/assets/products/ALT-TERPAL-34.svg", active: true },
+  { id: "PRD-1080", sku: "ALT-JARING", name: "Jaring Pengaman Tanaman 2x10m", category: "Alat Pertanian", price: 95000, unit: "roll", stock: 23, image: "/assets/products/ALT-JARING.svg", active: true },
+  { id: "PRD-1081", sku: "ALT-MULSA-80", name: "Mulsa Plastik Hitam Perak 80cm", category: "Alat Pertanian", price: 210000, unit: "roll", stock: 35, image: "/assets/products/ALT-MULSA-80.svg", active: true },
+  { id: "PRD-1082", sku: "ALT-TALI-1", name: "Tali Rafia Pertanian 1kg", category: "Alat Pertanian", price: 24000, unit: "gulung", stock: 86, image: "/assets/products/ALT-TALI-1.svg", active: true },
+  { id: "PRD-1083", sku: "HSL-BERAS-M25", name: "Beras Medium Hasil Tani (25kg)", category: "Hasil Tani", price: 275000, unit: "karung", stock: 18, image: "/assets/products/HSL-BERAS-M25.svg", active: true },
+  { id: "PRD-1084", sku: "HSL-BERASMR-5", name: "Beras Merah Organik (5kg)", category: "Hasil Tani", price: 115000, unit: "pak", stock: 38, image: "/assets/products/HSL-BERASMR-5.svg", active: true },
+  { id: "PRD-1085", sku: "HSL-GABAH-50", name: "Gabah Kering Panen (50kg)", category: "Hasil Tani", price: 295000, unit: "karung", stock: 18, image: "/assets/products/HSL-GABAH-50.svg", active: true },
+  { id: "PRD-1086", sku: "HSL-JAGUNG-25", name: "Jagung Pipil Premium (25kg)", category: "Hasil Tani", price: 205000, unit: "karung", stock: 31, image: "/assets/products/HSL-JAGUNG-25.svg", active: true },
+  { id: "PRD-1087", sku: "HSL-KDEL-25", name: "Kedelai Kering (25kg)", category: "Hasil Tani", price: 320000, unit: "karung", stock: 17, image: "/assets/products/HSL-KDEL-25.svg", active: true },
+  { id: "PRD-1088", sku: "HSL-KCTG-25", name: "Kacang Tanah Kering (25kg)", category: "Hasil Tani", price: 410000, unit: "karung", stock: 14, image: "/assets/products/HSL-KCTG-25.svg", active: true },
+  { id: "PRD-1089", sku: "HSL-GAPLEK-25", name: "Singkong Kering Gaplek (25kg)", category: "Hasil Tani", price: 145000, unit: "karung", stock: 27, image: "/assets/products/HSL-GAPLEK-25.svg", active: true },
+  { id: "PRD-1090", sku: "HSL-UBI-10", name: "Ubi Kayu Segar (10kg)", category: "Hasil Tani", price: 65000, unit: "karung", stock: 107, image: "/assets/products/HSL-UBI-10.svg", active: true },
+  { id: "PRD-1091", sku: "HSL-BWM-5", name: "Bawang Merah Kupas (5kg)", category: "Hasil Tani", price: 185000, unit: "karung", stock: 47, image: "/assets/products/HSL-BWM-5.svg", active: true },
+  { id: "PRD-1092", sku: "HSL-BWP-5", name: "Bawang Putih (5kg)", category: "Hasil Tani", price: 235000, unit: "karung", stock: 11, image: "/assets/products/HSL-BWP-5.svg", active: true },
+  { id: "PRD-1093", sku: "HSL-CABM-5", name: "Cabai Merah Segar (5kg)", category: "Hasil Tani", price: 165000, unit: "karung", stock: 46, image: "/assets/products/HSL-CABM-5.svg", active: true },
+  { id: "PRD-1094", sku: "HSL-CABR-5", name: "Cabai Rawit Segar (5kg)", category: "Hasil Tani", price: 145000, unit: "karung", stock: 10, image: "/assets/products/HSL-CABR-5.svg", active: true },
+  { id: "PRD-1095", sku: "HSL-TOMAT-10", name: "Tomat Segar (10kg)", category: "Hasil Tani", price: 85000, unit: "karung", stock: 96, image: "/assets/products/HSL-TOMAT-10.svg", active: true },
+  { id: "PRD-1096", sku: "HSL-KENT-10", name: "Kentang Granola (10kg)", category: "Hasil Tani", price: 125000, unit: "karung", stock: 14, image: "/assets/products/HSL-KENT-10.svg", active: true },
+  { id: "PRD-1097", sku: "HSL-WORT-10", name: "Wortel Segar (10kg)", category: "Hasil Tani", price: 95000, unit: "karung", stock: 67, image: "/assets/products/HSL-WORT-10.svg", active: true },
+  { id: "PRD-1098", sku: "HSL-PISANG-1", name: "Pisang Raja (1 sisir)", category: "Hasil Tani", price: 28000, unit: "sisir", stock: 59, image: "/assets/products/HSL-PISANG-1.svg", active: true },
+  { id: "PRD-1099", sku: "HSL-KELAPA-10", name: "Kelapa Tua (10 butir)", category: "Hasil Tani", price: 75000, unit: "karung", stock: 113, image: "/assets/products/HSL-KELAPA-10.svg", active: true },
+  { id: "PRD-1100", sku: "HSL-TELUR-30", name: "Telur Ayam Kampung (30 butir)", category: "Hasil Tani", price: 95000, unit: "pak", stock: 89, image: "/assets/products/HSL-TELUR-30.svg", active: true },
+  /* DUMMY-CATALOG:END */];
 
 function publicCustomer(row) {
   if (!row) return null;
@@ -1499,11 +1586,30 @@ export class AuthStore extends DurableObject {
     if (row) {
       try {
         const parsed = JSON.parse(row.data);
-        const products = (Array.isArray(parsed) ? parsed : []).map((product) => ({
+        const stored = (Array.isArray(parsed) ? parsed : []).map((product) => ({
           ...product,
           ...normalizeWeatherProductFields(product, product),
         }));
-        return { products, updatedAt: row.updated_at };
+        // Migrasi katalog dummy lama (14 item) ke katalog baru (100 item).
+        // Editan staf pada produk lama dipertahankan lewat overlay per id;
+        // produk di luar katalog baru dibuang.
+        if (stored.length < SEED_CATALOG.length) {
+          const byId = new Map(stored.map((p) => [String(p.id), p]));
+          const now = Date.now();
+          const products = SEED_CATALOG.map((p) => ({
+            ...p,
+            ...(byId.get(String(p.id)) || {}),
+            image: p.image,
+            weightGrams: Math.max(100, Math.floor(Number(p.weightGrams) || 1000)),
+          }));
+          this.ctx.storage.sql.exec(
+            "INSERT OR REPLACE INTO catalog (id, data, updated_at) VALUES (1, ?, ?)",
+            JSON.stringify(products),
+            now,
+          );
+          return { products, updatedAt: now };
+        }
+        return { products: stored, updatedAt: row.updated_at };
       } catch {
         /* data rusak -> seed ulang */
       }
