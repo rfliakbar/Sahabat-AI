@@ -10,7 +10,22 @@
   align-items: stretch;
 }
 
-/* Token referensi Tomorro (DESIGN.md): permukaan datar, satu aksen hijau. */
+/* Token DESIGN.md (Wise): Paper, Fog, Linen Mist, Forest Ink, Lime Voltage. */
+:root {
+  --color-forest-ink: #163300;
+  --color-lime-voltage: #9fe870;
+  --color-spruce: #054d28;
+  --color-linen-mist: #e2f6d5;
+  --color-alarm-red: #cb272f;
+  --color-charcoal: #454745;
+  --color-obsidian: #0e0f0c;
+  --color-pebble: #868685;
+  --color-slate: #6a6c6a;
+  --color-fog: #e8ebe6;
+  --color-paper: #ffffff;
+  --hairline: rgb(22 51 0 / 0.14);
+}
+
 .tm-topbar {
   background-color: #ffffff !important;
   backdrop-filter: none !important;
@@ -28,8 +43,12 @@
 }
 
 .tm-shell :focus-visible {
-  outline: 2px solid #26a200;
+  outline: 2px solid #163300;
   outline-offset: 2px;
+}
+
+.tm-shell .tm-sidebar :focus-visible {
+  outline-color: #9fe870;
 }
 
 .tm-shell .pulse-dot::before {
@@ -121,20 +140,20 @@
 
 /*
  * Penyeragaman visual lintas modul (ERP, Kasir, Gudang) dari DESIGN.md.
- * Token yang dipakai: Forest Depths #122314, Moss Shadow #273f2b,
- * Electric Sprout #68ef3f, Deep Verdant #26a200, Bone White #f2f5eb,
- * Pure White #ffffff, Mist Green #d9deca, Onyx Olive #30322a.
- * Typeface tetap Inter (substitusi Aeonik pada referensi, dan instruksi
- * pemilik situs agar semua teks memakai Inter).
+ * Token: Forest Ink #163300, Lime Voltage #9fe870, Linen Mist #e2f6d5,
+ * Fog #e8ebe6, Paper #ffffff, Charcoal #454745, Slate #6a6c6a.
+ * Typeface Inter di semua teks; display 900 hanya beranda dan login.
+ * Satu aksen Lime per area pandang: tab aktif sidebar atau CTA utama.
  */
 .tm-shell .tm-sidebar {
-  background-color: #122314;
+  background-color: #163300;
+  box-shadow: none !important;
 }
 
 .tm-sidebar .tm-profile-card {
   margin: 12px 16px 0 !important;
-  border-radius: 16px;
-  border-color: rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  border-color: rgba(255, 255, 255, 0.14);
 }
 
 .tm-sidebar nav a,
@@ -142,17 +161,17 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: 10px 16px;
+  border-radius: 9999px;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.4;
-  color: #d9e8dd !important;
+  color: #e2f6d5 !important;
 }
 
 .tm-sidebar nav a:hover,
 .tm-sidebar nav button:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(226, 246, 213, 0.12);
   color: #ffffff !important;
 }
 
@@ -162,8 +181,19 @@
 .tm-sidebar nav button.is-active,
 .tm-sidebar nav a.bg-agri-600,
 .tm-sidebar nav button.bg-agri-600 {
-  background: #68ef3f;
-  color: #122314 !important;
+  background: #9fe870;
+  color: #163300 !important;
+}
+
+/* Titik status sinkron mengikuti aksen Lime. */
+.tm-sidebar .bg-emerald-400 {
+  background-color: #9fe870 !important;
+}
+
+/* Label grup di sidebar gelap memakai Linen Mist agar kontras aman. */
+.tm-sidebar .text-agri-400,
+.tm-sidebar .text-agri-300 {
+  color: #cfe3b8 !important;
 }
 
 .tm-sidebar nav svg {
@@ -173,7 +203,7 @@
 }
 
 .tm-topbar {
-  border-bottom-color: #d9deca !important;
+  border-bottom-color: var(--hairline) !important;
 }
 
 .tm-topbar h1,
@@ -183,26 +213,80 @@
 
 .tm-content {
   background-color: #ffffff;
+  color: #454745;
 }
 
 .tm-content .card,
 .tm-content .bg-white.rounded-2xl {
-  background-color: #f2f5eb;
-  border-color: #d9deca;
-  border-radius: 16px;
+  background-color: #e8ebe6;
+  border-color: var(--hairline);
+  border-radius: 10px;
 }
 
 .tm-content button.bg-agri-600,
 .tm-content button.bg-agri-700,
 .tm-topbar button.bg-agri-600,
 .tm-topbar button.bg-agri-700 {
-  border-radius: 28px;
+  border-radius: 9999px;
+}
+
+/* Angka selalu tabular agar subtotal, stok, dan total sejajar. */
+.tm-content table td,
+.tm-content table th,
+.tm-content .font-mono {
+  font-variant-numeric: tabular-nums;
 }
 
 .tm-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 .tm-content select,
 .tm-content textarea {
-  border-radius: 12px;
+  border-radius: 10px;
+  border-color: #868685;
+}
+
+.tm-content input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+.tm-content select:focus,
+.tm-content textarea:focus {
+  border-color: #163300;
+  outline: none;
+  box-shadow: 0 0 0 1px #163300;
+}
+
+.tm-content input[type="search"] {
+  border-radius: 9999px;
+}
+
+/* Tag stok aman memakai Linen Mist; teks berhenti menipis memakai Alarm Red. */
+.tm-content .bg-emerald-50,
+.tm-content .bg-emerald-100 {
+  background-color: #e2f6d5 !important;
+}
+
+.tm-content .text-emerald-700,
+.tm-content .text-emerald-800 {
+  color: #163300 !important;
+}
+
+.tm-content .bg-emerald-500 {
+  background-color: #054d28 !important;
+}
+
+.tm-content .text-rose-600,
+.tm-content .text-rose-700 {
+  color: #cb272f !important;
+}
+
+/* Kasir: tombol checkout nonaktif tidak boleh tampil seperti aktif. */
+.tm-content #btn-checkout:disabled {
+  background-color: #e8ebe6 !important;
+  color: #868685 !important;
+  cursor: not-allowed;
+}
+
+/* Gudang: banner rak kritis adalah satu-satunya konteks Alarm Red penuh. */
+.tm-content #urgent-shelf-banner {
+  background-color: #fbe9e7;
+  border-color: #cb272f;
 }
 
 @keyframes tm-rise {

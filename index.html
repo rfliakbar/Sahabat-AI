@@ -10,7 +10,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lucide@latest"></script>
 
 <script>
@@ -34,24 +34,26 @@
 
 <style>
   body {
-    background-color: #f8faf9;
-    background-image: radial-gradient(#278b4d10 1px, transparent 1px);
-    background-size: 24px 24px;
+    background-color: #ffffff;
+  }
+  .hero-display {
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+    color: #0e0f0c;
   }
   .module-card {
     background: #fff;
-    border: 1px solid #e5ebe7;
-    border-radius: 1rem;
-    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    border: 1px solid rgb(22 51 0 / 0.14);
+    border-radius: 10px;
+    box-shadow: none;
+    transition: border-color 0.18s ease;
   }
   .module-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 18px 40px -24px rgba(13, 39, 24, 0.35);
-    border-color: #c4edd2;
+    border-color: #163300;
   }
   .module-card:focus-visible {
-    outline: 2px solid #278b4d;
+    outline: 2px solid #163300;
     outline-offset: 3px;
   }
   .card-action {
@@ -60,12 +62,12 @@
     gap: 0.4rem;
     font-size: 0.8125rem;
     font-weight: 700;
-    color: #216e3f;
+    color: #054d28;
     transition: gap 0.18s ease, color 0.18s ease;
   }
   .module-card:hover .card-action {
     gap: 0.65rem;
-    color: #1a482d;
+    color: #163300;
   }
 </style>
 </head>
@@ -77,8 +79,8 @@
       <a href="/" class="inline-flex items-center gap-3" aria-label="Beranda MertaniSuite">
         <img src="/toko/assets/logo-mertani.png" alt="Logo MertaniSuite" class="w-11 h-11 rounded-xl object-contain flex-shrink-0" width="44" height="44">
         <span class="flex flex-col">
-          <span class="text-lg sm:text-xl font-extrabold tracking-tight text-agri-950 leading-none">Mertani<span class="text-agri-600">Suite</span></span>
-          <span class="text-[11px] sm:text-xs font-medium text-slate-500 mt-1 tracking-wide">Integrated Business Management System</span>
+          <span class="text-lg sm:text-xl font-extrabold tracking-tight text-[#163300] leading-none">Mertani<span class="text-[#054d28]">Suite</span></span>
+          <span class="text-[11px] sm:text-xs font-medium text-[#6a6c6a] mt-1 tracking-wide">ERP · POS · Gudang · Toko</span>
         </span>
       </a>
     </div>
@@ -87,28 +89,34 @@
   <main class="flex-1">
     <section class="max-w-6xl mx-auto px-5 sm:px-6 pt-10 sm:pt-14 pb-14 sm:pb-20">
       <div class="max-w-2xl">
-        <p class="inline-flex items-center gap-2 text-[11px] font-bold tracking-[0.14em] uppercase text-agri-700 mb-4">
-          <span class="w-6 h-px bg-agri-400" aria-hidden="true"></span>
+        <p class="text-[11px] font-bold tracking-[0.14em] uppercase text-[#054d28] mb-4">
           TOKO MERTANI
         </p>
-        <h1 class="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-agri-950 leading-[1.15] tracking-tight">
-          Satu sistem untuk<br class="hidden sm:block"> mengelola bisnis Anda.
+        <h1 class="hero-display text-5xl sm:text-6xl lg:text-7xl">
+          Penjualan, stok,<br class="hidden sm:block"> dan laporan.<br> Satu akun.
         </h1>
-        <p class="mt-4 text-[15px] sm:text-base text-slate-600 leading-relaxed max-w-xl">
-          Pilih modul yang ingin Anda buka untuk mulai bekerja.
+        <p class="mt-5 text-[15px] sm:text-base text-[#6a6c6a] leading-relaxed max-w-xl">
+          Pilih modul untuk masuk.
         </p>
+        <div class="mt-7 flex flex-wrap items-center gap-5">
+          <a href="/login/" class="inline-flex items-center gap-2 rounded-full bg-[#9fe870] px-6 py-3 text-[15px] font-semibold text-[#163300] hover:bg-[#8fe05c]">Masuk</a>
+          <a href="/toko/" class="text-[15px] font-semibold text-[#163300] underline underline-offset-4 hover:text-[#054d28]">Belanja di toko</a>
+        </div>
       </div>
+    </section>
 
-      <div class="mt-10 sm:mt-12 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5" aria-label="Modul MertaniSuite">
+    <section class="bg-[#e2f6d5]">
+      <div class="max-w-6xl mx-auto px-5 sm:px-6 py-12 sm:py-16">
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5" aria-label="Modul MertaniSuite">
 
         <a href="/page/erp/" class="module-card p-6 flex flex-col group">
-          <div class="w-12 h-12 rounded-xl bg-agri-50 border border-agri-100 text-agri-700 flex items-center justify-center">
+          <div class="w-12 h-12 rounded-[10px] bg-[#e2f6d5] border border-[#16330026] text-[#163300] flex items-center justify-center">
             <i data-lucide="layout-dashboard" class="w-6 h-6" aria-hidden="true"></i>
           </div>
           <p class="mt-5 text-[11px] font-bold tracking-[0.12em] uppercase text-agri-600">ERP</p>
           <h2 class="mt-1.5 text-xl font-extrabold text-agri-950 tracking-tight">Mertani ERP</h2>
           <p class="mt-2.5 text-[13px] text-slate-600 leading-relaxed flex-1">
-            Dashboard terintegrasi untuk mengelola dan memantau operasional bisnis.
+            Ringkasan penjualan, stok, dan keuangan.
           </p>
           <span class="card-action mt-6">
             Buka ERP
@@ -117,13 +125,13 @@
         </a>
 
         <a href="/page/kasir/" class="module-card p-6 flex flex-col group">
-          <div class="w-12 h-12 rounded-xl bg-agri-50 border border-agri-100 text-agri-700 flex items-center justify-center">
+          <div class="w-12 h-12 rounded-[10px] bg-[#e2f6d5] border border-[#16330026] text-[#163300] flex items-center justify-center">
             <i data-lucide="monitor-smartphone" class="w-6 h-6" aria-hidden="true"></i>
           </div>
           <p class="mt-5 text-[11px] font-bold tracking-[0.12em] uppercase text-agri-600">POS</p>
           <h2 class="mt-1.5 text-xl font-extrabold text-agri-950 tracking-tight">Mertani POS</h2>
           <p class="mt-2.5 text-[13px] text-slate-600 leading-relaxed flex-1">
-            Sistem kasir untuk mengelola transaksi penjualan dan pembayaran.
+            Transaksi penjualan dan pembayaran.
           </p>
           <span class="card-action mt-6">
             Buka Kasir
@@ -132,13 +140,13 @@
         </a>
 
         <a href="/page/gudang/" class="module-card p-6 flex flex-col group">
-          <div class="w-12 h-12 rounded-xl bg-agri-50 border border-agri-100 text-agri-700 flex items-center justify-center">
+          <div class="w-12 h-12 rounded-[10px] bg-[#e2f6d5] border border-[#16330026] text-[#163300] flex items-center justify-center">
             <i data-lucide="warehouse" class="w-6 h-6" aria-hidden="true"></i>
           </div>
           <p class="mt-5 text-[11px] font-bold tracking-[0.12em] uppercase text-agri-600">Stock</p>
           <h2 class="mt-1.5 text-xl font-extrabold text-agri-950 tracking-tight">Mertani Stock</h2>
           <p class="mt-2.5 text-[13px] text-slate-600 leading-relaxed flex-1">
-            Sistem manajemen gudang untuk mengelola stok dan persediaan barang.
+            Stok gudang dan rak toko.
           </p>
           <span class="card-action mt-6">
             Buka Gudang
@@ -147,13 +155,13 @@
         </a>
 
         <a href="/toko/" class="module-card p-6 flex flex-col group">
-          <div class="w-12 h-12 rounded-xl bg-agri-50 border border-agri-100 text-agri-700 flex items-center justify-center">
+          <div class="w-12 h-12 rounded-[10px] bg-[#e2f6d5] border border-[#16330026] text-[#163300] flex items-center justify-center">
             <i data-lucide="store" class="w-6 h-6" aria-hidden="true"></i>
           </div>
           <p class="mt-5 text-[11px] font-bold tracking-[0.12em] uppercase text-agri-600">Store</p>
           <h2 class="mt-1.5 text-xl font-extrabold text-agri-950 tracking-tight">Mertani Store</h2>
           <p class="mt-2.5 text-[13px] text-slate-600 leading-relaxed flex-1">
-            Halaman toko online untuk menampilkan produk dan melayani pelanggan.
+            Katalog produk untuk pelanggan.
           </p>
           <span class="card-action mt-6">
             Buka Toko
@@ -162,13 +170,14 @@
         </a>
 
       </div>
+      </div>
     </section>
   </main>
 
-  <footer class="mt-auto border-t border-slate-200/80 bg-white/70">
-    <div class="max-w-6xl mx-auto px-5 sm:px-6 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[12px] text-slate-500">
-      <span>&copy; 2026 TOKO MERTANI. <span class="text-slate-400">MertaniSuite.</span></span>
-      <span class="font-medium text-slate-400">Integrated Business Management System</span>
+  <footer class="mt-auto bg-[#163300]">
+    <div class="max-w-6xl mx-auto px-5 sm:px-6 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[12px] text-[#e2f6d5]">
+      <span>&copy; 2026 TOKO MERTANI. <span class="text-white">MertaniSuite.</span></span>
+      <span class="font-medium">ERP · POS · Gudang · Toko</span>
     </div>
   </footer>
 

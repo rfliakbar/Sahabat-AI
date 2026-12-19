@@ -9,7 +9,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lucide@latest"></script>
 <script>
   tailwind.config = {
@@ -21,36 +21,38 @@
 </script>
 <style>
   ::-webkit-scrollbar{width:8px;height:8px}
-  ::-webkit-scrollbar-thumb{background:#96deaf;border-radius:9999px}
-  body{background:#f2f5eb !important}
-  .field{width:100%;padding:.68rem .85rem;border:1px solid #d9deca;border-radius:12px;font-size:.875rem;background:#fff;transition:box-shadow .15s,border-color .15s}
-  .field:focus{outline:none;border-color:#26a200;box-shadow:0 0 0 3px #e7f9dd}
-  .tabbtn{flex:1;padding:.6rem;border-radius:999px;font-size:.8rem;font-weight:700;color:#475569;transition:all .15s}
-  .tabbtn.on{background:#68ef3f;color:#122314}
+  ::-webkit-scrollbar-thumb{background:#b9bcb2;border-radius:9999px}
+  body{background:#e8ebe6 !important}
+  .field{width:100%;padding:.68rem .85rem;border:1px solid #868685;border-radius:10px;font-size:.875rem;background:#fff;transition:box-shadow .15s,border-color .15s}
+  .field:focus{outline:none;border-color:#163300;box-shadow:0 0 0 1px #163300}
+  .tabbtn{flex:1;padding:.6rem;border-radius:999px;font-size:.8rem;font-weight:700;color:#454745;transition:all .15s}
+  .tabbtn.on{background:#9fe870;color:#163300}
   .hide{display:none !important}
-  .agri-grad{background:#122314}
-  #authCard,#resumeCard{background:#f2f5eb;border-color:#d9deca;border-radius:24px;box-shadow:none}
-  #authTabs{border-radius:999px;background:#e7f9dd}
-  #loginForm>button,#registerForm>button,#resumeGo{background:#68ef3f !important;color:#122314 !important;border-radius:28px}
-  #loginForm>button:hover,#registerForm>button:hover,#resumeGo:hover{background:#57d62f !important}
-  body.wms-login #loginForm>button,body.pos-login #loginForm>button{background:#68ef3f !important;color:#122314 !important}
-  body.wms-login #loginForm>button:hover,body.pos-login #loginForm>button:hover{background:#57d62f !important}
-  :focus-visible{outline:2px solid #26a200;outline-offset:2px}
-  .ring{position:absolute;border-radius:9999px;border:1px solid rgba(150,222,175,.25)}
+  .agri-grad{background:#163300}
+  #authCard,#resumeCard{background:#ffffff;border-color:#d9dcd2;border-radius:10px;box-shadow:none}
+  #authTabs{border-radius:999px;background:#e8ebe6}
+  #loginForm>button,#registerForm>button,#resumeGo{background:#9fe870 !important;color:#163300 !important;border-radius:9999px}
+  #loginForm>button:hover,#registerForm>button:hover,#resumeGo:hover{background:#8fe05c !important}
+  body.wms-login #loginForm>button,body.pos-login #loginForm>button{background:#9fe870 !important;color:#163300 !important}
+  body.wms-login #loginForm>button:hover,body.pos-login #loginForm>button:hover{background:#8fe05c !important}
+  :focus-visible{outline:2px solid #163300;outline-offset:2px}
+  .brand-display{font-weight:900;letter-spacing:-0.03em;line-height:0.95}
+  .role-staff{background:#e2f6d5 !important;color:#163300 !important;border-color:#16330033 !important}
+  .role-customer{background:#e8ebe6 !important;color:#454745 !important;border-color:#d9dcd2 !important}
   body.wms-login > .min-h-screen{display:block!important;min-height:100vh}
   body.wms-login #brandPanel,body.wms-login #mobileBrand{display:none!important}
   body.wms-login main{min-height:100vh}
   body.wms-login #authCard{margin-top:0}
-  body.wms-login #loginForm>button{background:#009345}
-  body.wms-login #loginForm>button:hover{background:#007f3d}
-  body.wms-login .field:focus{border-color:#009345;box-shadow:0 0 0 3px #00934526}
+  body.wms-login #loginForm>button{background:#9fe870}
+  body.wms-login #loginForm>button:hover{background:#8fe05c}
+  body.wms-login .field:focus{border-color:#163300;box-shadow:0 0 0 1px #163300}
   body.pos-login > .min-h-screen{display:block!important;min-height:100vh}
   body.pos-login #brandPanel,body.pos-login #mobileBrand{display:none!important}
   body.pos-login main{min-height:100vh}
   body.pos-login #authCard{margin-top:0}
-  body.pos-login #loginForm>button{background:#009345}
-  body.pos-login #loginForm>button:hover{background:#007f3d}
-  body.pos-login .field:focus{border-color:#009345;box-shadow:0 0 0 3px #00934526}
+  body.pos-login #loginForm>button{background:#9fe870}
+  body.pos-login #loginForm>button:hover{background:#8fe05c}
+  body.pos-login .field:focus{border-color:#163300;box-shadow:0 0 0 1px #163300}
   body.erp-login #accountTypeField,body.pos-login #accountTypeField{display:none!important}
   body.erp-login #authTabs,body.pos-login #authTabs{display:none!important}
   body.checking-sso #authCard,body.checking-sso #resumeCard{visibility:hidden}
@@ -58,9 +60,9 @@
   .input-msg.show{display:block}
   .input-msg.error{color:#dc2626}
   .input-msg.success{color:#15803d}
-  .phone-field{display:flex;align-items:stretch;border:1px solid #e2e8f0;border-radius:.8rem;background:#fff;overflow:hidden;transition:box-shadow .15s,border-color .15s}
-  .phone-field:focus-within{border-color:#5fc684;box-shadow:0 0 0 3px #c4edd2aa}
-  .phone-field .prefix{display:inline-flex;align-items:center;padding:0 .7rem;background:#e1f7e8;color:#216e3f;border-right:1px solid #e2e8f0;font-size:.8rem;font-weight:800}
+  .phone-field{display:flex;align-items:stretch;border:1px solid #868685;border-radius:10px;background:#fff;overflow:hidden;transition:box-shadow .15s,border-color .15s}
+  .phone-field:focus-within{border-color:#163300;box-shadow:0 0 0 1px #163300}
+  .phone-field .prefix{display:inline-flex;align-items:center;padding:0 .7rem;background:#e2f6d5;color:#163300;border-right:1px solid #d9dcd2;font-size:.8rem;font-weight:800}
   .phone-field .field{border:0;border-radius:0;box-shadow:none;flex:1;min-width:0}
   .phone-field .field:focus{box-shadow:none}
 </style>
@@ -71,10 +73,6 @@
 
   <!-- BRAND PANEL -->
   <aside id="brandPanel" class="agri-grad text-white relative overflow-hidden p-8 sm:p-12 flex flex-col justify-between hidden lg:flex">
-    <div class="ring w-[420px] h-[420px] -right-24 -top-24"></div>
-    <div class="ring w-[280px] h-[280px] right-16 bottom-10"></div>
-    <div class="ring w-[180px] h-[180px] left-10 bottom-40"></div>
-
     <div class="relative">
       <a href="/" class="inline-flex items-center gap-3">
         <div class="w-11 h-11 rounded-xl bg-white/95 border border-white/20 flex items-center justify-center p-1.5 shadow-sm flex-shrink-0">
@@ -88,8 +86,8 @@
     </div>
 
     <div class="relative max-w-sm">
-      <h1 class="text-3xl xl:text-4xl font-extrabold leading-tight tracking-tight">
-        Satu pintu,<br><span class="text-agri-300">dua peran.</span>
+      <h1 class="brand-display text-5xl xl:text-6xl">
+        Satu pintu,<br><span style="color:#9fe870">dua peran.</span>
       </h1>
       <p class="mt-3 text-[13.5px] text-agri-100/85 leading-relaxed">
         Customer berbelanja dan melacak pesanan. Admin mengelola pesanan, stok, dan pelanggan — semua dari tautan yang sama.
@@ -189,7 +187,7 @@
               </button>
             </div>
           </label>
-          <p id="loginError" class="hide text-[11.5px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+          <p id="loginError" class="hide text-[11.5px] font-semibold text-[#cb272f] bg-[#fbe9e7] border border-[#cb272f66] rounded-lg px-3 py-2"></p>
           <button class="w-full py-3 rounded-xl bg-agri-700 hover:bg-agri-800 text-white text-sm font-extrabold transition flex items-center justify-center gap-2">
             <i data-lucide="log-in" class="w-4 h-4"></i> <span id="loginBtnText">Masuk sebagai customer</span>
           </button>
@@ -221,20 +219,20 @@
             <input id="regPassword" name="password" type="password" required minlength="8" autocomplete="new-password" class="field mt-1" placeholder="Min. 8 karakter: huruf besar, kecil, angka, simbol">
             <span id="regPasswordMsg" class="input-msg" aria-live="polite"></span>
           </label>
-          <p id="registerError" class="hide text-[11.5px] font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+          <p id="registerError" class="hide text-[11.5px] font-semibold text-[#cb272f] bg-[#fbe9e7] border border-[#cb272f66] rounded-lg px-3 py-2"></p>
           <button class="w-full py-3 rounded-xl bg-agri-700 hover:bg-agri-800 text-white text-sm font-extrabold transition flex items-center justify-center gap-2">
             <i data-lucide="user-plus" class="w-4 h-4"></i> Daftar &amp; mulai belanja
           </button>
         </form>
 
-        <div id="loginHelp" class="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-3 py-2.5 text-[11px] text-amber-900 leading-relaxed">
+        <div id="loginHelp" class="mt-4 rounded-[10px] bg-[#e8ebe6] border border-[#d9dcd2] px-3 py-2.5 text-[11px] text-[#454745] leading-relaxed">
           <b>Akun pemilik:</b> email <span class="font-mono font-bold">admin@tokotani.id</span> · password <span class="font-mono font-bold">admin123</span>.
           Akun kasir/gudang dibuat pemilik lewat <b>Manajemen Karyawan</b>. Customer: daftar akun baru dengan email apa pun.
         </div>
-        <div id="wmsLoginHelp" class="hide mt-4 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-3 text-xs leading-relaxed text-emerald-900">
+        <div id="wmsLoginHelp" class="hide mt-4 rounded-[10px] border border-[#d9dcd2] bg-[#e2f6d5] px-3.5 py-3 text-xs leading-relaxed text-[#163300]">
           Gunakan email dan kata sandi akun staf gudang atau pemilik toko. Akses gudang tetap mengikuti hak akses akun Anda.
         </div>
-        <div id="posLoginHelp" class="hide mt-4 rounded-xl border border-emerald-100 bg-emerald-50 px-3.5 py-3 text-xs leading-relaxed text-emerald-900">
+        <div id="posLoginHelp" class="hide mt-4 rounded-[10px] border border-[#d9dcd2] bg-[#e2f6d5] px-3.5 py-3 text-xs leading-relaxed text-[#163300]">
           Gunakan email dan kata sandi akun kasir atau pemilik toko. Akses kasir tetap mengikuti hak akses akun Anda.
         </div>
 
@@ -477,7 +475,7 @@
       ? '<i data-lucide="shield-check" class="w-3 h-3"></i> Staf'
       : '<i data-lucide="user-round" class="w-3 h-3"></i> Customer';
     badge.className = 'inline-flex items-center gap-1 text-[10.5px] font-extrabold px-2 py-1 rounded-full border ' +
-      (staff ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-agri-50 text-agri-700 border-agri-200');
+      (staff ? 'role-staff' : 'role-customer');
     $('loginBtnText').textContent = staff ? ('Masuk ke ' + moduleName) : 'Masuk sebagai customer';
     icons();
   }
