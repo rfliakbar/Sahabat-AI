@@ -287,8 +287,9 @@
 
   function canOpenTarget(user, target) {
     if (!user || !target) return false;
-    if (target.roles.includes(user.role)) return true;
-    return user.role === 'warehouse' && target.roles.includes('cashier');
+    const role = user.role === 'admin' ? 'owner' : user.role;
+    if (target.roles.includes(role)) return true;
+    return role === 'warehouse' && target.roles.includes('cashier');
   }
 
   // Selalu validasi sesi ke Worker, termasuk saat tidak ada parameter next.
