@@ -1580,6 +1580,16 @@ export class AuthStore extends DurableObject {
     return { ok: true, customer: publicCustomer(row) };
   }
 
+  async getStorefrontBanners() {
+    const value = await this.ctx.storage.get("storefront_banners_v1");
+    return Array.isArray(value) ? value : [];
+  }
+
+  async setStorefrontBanners(banners) {
+    await this.ctx.storage.put("storefront_banners_v1", banners);
+    return banners;
+  }
+
   async getCatalog() {
     const row = this.ctx.storage.sql
       .exec("SELECT data, updated_at FROM catalog WHERE id = 1 LIMIT 1")
@@ -4319,6 +4329,38 @@ async function handleApi(request, env, url) {
       rackCategory: product.rackCategory || "",
       rackMinStock: Number(product.rackMinStock) || 0,
     })) });
+  }
+
+  if (path === "/api/storefront/banners" && method === "GET") {
+    return json({ banners: await store.getStorefrontBanners() });
+  }
+
+  if (path === "/api/storefront/banners" && method === "PUT") {
+    const { user, response } = await requireRole(request, env, ["owner", "warehouse"]);
+    if (response) return response;
+    const body = await readJson(request);
+    if (!Array.isArray(body.banners) || body.banners.length > 8) return json({ error: "Maksimal 8 poster." }, 400);
+    const banners = [];
+    for (const item of body.banners) {
+      const image = typeof item?.image === "string" ? item.image : "";
+      if (!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(image) || image.length > 2600000) {
+        return json({ error: "Gambar harus PNG, JPG, WEBP, atau GIF maksimal 1,8 MB." }, 400);
+      }
+      const title = cleanText(item.title, 100);
+      const link = cleanText(item.link, 500);
+      if (link && !(link.startsWith("/") || /^https:\/\//i.test(link))) return json({ error: "Tautan harus berupa URL https atau path internal." }, 400);
+      banners.push({
+        id: cleanText(item.id, 80) || crypto.randomUUID(),
+        title,
+        alt: cleanText(item.alt || title, 180),
+        link,
+        image,
+        active: item.active !== false,
+      });
+    }
+    await store.setStorefrontBanners(banners);
+    await store.log(user, "STOREFRONT_BANNERS_UPDATE", banners.length + " poster diperbarui");
+    return json({ ok: true, banners });
   }
 
   if (path === "/api/catalog" && method === "GET") {
