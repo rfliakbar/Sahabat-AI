@@ -1799,7 +1799,9 @@
         }
 
         function onlineNotificationsHtml(data) {
-            const notifications = data.notifications || [];
+            const notifications = (data.notifications || []).filter(
+                item => String(item.template || '').toUpperCase() === 'A'
+            );
             if (!notifications.length) return '<p class="text-xs text-slate-500">Belum ada notifikasi otomatis untuk pesanan ini.</p>';
             const tone = { menunggu: 'bg-amber-100 text-amber-800', terkirim: 'bg-emerald-100 text-emerald-800', gagal: 'bg-rose-100 text-rose-700' };
             const label = { menunggu: 'Menunggu', terkirim: 'Terkirim', gagal: 'Gagal' };
@@ -1808,7 +1810,7 @@
                 const manual = /belum dikonfigurasi/i.test(item.error || '');
                 return `<div class="rounded-xl border border-slate-200 p-3">
                     <div class="flex flex-wrap justify-between gap-2">
-                        <strong class="text-xs">Template ${escapeHtml(item.template)} · ${escapeHtml(item.stage)}</strong>
+                        <strong class="text-xs">${escapeHtml(item.stage || 'Notifikasi pesanan')}</strong>
                         <span class="rounded-full px-2 py-0.5 text-[10px] font-bold ${tone[item.status] || 'bg-slate-100 text-slate-700'}">${escapeHtml(label[item.status] || item.status)}</span>
                     </div>
                     <p class="text-[11px] text-slate-500 mt-1 whitespace-pre-line max-h-24 overflow-y-auto">${escapeHtml(item.message)}</p>
