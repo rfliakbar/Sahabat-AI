@@ -412,13 +412,28 @@
       if (!featuredSection || !catalogSection || !featuredSection.parentNode) return;
       var parent = featuredSection.parentNode;
       var heading = catalogSection.querySelector('.section-head h2');
-      if (state.category !== 'Semua') {
+      var selected = state.category !== 'Semua';
+      if (selected) {
+        // Kategori terpilih harus menjadi section pertama, bukan hanya terfilter di bawah Best Seller.
         parent.insertBefore(catalogSection, featuredSection);
         if (heading) heading.textContent = 'Produk ' + state.category;
+        catalogSection.setAttribute('data-selected-category-view', 'true');
       } else {
         parent.insertBefore(featuredSection, catalogSection);
         if (heading) heading.textContent = 'Seluruh Produk';
+        catalogSection.removeAttribute('data-selected-category-view');
       }
+    }
+
+    function revealSelectedCategory() {
+      if (state.category === 'Semua') return;
+      var productGrid = el(cfg.productGrid || 'productGrid');
+      var catalogSection = productGrid && productGrid.closest('section');
+      if (!catalogSection) return;
+      // Saat datang dari kategori di homepage, arahkan pengguna langsung ke daftar kategori tersebut.
+      global.requestAnimationFrame(function () {
+        catalogSection.scrollIntoView({ behavior: 'auto', block: 'start' });
+      });
     }
 
     function categories() {
@@ -594,6 +609,7 @@
 
     function renderAll() { renderFeatured(); renderCategories(); renderProducts(); syncCatalogSectionOrder(); }
     renderAll();
+    revealSelectedCategory();
     openDetailFromQuery();
 
     return {
