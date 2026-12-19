@@ -681,7 +681,7 @@ function allowedRolesFor(pathname) {
   if (["/toko/checkout", "/toko/akun", "/toko/pesanan", "/toko/pesanan-saya"].some(isUnder)) return ["customer"];
   if (isUnder("/toko")) return null;
   if (isUnder("/page/erp")) return ["owner"];
-  if (isUnder("/page/kasir")) return ["owner"];
+  if (isUnder("/page/kasir")) return ["owner", "warehouse"];
   if (isUnder("/page/gudang")) return ["owner", "warehouse"];
   if (isUnder("/page/admin")) return ["owner"];
   if (isUnder("/page/analytics")) return ["owner"];
@@ -4015,7 +4015,11 @@ async function requireRole(request, env, roles) {
     }
   }
   if (!user) return { user: null, response: json({ error: "Silakan login terlebih dahulu." }, 401) };
-  if (!roles.includes(user.role)) {
+  // Role warehouse adalah role Karyawan. Beri hak operasional yang sebelumnya
+  // dimiliki role cashier agar Karyawan dapat menjalankan modul Kasir juga.
+  const roleAllowed = roles.includes(user.role) ||
+    (user.role === "warehouse" && roles.includes("cashier"));
+  if (!roleAllowed) {
     return { user, response: json({ error: "Akses ditolak untuk peran ini." }, 403) };
   }
   return { user, response: null };

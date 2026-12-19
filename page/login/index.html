@@ -256,36 +256,60 @@
   const isErpEntry = /^\/(?:page\/)?(?:erp|admin|analytics)(?:\/|$)/.test(next);
   const moduleName = isWarehouseEntry ? 'Mertani Stock' : (isKasirEntry ? 'Mertani POS' : (isErpEntry ? 'Mertani ERP' : 'MertaniSuite'));
 
-  // Semua modul pada origin ini memakai cookie sesi HttpOnly Path=/ yang sama.
-  // Jika Worker mengarahkan sesi aktif ke halaman login, lanjutkan ke tujuan aman tanpa meminta kredensial lagi.
+  // Validasi next hanya menerima URL internal pada modul ERP yang dikenal.
+  // Jangan mempercayai localStorage atau keberadaan cookie; sesi harus valid di backend.
   const moduleTarget = (() => {
-    if (!next.startsWith('/') || next.startsWith('//')) return null;
+    if (!next || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return null;
     try {
       const target = new URL(next, location.origin);
-      if (target.origin !== location.origin) return null;
+      if (target.origin !== location.origin || target.username || target.password) return null;
       const rules = [
-        [/^\/page\/erp(?:\/|$)|^\/erp(?:\/|$)|^\/page\/admin(?:\/|$)|^\/admin(?:\/|$)|^\/page\/analytics(?:\/|$)/, ['owner']],
-        [/^\/page\/kasir(?:\/|$)|^\/kasir(?:\/|$)/, ['owner', 'cashier']],
-        [/^\/page\/gudang(?:\/|$)|^\/gudang(?:\/|$)/, ['owner', 'warehouse']]
+        { pattern: /^\/(?:page\/)?(?:erp|admin|analytics)(?:\/|$)/, roles: ['owner'] },
+        { pattern: /^\/(?:page\/)?kasir(?:\/|$)/, roles: ['owner', 'warehouse'] },
+        { pattern: /^\/(?:page\/)?gudang(?:\/|$)/, roles: ['owner', 'warehouse'] }
       ];
-      const rule = rules.find(([pattern]) => pattern.test(target.pathname));
-      return rule ? { url: target, roles: rule[1] } : null;
+      const rule = rules.find((item) => item.pattern.test(target.pathname));
+      if (!rule) return null;
+      return { url: target, roles: rule.roles };
     } catch (error) { return null; }
   })();
 
-  if (moduleTarget) {
-    document.body.classList.add('checking-sso');
-    fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
-      .then((response) => response.ok ? response.json() : null)
-      .then((result) => {
-        const user = result && result.user;
-        if (user && moduleTarget.roles.includes(user.role)) {
-          location.replace(moduleTarget.url.pathname + moduleTarget.url.search + moduleTarget.url.hash);
-        }
-      })
-      .catch(() => {})
-      .finally(() => document.body.classList.remove('checking-sso'));
+  const LANDING = {
+    owner: '/erp/',
+    admin: '/erp/',
+    warehouse: '/gudang/',
+    cashier: '/gudang/'
+  };
+
+  function safeLanding(user) {
+    return LANDING[user && user.role] || '/login/';
   }
+
+  function canOpenTarget(user, target) {
+    if (!user || !target) return false;
+    if (target.roles.includes(user.role)) return true;
+    return user.role === 'warehouse' && target.roles.includes('cashier');
+  }
+
+  // Selalu validasi sesi ke Worker, termasuk saat tidak ada parameter next.
+  // Customer cookie tidak diterima oleh endpoint /api/auth/me.
+  document.body.classList.add('checking-sso');
+  fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+    .then((response) => response.ok ? response.json() : null)
+    .then((result) => {
+      const user = result && result.user;
+      if (!user || !user.role) return;
+      if (moduleTarget && !canOpenTarget(user, moduleTarget)) {
+        location.replace(safeLanding(user) + '?error=forbidden');
+        return;
+      }
+      const destination = moduleTarget
+        ? moduleTarget.url.pathname + moduleTarget.url.search + moduleTarget.url.hash
+        : safeLanding(user);
+      location.replace(destination);
+    })
+    .catch(() => {})
+    .finally(() => document.body.classList.remove('checking-sso'));
 
   if (isWarehouseEntry) {
     document.body.classList.add('wms-login');
@@ -537,30 +561,17 @@
     } catch (err) { setError('registerError', err.message); }
   });
 
-  const LANDING = {
-    admin: '/page/erp/', owner: '/page/erp/', cashier: '/page/gudang/',
-    warehouse: '/page/gudang/', customer: '/toko/'
-  };
-
   function go(role, forcedTarget) {
-    const target = forcedTarget || LANDING[role] || '/toko/';
-    const home = target.replace(/\/$/, '');
-    if (next && decodeURIComponent(next).indexOf(home) === 0) {
-      location.replace(decodeURIComponent(next));
-    } else {
-      location.replace(target);
+    const user = { role };
+    if (moduleTarget && canOpenTarget(user, moduleTarget)) {
+      location.replace(moduleTarget.url.pathname + moduleTarget.url.search + moduleTarget.url.hash);
+      return;
     }
-  }
-
-  /* sesi aktif */
-  const session = S.getSession();
-  if (session) {
-    show($('resumeCard'), true);
-    $('resumeName').textContent = session.name || (session.role === 'admin' ? 'Admin Toko Mertani' : 'Customer');
-    $('resumeEmail').textContent = session.email || '';
-    $('resumeAvatar').textContent = (session.name || '?').trim().charAt(0).toUpperCase();
-    $('resumeGo').href = session.redirect || LANDING[session.role] || '/toko/';
-    $('resumeLogout').onclick = () => { S.logoutAll(); location.reload(); };
+    if (moduleTarget && !canOpenTarget(user, moduleTarget)) {
+      location.replace((LANDING[role] || forcedTarget || '/login/') + '?error=forbidden');
+      return;
+    }
+    location.replace(forcedTarget || LANDING[role] || '/login/');
   }
 
   refreshRole();
