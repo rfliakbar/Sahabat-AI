@@ -5,7 +5,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Masuk — MertaniSuite | TOKO MERTANI</title>
-<meta name="description" content="Satu pintu masuk untuk customer dan admin TOKO MERTANI. Masuk atau daftar akun.">
+<meta name="description" content="Masuk ke sistem ERP TOKO MERTANI sebagai Pemilik atau Karyawan.">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -122,7 +122,7 @@
       <div id="posEntryHeading" class="hide mb-5">
         <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#054d28]"><i data-lucide="scan-line" class="w-4 h-4"></i> Akses Mertani POS</span>
         <h1 class="mt-2 text-2xl sm:text-3xl font-extrabold leading-tight text-[#0e0f0c]">Penjualan &amp; Kasir Toko Mertani</h1>
-        <p class="mt-2 text-sm leading-relaxed text-[#454745]">Masuk dengan akun staf yang memiliki akses ke modul kasir.</p>
+        <p class="mt-2 text-sm leading-relaxed text-[#454745]">Masuk dengan akun Pemilik toko.</p>
       </div>
 
       <!-- sudah login -->
@@ -149,7 +149,7 @@
         <div id="authHeading" class="flex items-center justify-between gap-2">
           <div>
             <h2 id="authHeadingTitle" class="font-extrabold text-[#0e0f0c] text-lg">Masuk ke MertaniSuite</h2>
-            <p class="text-[12px] text-[#6a6c6a] mt-0.5">Satu akun untuk belanja atau mengelola toko.</p>
+            <p class="text-[12px] text-[#6a6c6a] mt-0.5">Masuk sesuai jenis akun ERP yang Anda miliki.</p>
           </div>
           <span id="roleBadge" class="badge inline-flex items-center gap-1 text-[10.5px] font-bold px-2.5 py-1 rounded-full bg-[#e2f6d5] text-[#163300] border border-[#16330024]">
             <i data-lucide="user-round" class="w-3 h-3"></i> Customer
@@ -166,8 +166,8 @@
           <label id="accountTypeField" class="block">
             <span class="text-[11.5px] font-bold text-slate-600">Jenis akun</span>
             <select id="loginMode" class="field mt-1">
-              <option value="staff">Pemilik / Karyawan (ERP)</option>
-              <option value="customer" data-customer-option>Customer (Toko)</option>
+              <option value="owner">Pemilik</option>
+              <option value="employee" selected>Karyawan</option>
             </select>
           </label>
           <label class="block">
@@ -228,13 +228,13 @@
 
         <div id="loginHelp" class="mt-4 rounded-[10px] bg-[#e8ebe6] border border-[#d9dcd2] px-3 py-2.5 text-[11px] text-[#454745] leading-relaxed">
           <b>Akun pemilik:</b> email <span class="font-mono font-bold">admin@tokotani.id</span> · password <span class="font-mono font-bold">admin123</span>.
-          Akun kasir/gudang dibuat pemilik lewat <b>Manajemen Karyawan</b>. Customer: daftar akun baru dengan email apa pun.
+          Akun Karyawan dibuat Pemilik lewat <b>Manajemen Karyawan</b>.
         </div>
         <div id="wmsLoginHelp" class="hide mt-4 rounded-[10px] border border-[#d9dcd2] bg-[#e2f6d5] px-3.5 py-3 text-xs leading-relaxed text-[#163300]">
           Gunakan email dan kata sandi akun staf gudang atau pemilik toko. Akses gudang tetap mengikuti hak akses akun Anda.
         </div>
         <div id="posLoginHelp" class="hide mt-4 rounded-[10px] border border-[#d9dcd2] bg-[#e2f6d5] px-3.5 py-3 text-xs leading-relaxed text-[#163300]">
-          Gunakan email dan kata sandi akun kasir atau pemilik toko. Akses kasir tetap mengikuti hak akses akun Anda.
+          Gunakan email dan kata sandi akun Pemilik toko. Modul Kasir hanya tersedia untuk Pemilik.
         </div>
 
         <a href="/" class="mt-3 block text-center text-[11.5px] font-bold text-slate-500 hover:text-agri-700">← Kembali ke beranda</a>
@@ -255,11 +255,6 @@
   const isKasirEntry = /^\/(?:page\/)?kasir(?:\/|$)/.test(next);
   const isErpEntry = /^\/(?:page\/)?(?:erp|admin|analytics)(?:\/|$)/.test(next);
   const moduleName = isWarehouseEntry ? 'Mertani Stock' : (isKasirEntry ? 'Mertani POS' : (isErpEntry ? 'Mertani ERP' : 'MertaniSuite'));
-
-  if (isErpEntry || isKasirEntry || isWarehouseEntry) {
-    const customerOption = document.querySelector('[data-customer-option]');
-    if (customerOption) customerOption.remove();
-  }
 
   // Semua modul pada origin ini memakai cookie sesi HttpOnly Path=/ yang sama.
   // Jika Worker mengarahkan sesi aktif ke halaman login, lanjutkan ke tujuan aman tanpa meminta kredensial lagi.
@@ -299,7 +294,7 @@
     $('authHeading').classList.add('hide');
     $('authTabs').classList.add('hide');
     $('accountTypeField').classList.add('hide');
-    $('loginMode').value = 'staff';
+    $('loginMode').value = 'employee';
     $('loginHelp').classList.add('hide');
     $('wmsLoginHelp').classList.remove('hide');
   } else if (isKasirEntry) {
@@ -309,7 +304,7 @@
     $('authHeading').classList.add('hide');
     $('authTabs').classList.add('hide');
     $('accountTypeField').classList.add('hide');
-    $('loginMode').value = 'staff';
+    $('loginMode').value = 'owner';
     $('loginHelp').classList.add('hide');
     $('posLoginHelp').classList.remove('hide');
   } else if (isErpEntry) {
@@ -318,7 +313,7 @@
     $('authHeadingTitle').textContent = 'Masuk ke Mertani ERP';
     $('authTabs').classList.add('hide');
     $('accountTypeField').classList.add('hide');
-    $('loginMode').value = 'staff';
+    $('loginMode').value = 'owner';
   }
 
   function show(el, on) { el.classList.toggle('hide', !on); }
@@ -470,22 +465,19 @@
 
   /* deteksi jenis akun */
   function refreshRole() {
-    const staff = $('loginMode').value === 'staff';
+    const owner = $('loginMode').value === 'owner';
     const badge = $('roleBadge');
-    badge.innerHTML = staff
-      ? '<i data-lucide="shield-check" class="w-3 h-3"></i> Staf'
-      : '<i data-lucide="user-round" class="w-3 h-3"></i> Customer';
-    badge.className = 'inline-flex items-center gap-1 text-[10.5px] font-extrabold px-2 py-1 rounded-full border ' +
-      (staff ? 'role-staff' : 'role-customer');
-    $('loginBtnText').textContent = staff ? ('Masuk ke ' + moduleName) : 'Masuk sebagai customer';
-    $('authTabs').classList.toggle('hide', staff);
+    badge.innerHTML = owner
+      ? '<i data-lucide="shield-check" class="w-3 h-3"></i> Pemilik'
+      : '<i data-lucide="users" class="w-3 h-3"></i> Karyawan';
+    badge.className = 'inline-flex items-center gap-1 text-[10.5px] font-extrabold px-2 py-1 rounded-full border role-staff';
+    $('loginBtnText').textContent = owner ? 'Masuk sebagai Pemilik' : 'Masuk sebagai Karyawan';
+    $('authTabs').classList.add('hide');
     icons();
   }
   $('loginMode').addEventListener('change', () => {
     refreshRole();
-    const customerMode = $('loginMode').value === 'customer';
-    $('tabRegister').classList.toggle('hide', !customerMode);
-    if (!customerMode && !$('registerForm').classList.contains('hide')) tab('login');
+    if (!$('registerForm').classList.contains('hide')) tab('login');
   });
 
   $('togglePw').onclick = () => {
@@ -504,13 +496,9 @@
     const previous = label.textContent;
     label.textContent = 'Memproses…';
     try {
-      if ($('loginMode').value === 'staff') {
-        const user = await S.loginStaff(email, password);
-        go(user.role, user.redirect);
-      } else {
-        const user = await S.loginCustomer(email, password);
-        go('customer', user.redirect);
-      }
+      const requestedType = (isWarehouseEntry) ? 'any-staff' : $('loginMode').value;
+      const user = await S.loginStaff(email, password, requestedType);
+      go(user.role, user.redirect);
     } catch (err) {
       setError('loginError', err.message);
     } finally {
@@ -550,7 +538,7 @@
   });
 
   const LANDING = {
-    admin: '/page/erp/', owner: '/page/erp/', cashier: '/page/kasir/',
+    admin: '/page/erp/', owner: '/page/erp/', cashier: '/page/gudang/',
     warehouse: '/page/gudang/', customer: '/toko/'
   };
 

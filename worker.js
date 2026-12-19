@@ -37,15 +37,15 @@ const AUTH_OBJECT_NAME = "sahabat-ai-auth";
 
 const ROLE_LANDING = {
   owner: "/erp/",
-  cashier: "/kasir/",
+  cashier: "/gudang/",
   warehouse: "/gudang/",
   customer: "/toko/",
 };
 
 const ROLE_LABEL = {
   owner: "Pemilik",
-  cashier: "Kasir",
-  warehouse: "Gudang",
+  cashier: "Karyawan",
+  warehouse: "Karyawan",
   customer: "Customer",
 };
 
@@ -681,7 +681,7 @@ function allowedRolesFor(pathname) {
   if (["/toko/checkout", "/toko/akun", "/toko/pesanan", "/toko/pesanan-saya"].some(isUnder)) return ["customer"];
   if (isUnder("/toko")) return null;
   if (isUnder("/page/erp")) return ["owner"];
-  if (isUnder("/page/kasir")) return ["owner", "cashier"];
+  if (isUnder("/page/kasir")) return ["owner"];
   if (isUnder("/page/gudang")) return ["owner", "warehouse"];
   if (isUnder("/page/admin")) return ["owner"];
   if (isUnder("/page/analytics")) return ["owner"];
@@ -3982,6 +3982,16 @@ function authStub(env) {
   return env.AUTH_STORE.get(env.AUTH_STORE.idFromName(AUTH_OBJECT_NAME));
 }
 
+function effectiveStaffUser(user) {
+  if (!user || user.role === "customer") return user;
+  // Role Kasir lama tetap tersimpan di database, tetapi hak akses operasional
+  // karyawan mengikuti role Gudang. Akses POS hanya untuk Pemilik.
+  if (user.role === "cashier") return { ...user, role: "warehouse", role_label: "Karyawan" };
+  if (user.role === "warehouse") return { ...user, role_label: "Karyawan" };
+  if (user.role === "owner") return { ...user, role_label: "Pemilik" };
+  return user;
+}
+
 async function currentUser(request, env, sessionType = "staff") {
   const cookieName = sessionType === "customer" ? CUSTOMER_COOKIE_NAME : STAFF_COOKIE_NAME;
   const token = readCookie(request.headers.get("Cookie"), cookieName);
@@ -3990,7 +4000,7 @@ async function currentUser(request, env, sessionType = "staff") {
   if (!user) return null;
   if (sessionType === "customer" && user.role !== "customer") return null;
   if (sessionType === "staff" && user.role === "customer") return null;
-  return user;
+  return sessionType === "staff" ? effectiveStaffUser(user) : user;
 }
 
 async function requireRole(request, env, roles) {
@@ -4350,16 +4360,26 @@ async function handleApi(request, env, url) {
   const store = authStub(env);
 
   if (path === "/api/auth/login" && method === "POST") {
-    const { email, password } = await readJson(request);
+    const { email, password, accountType } = await readJson(request);
     if (!email || !password) {
       return json({ error: "Email dan password wajib diisi." }, 400);
     }
+    if (accountType && !["owner", "employee", "any-staff"].includes(accountType)) {
+      return json({ error: "Jenis akun tidak valid." }, 400);
+    }
     const result = await store.authenticate(email, password);
     if (!result.ok) return json({ error: result.error }, 401);
+    if (accountType === "owner" && result.user.role !== "owner") {
+      return json({ error: "Akun ini bukan akun Pemilik." }, 403);
+    }
+    if (accountType === "employee" && result.user.role === "owner") {
+      return json({ error: "Akun ini bukan akun Karyawan." }, 403);
+    }
+    const user = effectiveStaffUser(result.user);
     const token = await store.createSession(result.user.id);
-    await store.log(result.user, "LOGIN", `Login sebagai ${result.user.role_label}`);
+    await store.log(result.user, "LOGIN", `Login sebagai ${user.role_label}`);
     return json(
-      { user: result.user, redirect: ROLE_LANDING[result.user.role] },
+      { user, redirect: ROLE_LANDING[user.role] },
       200,
       { "Set-Cookie": sessionCookie(token, url) },
     );

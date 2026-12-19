@@ -401,6 +401,12 @@
     const key = location.pathname.indexOf('/toko') === 0 ? CUSTOMER_SESSION_KEY : STAFF_SESSION_KEY;
     try {
       const s = JSON.parse(localStorage.getItem(key) || 'null');
+      if (s && s.role === 'cashier') {
+        s.erp_role = s.erp_role || 'cashier';
+        s.role = 'warehouse';
+        s.redirect = '/page/gudang/';
+        localStorage.setItem(key, JSON.stringify(s));
+      }
       return s && s.role ? s : null;
     } catch (e) { return null; }
   }
@@ -414,7 +420,7 @@
   const STAFF_LANDING = {
     owner: '/page/erp/',
     admin: '/page/erp/',
-    cashier: '/page/kasir/',
+    cashier: '/page/gudang/',
     warehouse: '/page/gudang/',
     customer: '/toko/'
   };
@@ -558,10 +564,10 @@
   }
 
   /** Login staf: role asli disimpan di erp_role, role 'admin' dipakai panel lama. */
-  async function loginStaff(email, password) {
+  async function loginStaff(email, password, accountType) {
     const data = await apiRequest('/api/auth/login', {
       method: 'POST',
-      body: { email, password }
+      body: { email, password, ...(accountType ? { accountType } : {}) }
     });
     const u = data.user;
     const sessionRole = u.role === 'owner' ? 'admin' : u.role;
